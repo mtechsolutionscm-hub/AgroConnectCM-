@@ -46,6 +46,42 @@ export type Database = {
           },
         ]
       }
+      climate_alerts: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          ends_at: string | null
+          id: string
+          message: string
+          region: string
+          severity: Database["public"]["Enums"]["alert_severity"]
+          starts_at: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          message: string
+          region: string
+          severity?: Database["public"]["Enums"]["alert_severity"]
+          starts_at?: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          message?: string
+          region?: string
+          severity?: Database["public"]["Enums"]["alert_severity"]
+          starts_at?: string
+          title?: string
+        }
+        Relationships: []
+      }
       cooperative_join_requests: {
         Row: {
           cooperative_id: string
@@ -142,6 +178,80 @@ export type Database = {
           name?: string
           owner_id?: string
           region?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      job_applications: {
+        Row: {
+          applicant_id: string
+          created_at: string
+          id: string
+          job_id: string
+          message: string | null
+          status: Database["public"]["Enums"]["application_status"]
+        }
+        Insert: {
+          applicant_id: string
+          created_at?: string
+          id?: string
+          job_id: string
+          message?: string | null
+          status?: Database["public"]["Enums"]["application_status"]
+        }
+        Update: {
+          applicant_id?: string
+          created_at?: string
+          id?: string
+          job_id?: string
+          message?: string | null
+          status?: Database["public"]["Enums"]["application_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_applications_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      jobs: {
+        Row: {
+          category: string
+          created_at: string
+          description: string | null
+          id: string
+          location: string | null
+          poster_id: string
+          salary_cfa: number | null
+          status: Database["public"]["Enums"]["job_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          location?: string | null
+          poster_id: string
+          salary_cfa?: number | null
+          status?: Database["public"]["Enums"]["job_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          location?: string | null
+          poster_id?: string
+          salary_cfa?: number | null
+          status?: Database["public"]["Enums"]["job_status"]
+          title?: string
           updated_at?: string
         }
         Relationships: []
@@ -310,11 +420,66 @@ export type Database = {
         }
         Relationships: []
       }
+      processing_batches: {
+        Row: {
+          created_at: string
+          id: string
+          input_listing_id: string | null
+          input_quantity: number
+          notes: string | null
+          output_listing_id: string | null
+          output_quantity: number
+          process_type: string
+          transformer_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          input_listing_id?: string | null
+          input_quantity?: number
+          notes?: string | null
+          output_listing_id?: string | null
+          output_quantity?: number
+          process_type?: string
+          transformer_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          input_listing_id?: string | null
+          input_quantity?: number
+          notes?: string | null
+          output_listing_id?: string | null
+          output_quantity?: number
+          process_type?: string
+          transformer_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "processing_batches_input_listing_id_fkey"
+            columns: ["input_listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "processing_batches_output_listing_id_fkey"
+            columns: ["output_listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
           country: string | null
           created_at: string
+          email: string | null
           full_name: string | null
           id: string
           phone: string | null
@@ -325,6 +490,7 @@ export type Database = {
           avatar_url?: string | null
           country?: string | null
           created_at?: string
+          email?: string | null
           full_name?: string | null
           id: string
           phone?: string | null
@@ -335,6 +501,7 @@ export type Database = {
           avatar_url?: string | null
           country?: string | null
           created_at?: string
+          email?: string | null
           full_name?: string | null
           id?: string
           phone?: string | null
@@ -378,6 +545,133 @@ export type Database = {
           },
         ]
       }
+      shipments: {
+        Row: {
+          created_at: string
+          dropoff_location: string
+          id: string
+          notes: string | null
+          order_id: string | null
+          pickup_location: string
+          price_cfa: number
+          requester_id: string
+          status: Database["public"]["Enums"]["shipment_status"]
+          transporter_id: string | null
+          updated_at: string
+          weight_kg: number | null
+        }
+        Insert: {
+          created_at?: string
+          dropoff_location: string
+          id?: string
+          notes?: string | null
+          order_id?: string | null
+          pickup_location: string
+          price_cfa?: number
+          requester_id: string
+          status?: Database["public"]["Enums"]["shipment_status"]
+          transporter_id?: string | null
+          updated_at?: string
+          weight_kg?: number | null
+        }
+        Update: {
+          created_at?: string
+          dropoff_location?: string
+          id?: string
+          notes?: string | null
+          order_id?: string | null
+          pickup_location?: string
+          price_cfa?: number
+          requester_id?: string
+          status?: Database["public"]["Enums"]["shipment_status"]
+          transporter_id?: string | null
+          updated_at?: string
+          weight_kg?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shipments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      training_enrollments: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          id: string
+          module_id: string
+          progress: number
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          module_id: string
+          progress?: number
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          module_id?: string
+          progress?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "training_enrollments_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "training_modules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      training_modules: {
+        Row: {
+          author_id: string
+          category: string
+          content_url: string | null
+          created_at: string
+          description: string | null
+          duration_min: number | null
+          id: string
+          is_published: boolean
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          author_id: string
+          category?: string
+          content_url?: string | null
+          created_at?: string
+          description?: string | null
+          duration_min?: number | null
+          id?: string
+          is_published?: boolean
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          category?: string
+          content_url?: string | null
+          created_at?: string
+          description?: string | null
+          duration_min?: number | null
+          id?: string
+          is_published?: boolean
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -413,13 +707,28 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "customer" | "farmer" | "cooperative" | "admin"
+      alert_severity: "info" | "warning" | "critical"
+      app_role:
+        | "customer"
+        | "farmer"
+        | "cooperative"
+        | "admin"
+        | "transformer"
+        | "transporter"
+      application_status: "pending" | "accepted" | "rejected"
+      job_status: "open" | "closed"
       join_status: "pending" | "approved" | "rejected"
       order_status:
         | "pending"
         | "confirmed"
         | "preparing"
         | "shipped"
+        | "delivered"
+        | "cancelled"
+      shipment_status:
+        | "open"
+        | "accepted"
+        | "in_transit"
         | "delivered"
         | "cancelled"
     }
@@ -549,13 +858,30 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["customer", "farmer", "cooperative", "admin"],
+      alert_severity: ["info", "warning", "critical"],
+      app_role: [
+        "customer",
+        "farmer",
+        "cooperative",
+        "admin",
+        "transformer",
+        "transporter",
+      ],
+      application_status: ["pending", "accepted", "rejected"],
+      job_status: ["open", "closed"],
       join_status: ["pending", "approved", "rejected"],
       order_status: [
         "pending",
         "confirmed",
         "preparing",
         "shipped",
+        "delivered",
+        "cancelled",
+      ],
+      shipment_status: [
+        "open",
+        "accepted",
+        "in_transit",
         "delivered",
         "cancelled",
       ],

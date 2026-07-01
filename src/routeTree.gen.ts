@@ -9,17 +9,25 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TrainingsRouteImport } from './routes/trainings'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as JobsRouteImport } from './routes/jobs'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as CooperativesRouteImport } from './routes/cooperatives'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AlertsRouteImport } from './routes/alerts'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ListingsIdRouteImport } from './routes/listings.$id'
 import { Route as CooperativesIdRouteImport } from './routes/cooperatives.$id'
 
+const TrainingsRoute = TrainingsRouteImport.update({
+  id: '/trainings',
+  path: '/trainings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfilRoute = ProfilRouteImport.update({
   id: '/profil',
   path: '/profil',
@@ -33,6 +41,11 @@ const OrdersRoute = OrdersRouteImport.update({
 const NotificationsRoute = NotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JobsRoute = JobsRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -55,6 +68,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AlertsRoute = AlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -73,38 +91,47 @@ const CooperativesIdRoute = CooperativesIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
   '/cooperatives': typeof CooperativesRouteWithChildren
   '/dashboard': typeof DashboardRoute
+  '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRoute
   '/profil': typeof ProfilRoute
+  '/trainings': typeof TrainingsRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
   '/cooperatives': typeof CooperativesRouteWithChildren
   '/dashboard': typeof DashboardRoute
+  '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRoute
   '/profil': typeof ProfilRoute
+  '/trainings': typeof TrainingsRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
   '/cooperatives': typeof CooperativesRouteWithChildren
   '/dashboard': typeof DashboardRoute
+  '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRoute
   '/profil': typeof ProfilRoute
+  '/trainings': typeof TrainingsRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
 }
@@ -112,55 +139,74 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/alerts'
     | '/auth'
     | '/cart'
     | '/cooperatives'
     | '/dashboard'
+    | '/jobs'
     | '/notifications'
     | '/orders'
     | '/profil'
+    | '/trainings'
     | '/cooperatives/$id'
     | '/listings/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/alerts'
     | '/auth'
     | '/cart'
     | '/cooperatives'
     | '/dashboard'
+    | '/jobs'
     | '/notifications'
     | '/orders'
     | '/profil'
+    | '/trainings'
     | '/cooperatives/$id'
     | '/listings/$id'
   id:
     | '__root__'
     | '/'
+    | '/alerts'
     | '/auth'
     | '/cart'
     | '/cooperatives'
     | '/dashboard'
+    | '/jobs'
     | '/notifications'
     | '/orders'
     | '/profil'
+    | '/trainings'
     | '/cooperatives/$id'
     | '/listings/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AlertsRoute: typeof AlertsRoute
   AuthRoute: typeof AuthRoute
   CartRoute: typeof CartRoute
   CooperativesRoute: typeof CooperativesRouteWithChildren
   DashboardRoute: typeof DashboardRoute
+  JobsRoute: typeof JobsRoute
   NotificationsRoute: typeof NotificationsRoute
   OrdersRoute: typeof OrdersRoute
   ProfilRoute: typeof ProfilRoute
+  TrainingsRoute: typeof TrainingsRoute
   ListingsIdRoute: typeof ListingsIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/trainings': {
+      id: '/trainings'
+      path: '/trainings'
+      fullPath: '/trainings'
+      preLoaderRoute: typeof TrainingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profil': {
       id: '/profil'
       path: '/profil'
@@ -180,6 +226,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof NotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jobs': {
+      id: '/jobs'
+      path: '/jobs'
+      fullPath: '/jobs'
+      preLoaderRoute: typeof JobsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -208,6 +261,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/alerts': {
+      id: '/alerts'
+      path: '/alerts'
+      fullPath: '/alerts'
+      preLoaderRoute: typeof AlertsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -248,25 +308,18 @@ const CooperativesRouteWithChildren = CooperativesRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AlertsRoute: AlertsRoute,
   AuthRoute: AuthRoute,
   CartRoute: CartRoute,
   CooperativesRoute: CooperativesRouteWithChildren,
   DashboardRoute: DashboardRoute,
+  JobsRoute: JobsRoute,
   NotificationsRoute: NotificationsRoute,
   OrdersRoute: OrdersRoute,
   ProfilRoute: ProfilRoute,
+  TrainingsRoute: TrainingsRoute,
   ListingsIdRoute: ListingsIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

@@ -22,6 +22,9 @@ export function NavHeader() {
   const nav = [
     { to: "/", label: "Marché", icon: ShoppingBasket },
     { to: "/cooperatives", label: "Coopératives", icon: Users },
+    { to: "/jobs", label: "Emplois", icon: Users },
+    { to: "/trainings", label: "Formations", icon: Users },
+    { to: "/alerts", label: "Alertes", icon: Bell },
     { to: "/dashboard", label: "Espace", icon: LayoutDashboard },
   ];
 

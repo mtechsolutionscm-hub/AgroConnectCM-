@@ -9,9 +9,22 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ProfilRouteImport } from './routes/profil'
+import { Route as CooperativesRouteImport } from './routes/cooperatives'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CooperativesIdRouteImport } from './routes/cooperatives.$id'
 
+const ProfilRoute = ProfilRouteImport.update({
+  id: '/profil',
+  path: '/profil',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CooperativesRoute = CooperativesRouteImport.update({
+  id: '/cooperatives',
+  path: '/cooperatives',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
@@ -22,35 +35,71 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CooperativesIdRoute = CooperativesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => CooperativesRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cooperatives': typeof CooperativesRouteWithChildren
+  '/profil': typeof ProfilRoute
+  '/cooperatives/$id': typeof CooperativesIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cooperatives': typeof CooperativesRouteWithChildren
+  '/profil': typeof ProfilRoute
+  '/cooperatives/$id': typeof CooperativesIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cooperatives': typeof CooperativesRouteWithChildren
+  '/profil': typeof ProfilRoute
+  '/cooperatives/$id': typeof CooperativesIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth'
+  fullPaths: '/' | '/auth' | '/cooperatives' | '/profil' | '/cooperatives/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth'
-  id: '__root__' | '/' | '/auth'
+  to: '/' | '/auth' | '/cooperatives' | '/profil' | '/cooperatives/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth'
+    | '/cooperatives'
+    | '/profil'
+    | '/cooperatives/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
+  CooperativesRoute: typeof CooperativesRouteWithChildren
+  ProfilRoute: typeof ProfilRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/profil': {
+      id: '/profil'
+      path: '/profil'
+      fullPath: '/profil'
+      preLoaderRoute: typeof ProfilRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cooperatives': {
+      id: '/cooperatives'
+      path: '/cooperatives'
+      fullPath: '/cooperatives'
+      preLoaderRoute: typeof CooperativesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
@@ -65,12 +114,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cooperatives/$id': {
+      id: '/cooperatives/$id'
+      path: '/$id'
+      fullPath: '/cooperatives/$id'
+      preLoaderRoute: typeof CooperativesIdRouteImport
+      parentRoute: typeof CooperativesRoute
+    }
   }
 }
+
+interface CooperativesRouteChildren {
+  CooperativesIdRoute: typeof CooperativesIdRoute
+}
+
+const CooperativesRouteChildren: CooperativesRouteChildren = {
+  CooperativesIdRoute: CooperativesIdRoute,
+}
+
+const CooperativesRouteWithChildren = CooperativesRoute._addFileChildren(
+  CooperativesRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
+  CooperativesRoute: CooperativesRouteWithChildren,
+  ProfilRoute: ProfilRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

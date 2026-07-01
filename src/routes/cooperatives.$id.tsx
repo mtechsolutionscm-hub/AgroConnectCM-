@@ -143,7 +143,7 @@ function CoopDetail() {
               return (
                 <li key={rr.id} className="flex items-center justify-between rounded-lg bg-muted/40 p-3">
                   <div>
-                    <p className="font-medium">{rr.profiles?.full_name ?? rr.user_id.slice(0, 8)}</p>
+                    <p className="font-medium">Membre {rr.user_id.slice(0, 8)}</p>
                     {rr.message && <p className="text-sm text-muted-foreground">{rr.message}</p>}
                   </div>
                   <div className="flex gap-1">
@@ -169,9 +169,9 @@ function CoopDetail() {
                 return (
                   <li key={mm.id} className="flex items-center gap-3 rounded-lg bg-muted/30 p-2">
                     <div className="grid h-8 w-8 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">
-                      {(mm.profiles?.full_name ?? "?").slice(0, 1).toUpperCase()}
+                      {mm.user_id.slice(0, 1).toUpperCase()}
                     </div>
-                    <span className="text-sm">{mm.profiles?.full_name ?? "Membre"}</span>
+                    <span className="text-sm">Membre {mm.user_id.slice(0, 8)}</span>
                   </li>
                 );
               })}

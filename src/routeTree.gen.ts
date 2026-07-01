@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as JobsRouteImport } from './routes/jobs'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as CooperativesRouteImport } from './routes/cooperatives'
 import { Route as CartRouteImport } from './routes/cart'
@@ -34,6 +35,11 @@ const OrdersRoute = OrdersRouteImport.update({
 const NotificationsRoute = NotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JobsRoute = JobsRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -84,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/cart': typeof CartRoute
   '/cooperatives': typeof CooperativesRouteWithChildren
   '/dashboard': typeof DashboardRoute
+  '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRoute
   '/profil': typeof ProfilRoute
@@ -97,6 +104,7 @@ export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/cooperatives': typeof CooperativesRouteWithChildren
   '/dashboard': typeof DashboardRoute
+  '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRoute
   '/profil': typeof ProfilRoute
@@ -111,6 +119,7 @@ export interface FileRoutesById {
   '/cart': typeof CartRoute
   '/cooperatives': typeof CooperativesRouteWithChildren
   '/dashboard': typeof DashboardRoute
+  '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRoute
   '/profil': typeof ProfilRoute
@@ -126,6 +135,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/cooperatives'
     | '/dashboard'
+    | '/jobs'
     | '/notifications'
     | '/orders'
     | '/profil'
@@ -139,6 +149,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/cooperatives'
     | '/dashboard'
+    | '/jobs'
     | '/notifications'
     | '/orders'
     | '/profil'
@@ -152,6 +163,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/cooperatives'
     | '/dashboard'
+    | '/jobs'
     | '/notifications'
     | '/orders'
     | '/profil'
@@ -166,6 +178,7 @@ export interface RootRouteChildren {
   CartRoute: typeof CartRoute
   CooperativesRoute: typeof CooperativesRouteWithChildren
   DashboardRoute: typeof DashboardRoute
+  JobsRoute: typeof JobsRoute
   NotificationsRoute: typeof NotificationsRoute
   OrdersRoute: typeof OrdersRoute
   ProfilRoute: typeof ProfilRoute
@@ -193,6 +206,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof NotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jobs': {
+      id: '/jobs'
+      path: '/jobs'
+      fullPath: '/jobs'
+      preLoaderRoute: typeof JobsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -273,6 +293,7 @@ const rootRouteChildren: RootRouteChildren = {
   CartRoute: CartRoute,
   CooperativesRoute: CooperativesRouteWithChildren,
   DashboardRoute: DashboardRoute,
+  JobsRoute: JobsRoute,
   NotificationsRoute: NotificationsRoute,
   OrdersRoute: OrdersRoute,
   ProfilRoute: ProfilRoute,

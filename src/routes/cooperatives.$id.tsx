@@ -34,7 +34,7 @@ function CoopDetail() {
     queryKey: ["coop-members", id],
     queryFn: async () => {
       const { data } = await supabase.from("cooperative_members")
-        .select("id, user_id, joined_at, profiles(full_name)").eq("cooperative_id", id);
+        .select("id, user_id, joined_at").eq("cooperative_id", id);
       return data ?? [];
     },
   });
@@ -44,7 +44,7 @@ function CoopDetail() {
     enabled: !!user && !!coop && coop.owner_id === user.id,
     queryFn: async () => {
       const { data } = await supabase.from("cooperative_join_requests")
-        .select("id, user_id, status, message, created_at, profiles(full_name)")
+        .select("id, user_id, status, message, created_at")
         .eq("cooperative_id", id).eq("status", "pending");
       return data ?? [];
     },
@@ -139,7 +139,7 @@ function CoopDetail() {
           <h2 className="mb-3 font-display text-lg font-bold">Demandes en attente ({requests.length})</h2>
           <ul className="space-y-2">
             {requests.map((r) => {
-              const rr = r as unknown as { id: string; user_id: string; message: string | null; profiles: { full_name: string | null } | null };
+              const rr = r as { id: string; user_id: string; message: string | null };
               return (
                 <li key={rr.id} className="flex items-center justify-between rounded-lg bg-muted/40 p-3">
                   <div>
@@ -165,7 +165,7 @@ function CoopDetail() {
           ) : (
             <ul className="space-y-2">
               {members.map((m) => {
-                const mm = m as unknown as { id: string; user_id: string; profiles: { full_name: string | null } | null };
+                const mm = m as { id: string; user_id: string };
                 return (
                   <li key={mm.id} className="flex items-center gap-3 rounded-lg bg-muted/30 p-2">
                     <div className="grid h-8 w-8 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">

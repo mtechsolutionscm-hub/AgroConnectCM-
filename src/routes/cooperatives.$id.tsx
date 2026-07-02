@@ -223,3 +223,30 @@ function CoopDetail() {
     </div>
   );
 }
+
+function CoopCommissionCard({ initial, onSave }: { coopId: string; initial: number; onSave: (v: number) => Promise<void> }) {
+  const [val, setVal] = useState(String(initial));
+  const [saving, setSaving] = useState(false);
+  return (
+    <Card className="mt-6 p-5">
+      <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-bold">
+        <Percent className="h-5 w-5 text-primary" />Commission de la coopérative
+      </h2>
+      <p className="mb-3 text-sm text-muted-foreground">
+        Perçue sur chaque commande d'un produit de la coopérative, en plus de la commission plateforme.
+      </p>
+      <div className="flex items-end gap-3">
+        <div className="flex-1 max-w-[160px]">
+          <Label>Pourcentage (%)</Label>
+          <Input type="number" step="0.5" min="0" max="30"
+            value={val} onChange={(e) => setVal(e.target.value)} />
+        </div>
+        <Button disabled={saving} onClick={async () => {
+          setSaving(true);
+          try { await onSave(Number(val)); } catch (e: any) { toast.error(e.message); }
+          finally { setSaving(false); }
+        }}>{saving ? "…" : "Enregistrer"}</Button>
+      </div>
+    </Card>
+  );
+}

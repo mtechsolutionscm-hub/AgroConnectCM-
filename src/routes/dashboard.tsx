@@ -530,30 +530,37 @@ function MyAgencyCard() {
         </p>
       ) : (
         <ul className="mb-4 divide-y divide-border">
-          {(agencies as { id: string; name: string; region: string | null; zone: string | null; base_fee_fcfa: number; is_active: boolean; phone: string | null }[]).map((a) => (
-            <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <div>
-                <p className="font-medium">{a.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  {[a.region, a.zone].filter(Boolean).join(" · ") || "—"}
-                  {a.phone && ` · ${a.phone}`}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge variant={a.is_active ? "default" : "outline"}>
-                  {a.is_active ? "Active" : "En attente"}
-                </Badge>
-                <div className="flex items-center gap-1">
-                  <Input type="number" min="0" defaultValue={a.base_fee_fcfa} className="w-28"
-                    onBlur={(e) => {
-                      const v = Number(e.target.value);
-                      if (v !== a.base_fee_fcfa) updateFee(a.id, v);
-                    }} />
-                  <span className="text-xs text-muted-foreground">FCFA</span>
+          {(agencies as { id: string; name: string; region: string | null; zone: string | null; base_fee_fcfa: number; is_active: boolean; phone: string | null; approval_status: "pending"|"approved"|"rejected"|null; admin_note: string | null }[]).map((a) => {
+            const status = a.approval_status ?? (a.is_active ? "approved" : "pending");
+            const statusLabel = status === "approved" ? "Approuvée" : status === "rejected" ? "Refusée" : "En attente";
+            return (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <p className="font-medium">{a.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {[a.region, a.zone].filter(Boolean).join(" · ") || "—"}
+                    {a.phone && ` · ${a.phone}`}
+                  </p>
+                  {a.admin_note && (
+                    <p className="mt-1 text-xs italic text-muted-foreground">Note admin : {a.admin_note}</p>
+                  )}
                 </div>
-              </div>
-            </li>
-          ))}
+                <div className="flex items-center gap-2">
+                  <Badge variant={status === "approved" ? "default" : status === "rejected" ? "destructive" : "outline"}>
+                    {statusLabel}
+                  </Badge>
+                  <div className="flex items-center gap-1">
+                    <Input type="number" min="0" defaultValue={a.base_fee_fcfa} className="w-28"
+                      onBlur={(e) => {
+                        const v = Number(e.target.value);
+                        if (v !== a.base_fee_fcfa) updateFee(a.id, v);
+                      }} />
+                    <span className="text-xs text-muted-foreground">FCFA</span>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
 

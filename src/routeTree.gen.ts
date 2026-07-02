@@ -26,6 +26,7 @@ import { Route as CartRouteImport } from './routes/cart'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AlertsRouteImport } from './routes/alerts'
 import { Route as AgribotRouteImport } from './routes/agribot'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OrdersIdRouteImport } from './routes/orders.$id'
 import { Route as ListingsIdRouteImport } from './routes/listings.$id'
@@ -119,6 +120,11 @@ const AgribotRoute = AgribotRouteImport.update({
   path: '/agribot',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -145,9 +151,9 @@ const ApiChatRoute = ApiChatRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminFocalPointsRoute = AdminFocalPointsRouteImport.update({
-  id: '/admin/focal-points',
-  path: '/admin/focal-points',
-  getParentRoute: () => rootRouteImport,
+  id: '/focal-points',
+  path: '/focal-points',
+  getParentRoute: () => AdminRoute,
 } as any)
 const ApiPublicNotchpayWebhookRoute =
   ApiPublicNotchpayWebhookRouteImport.update({
@@ -158,6 +164,7 @@ const ApiPublicNotchpayWebhookRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/agribot': typeof AgribotRoute
   '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
@@ -184,6 +191,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/agribot': typeof AgribotRoute
   '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
@@ -211,6 +219,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/agribot': typeof AgribotRoute
   '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
@@ -239,6 +248,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/agribot'
     | '/alerts'
     | '/auth'
@@ -265,6 +275,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin'
     | '/agribot'
     | '/alerts'
     | '/auth'
@@ -291,6 +302,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/agribot'
     | '/alerts'
     | '/auth'
@@ -318,6 +330,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRouteWithChildren
   AgribotRoute: typeof AgribotRoute
   AlertsRoute: typeof AlertsRoute
   AuthRoute: typeof AuthRoute
@@ -335,7 +348,6 @@ export interface RootRouteChildren {
   ProfilRoute: typeof ProfilRoute
   TrainingsRoute: typeof TrainingsRoute
   WalletRoute: typeof WalletRoute
-  AdminFocalPointsRoute: typeof AdminFocalPointsRoute
   ApiChatRoute: typeof ApiChatRoute
   ListingsIdRoute: typeof ListingsIdRoute
   ApiPublicNotchpayWebhookRoute: typeof ApiPublicNotchpayWebhookRoute
@@ -462,6 +474,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AgribotRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -499,10 +518,10 @@ declare module '@tanstack/react-router' {
     }
     '/admin/focal-points': {
       id: '/admin/focal-points'
-      path: '/admin/focal-points'
+      path: '/focal-points'
       fullPath: '/admin/focal-points'
       preLoaderRoute: typeof AdminFocalPointsRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/api/public/notchpay-webhook': {
       id: '/api/public/notchpay-webhook'
@@ -513,6 +532,16 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AdminRouteChildren {
+  AdminFocalPointsRoute: typeof AdminFocalPointsRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminFocalPointsRoute: AdminFocalPointsRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface CooperativesRouteChildren {
   CooperativesIdRoute: typeof CooperativesIdRoute
@@ -539,6 +568,7 @@ const OrdersRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRouteWithChildren,
   AgribotRoute: AgribotRoute,
   AlertsRoute: AlertsRoute,
   AuthRoute: AuthRoute,
@@ -556,7 +586,6 @@ const rootRouteChildren: RootRouteChildren = {
   ProfilRoute: ProfilRoute,
   TrainingsRoute: TrainingsRoute,
   WalletRoute: WalletRoute,
-  AdminFocalPointsRoute: AdminFocalPointsRoute,
   ApiChatRoute: ApiChatRoute,
   ListingsIdRoute: ListingsIdRoute,
   ApiPublicNotchpayWebhookRoute: ApiPublicNotchpayWebhookRoute,

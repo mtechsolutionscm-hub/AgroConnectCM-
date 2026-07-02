@@ -325,6 +325,41 @@ export type Database = {
         }
         Relationships: []
       }
+      delivery_locations: {
+        Row: {
+          accuracy_m: number | null
+          agent_id: string
+          lat: number
+          lng: number
+          order_id: string
+          updated_at: string
+        }
+        Insert: {
+          accuracy_m?: number | null
+          agent_id: string
+          lat: number
+          lng: number
+          order_id: string
+          updated_at?: string
+        }
+        Update: {
+          accuracy_m?: number | null
+          agent_id?: string
+          lat?: number
+          lng?: number
+          order_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_locations_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       focal_points: {
         Row: {
           active: boolean

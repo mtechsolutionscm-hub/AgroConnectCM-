@@ -67,7 +67,7 @@ export const updateCoopCommission = createServerFn({ method: "POST" })
     const { data: coop } = await supabase
       .from("cooperatives").select("owner_id").eq("id", data.coop_id).single();
     if (!coop) throw new Error("Coopérative introuvable");
-    const isAdmin = (await supabase.rpc("has_role", { _user_id: userId, _role: "admin" })).data;
+    const isAdmin = await isAdminUser(supabase, userId);
     if (coop.owner_id !== userId && !isAdmin) throw new Error("Non autorisé");
     const { error } = await supabase
       .from("cooperatives")

@@ -150,7 +150,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const closeMenu = useCallback(() => setMobileMenu(false), []);
 
-  const visibleNav = NAV.filter((n) => !n.auth || user);
+  const visibleNav = NAV.filter((n) => {
+    if (n.auth && !user) return false;
+    if (!n.roles) return true;
+    if (!user) return false;
+    return roles.some((r) => n.roles!.includes(r));
+  });
 
   const bottomItems = useMemo<NavItem[]>(() => {
     if (!user) return GUEST_BOTTOM;

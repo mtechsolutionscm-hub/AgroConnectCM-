@@ -99,11 +99,10 @@ function CartPage() {
             <div className="mt-3 flex justify-between border-b pb-3">
               <span>Sous-total</span><span className="font-bold">{fcfa(total)}</span>
             </div>
-            <div className="mt-3 space-y-3">
-              <Input placeholder="Adresse de livraison" value={address} onChange={(e) => setAddress(e.target.value)} />
-              <Textarea placeholder="Notes (optionnel)" value={notes} onChange={(e) => setNotes(e.target.value)} />
-            </div>
-            <Button className="mt-4 w-full" size="lg" onClick={checkout}>Passer la commande</Button>
+            <p className="mt-3 text-xs text-muted-foreground">
+              L'adresse, l'agence de livraison et le paiement se règlent à l'étape suivante.
+            </p>
+            <Button className="mt-4 w-full" size="lg" onClick={goCheckout}>Passer au paiement</Button>
           </Card>
         </div>
       )}

@@ -29,6 +29,7 @@ import { Route as ListingsIdRouteImport } from './routes/listings.$id'
 import { Route as CooperativesIdRouteImport } from './routes/cooperatives.$id'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as AdminFocalPointsRouteImport } from './routes/admin.focal-points'
+import { Route as ApiPublicNotchpayWebhookRouteImport } from './routes/api/public/notchpay-webhook'
 
 const WalletRoute = WalletRouteImport.update({
   id: '/wallet',
@@ -130,6 +131,12 @@ const AdminFocalPointsRoute = AdminFocalPointsRouteImport.update({
   path: '/admin/focal-points',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicNotchpayWebhookRoute =
+  ApiPublicNotchpayWebhookRouteImport.update({
+    id: '/api/public/notchpay-webhook',
+    path: '/api/public/notchpay-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -152,6 +159,7 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
+  '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -174,6 +182,7 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
+  '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -197,6 +206,7 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
+  '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -221,6 +231,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/cooperatives/$id'
     | '/listings/$id'
+    | '/api/public/notchpay-webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -243,6 +254,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/cooperatives/$id'
     | '/listings/$id'
+    | '/api/public/notchpay-webhook'
   id:
     | '__root__'
     | '/'
@@ -265,6 +277,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/cooperatives/$id'
     | '/listings/$id'
+    | '/api/public/notchpay-webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -287,6 +300,7 @@ export interface RootRouteChildren {
   AdminFocalPointsRoute: typeof AdminFocalPointsRoute
   ApiChatRoute: typeof ApiChatRoute
   ListingsIdRoute: typeof ListingsIdRoute
+  ApiPublicNotchpayWebhookRoute: typeof ApiPublicNotchpayWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -431,6 +445,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminFocalPointsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/notchpay-webhook': {
+      id: '/api/public/notchpay-webhook'
+      path: '/api/public/notchpay-webhook'
+      fullPath: '/api/public/notchpay-webhook'
+      preLoaderRoute: typeof ApiPublicNotchpayWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -466,6 +487,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminFocalPointsRoute: AdminFocalPointsRoute,
   ApiChatRoute: ApiChatRoute,
   ListingsIdRoute: ListingsIdRoute,
+  ApiPublicNotchpayWebhookRoute: ApiPublicNotchpayWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

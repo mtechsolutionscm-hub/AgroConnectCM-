@@ -285,6 +285,8 @@ export type Database = {
       }
       delivery_agencies: {
         Row: {
+          admin_note: string | null
+          approval_status: Database["public"]["Enums"]["agency_approval_status"]
           base_fee_fcfa: number
           created_at: string
           id: string
@@ -294,10 +296,14 @@ export type Database = {
           per_km_fee_fcfa: number
           phone: string | null
           region: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
           updated_at: string
           zone: string | null
         }
         Insert: {
+          admin_note?: string | null
+          approval_status?: Database["public"]["Enums"]["agency_approval_status"]
           base_fee_fcfa?: number
           created_at?: string
           id?: string
@@ -307,10 +313,14 @@ export type Database = {
           per_km_fee_fcfa?: number
           phone?: string | null
           region?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           updated_at?: string
           zone?: string | null
         }
         Update: {
+          admin_note?: string | null
+          approval_status?: Database["public"]["Enums"]["agency_approval_status"]
           base_fee_fcfa?: number
           created_at?: string
           id?: string
@@ -320,6 +330,8 @@ export type Database = {
           per_km_fee_fcfa?: number
           phone?: string | null
           region?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           updated_at?: string
           zone?: string | null
         }
@@ -1346,6 +1358,7 @@ export type Database = {
       settle_order: { Args: { _order_id: string }; Returns: undefined }
     }
     Enums: {
+      agency_approval_status: "pending" | "approved" | "rejected"
       alert_severity: "info" | "warning" | "critical"
       app_role:
         | "customer"
@@ -1529,6 +1542,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      agency_approval_status: ["pending", "approved", "rejected"],
       alert_severity: ["info", "warning", "critical"],
       app_role: [
         "customer",

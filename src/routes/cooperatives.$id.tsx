@@ -143,7 +143,7 @@ function CoopDetail() {
         <CoopCommissionCard
           coopId={coop.id}
           initial={Number(coop.commission_pct ?? 0)}
-          onSave={async (v) => {
+          onSave={async (v: number) => {
             await updateCommFn({ data: { coop_id: coop.id, commission_pct: v }});
             toast.success("Commission mise à jour");
             qc.invalidateQueries({ queryKey: ["coop", id] });

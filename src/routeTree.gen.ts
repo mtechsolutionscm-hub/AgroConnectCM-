@@ -20,6 +20,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as CreditRouteImport } from './routes/credit'
 import { Route as CooperativesRouteImport } from './routes/cooperatives'
 import { Route as CmsRouteImport } from './routes/cms'
+import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AlertsRouteImport } from './routes/alerts'
@@ -86,6 +87,11 @@ const CmsRoute = CmsRouteImport.update({
   path: '/cms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CartRoute = CartRouteImport.update({
   id: '/cart',
   path: '/cart',
@@ -144,6 +150,7 @@ export interface FileRoutesByFullPath {
   '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
+  '/checkout': typeof CheckoutRoute
   '/cms': typeof CmsRoute
   '/cooperatives': typeof CooperativesRouteWithChildren
   '/credit': typeof CreditRoute
@@ -167,6 +174,7 @@ export interface FileRoutesByTo {
   '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
+  '/checkout': typeof CheckoutRoute
   '/cms': typeof CmsRoute
   '/cooperatives': typeof CooperativesRouteWithChildren
   '/credit': typeof CreditRoute
@@ -191,6 +199,7 @@ export interface FileRoutesById {
   '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
+  '/checkout': typeof CheckoutRoute
   '/cms': typeof CmsRoute
   '/cooperatives': typeof CooperativesRouteWithChildren
   '/credit': typeof CreditRoute
@@ -216,6 +225,7 @@ export interface FileRouteTypes {
     | '/alerts'
     | '/auth'
     | '/cart'
+    | '/checkout'
     | '/cms'
     | '/cooperatives'
     | '/credit'
@@ -239,6 +249,7 @@ export interface FileRouteTypes {
     | '/alerts'
     | '/auth'
     | '/cart'
+    | '/checkout'
     | '/cms'
     | '/cooperatives'
     | '/credit'
@@ -262,6 +273,7 @@ export interface FileRouteTypes {
     | '/alerts'
     | '/auth'
     | '/cart'
+    | '/checkout'
     | '/cms'
     | '/cooperatives'
     | '/credit'
@@ -286,6 +298,7 @@ export interface RootRouteChildren {
   AlertsRoute: typeof AlertsRoute
   AuthRoute: typeof AuthRoute
   CartRoute: typeof CartRoute
+  CheckoutRoute: typeof CheckoutRoute
   CmsRoute: typeof CmsRoute
   CooperativesRoute: typeof CooperativesRouteWithChildren
   CreditRoute: typeof CreditRoute
@@ -382,6 +395,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CmsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cart': {
       id: '/cart'
       path: '/cart'
@@ -473,6 +493,7 @@ const rootRouteChildren: RootRouteChildren = {
   AlertsRoute: AlertsRoute,
   AuthRoute: AuthRoute,
   CartRoute: CartRoute,
+  CheckoutRoute: CheckoutRoute,
   CmsRoute: CmsRoute,
   CooperativesRoute: CooperativesRouteWithChildren,
   CreditRoute: CreditRoute,

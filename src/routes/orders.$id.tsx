@@ -1,0 +1,203 @@
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/use-auth";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { fcfa, dateShort } from "@/lib/format";
+import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { signDelivery } from "@/lib/checkout.functions";
+import { ArrowLeft, Package, Truck, ShieldCheck, CheckCircle2, Wallet } from "lucide-react";
+
+export const Route = createFileRoute("/orders/$id")({
+  head: () => ({ meta: [{ title: "Commande — AgroConnect" }] }),
+  component: OrderDetail,
+});
+
+const STATUS_META: Record<string, { label: string; className: string }> = {
+  pending_payment: { label: "En attente de paiement", className: "bg-amber-500/15 text-amber-700" },
+  pending: { label: "En attente", className: "bg-amber-500/15 text-amber-700" },
+  paid: { label: "Payée", className: "bg-blue-500/15 text-blue-700" },
+  confirmed: { label: "Confirmée", className: "bg-blue-500/15 text-blue-700" },
+  preparing: { label: "En préparation", className: "bg-blue-500/15 text-blue-700" },
+  shipped: { label: "Expédiée", className: "bg-indigo-500/15 text-indigo-700" },
+  delivered_by_agent: { label: "Livrée (agent)", className: "bg-emerald-500/15 text-emerald-700" },
+  delivered_confirmed: { label: "Réception confirmée", className: "bg-emerald-500/15 text-emerald-700" },
+  settled: { label: "Réglée", className: "bg-emerald-600/20 text-emerald-800" },
+  cancelled: { label: "Annulée", className: "bg-red-500/15 text-red-700" },
+  refunded: { label: "Remboursée", className: "bg-red-500/15 text-red-700" },
+};
+
+function OrderDetail() {
+  const { id } = Route.useParams();
+  const { user, loading } = useAuth();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const signFn = useServerFn(signDelivery);
+
+  useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
+
+  const { data: order } = useQuery({
+    queryKey: ["order", id],
+    enabled: !!user,
+    refetchInterval: 5000,
+    queryFn: async () => {
+      const { data } = await supabase.from("orders")
+        .select("*, order_items(*), order_escrow(*), order_signatures(*), delivery_agencies(name, phone)")
+        .eq("id", id).single();
+      return data;
+    },
+  });
+
+  const [pin, setPin] = useState("");
+  const [open, setOpen] = useState(false);
+  const isBuyer = order?.buyer_id === user?.id;
+  const hasBuyerSig = (order?.order_signatures ?? []).some((s: any) => s.role === "buyer");
+  const hasAgentSig = (order?.order_signatures ?? []).some((s: any) => s.role === "agent");
+
+  const sig = useMutation({
+    mutationFn: async () => signFn({ data: { order_id: id, role: "buyer", pin } }),
+    onSuccess: () => {
+      toast.success("Réception confirmée ✓ Le vendeur sera crédité.");
+      setOpen(false); setPin("");
+      qc.invalidateQueries({ queryKey: ["order", id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (!user || !order) return <div className="container-app py-16 text-center text-muted-foreground">Chargement…</div>;
+
+  const status = STATUS_META[order.status] ?? { label: order.status, className: "" };
+  const esc = order.order_escrow;
+
+  return (
+    <div className="container-app py-8">
+      <Button variant="ghost" size="sm" asChild className="mb-4">
+        <Link to="/orders"><ArrowLeft className="mr-1 h-4 w-4" />Mes commandes</Link>
+      </Button>
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold">Commande #{id.slice(0, 8)}</h1>
+          <p className="text-sm text-muted-foreground">{dateShort(order.created_at)}</p>
+        </div>
+        <Badge className={status.className}>{status.label}</Badge>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
+        <div className="space-y-4">
+          <Card className="p-5">
+            <h2 className="mb-3 flex items-center gap-2 font-semibold"><Package className="h-4 w-4" />Articles</h2>
+            <ul className="divide-y text-sm">
+              {(order.order_items ?? []).map((it: any) => (
+                <li key={it.id} className="flex justify-between py-2">
+                  <span>{it.title_snapshot} × {it.quantity}</span>
+                  <span className="font-medium">{fcfa(it.quantity * it.unit_price_cfa)}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+
+          <Card className="p-5">
+            <h2 className="mb-3 flex items-center gap-2 font-semibold"><Truck className="h-4 w-4" />Livraison</h2>
+            <p className="text-sm">{order.delivery_address}</p>
+            {order.delivery_agencies && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Agence : {order.delivery_agencies.name}
+                {order.delivery_agencies.phone && ` · ${order.delivery_agencies.phone}`}
+              </p>
+            )}
+            {order.notes && <p className="mt-2 text-sm text-muted-foreground">Note : {order.notes}</p>}
+          </Card>
+
+          {isBuyer && (order.status === "delivered_by_agent" || order.status === "paid" || order.status === "shipped") && !hasBuyerSig && (
+            <Card className="border-primary/40 p-5">
+              <h2 className="mb-2 flex items-center gap-2 font-semibold text-primary">
+                <ShieldCheck className="h-4 w-4" />Confirmer la réception
+              </h2>
+              <p className="mb-3 text-sm text-muted-foreground">
+                Entrez le PIN de 4 chiffres que vous avez choisi lors de la commande.
+                Cette action débloque le paiement au vendeur.
+              </p>
+              <Dialog open={open} onOpenChange={setOpen}>
+                <DialogTrigger asChild>
+                  <Button className="w-full">
+                    <CheckCircle2 className="mr-2 h-4 w-4" />J'ai reçu ma commande
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader><DialogTitle>Code de réception</DialogTitle></DialogHeader>
+                  <div>
+                    <Label>PIN (4 chiffres)</Label>
+                    <Input inputMode="numeric" maxLength={4} value={pin}
+                      onChange={(e) => setPin(e.target.value.replace(/\D/g,""))} />
+                  </div>
+                  <DialogFooter>
+                    <Button variant="ghost" onClick={() => setOpen(false)}>Annuler</Button>
+                    <Button onClick={() => sig.mutate()} disabled={sig.isPending}>
+                      {sig.isPending ? "…" : "Confirmer"}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </Card>
+          )}
+
+          <Card className="p-5">
+            <h2 className="mb-3 font-semibold">Traçabilité</h2>
+            <ol className="space-y-2 text-sm">
+              <TraceItem done label="Commande créée" date={order.created_at} />
+              <TraceItem done={["paid","shipped","delivered_by_agent","delivered_confirmed","settled"].includes(order.status)} label="Paiement confirmé" />
+              <TraceItem done={hasAgentSig} label="Livrée par l'agent" />
+              <TraceItem done={hasBuyerSig} label="Réception confirmée par le client" />
+              <TraceItem done={order.status === "settled"} label="Règlement vendeur" date={order.settled_at} />
+            </ol>
+          </Card>
+        </div>
+
+        <Card className="h-fit p-5">
+          <h2 className="mb-3 font-display text-lg font-bold">Récapitulatif</h2>
+          <div className="space-y-1 text-sm">
+            <Row label="Sous-total" value={fcfa(esc?.subtotal_fcfa ?? 0)} />
+            <Row label="Livraison" value={fcfa(order.delivery_fee_fcfa)} />
+            <div className="mt-2 flex justify-between border-t pt-2">
+              <span className="font-semibold">Total</span>
+              <span className="font-display text-lg font-bold">{fcfa(order.total_cfa)}</span>
+            </div>
+          </div>
+          {esc && (
+            <div className="mt-4 rounded-lg bg-accent/40 p-3 text-xs">
+              <p className="mb-1 flex items-center gap-1 font-medium"><Wallet className="h-3 w-3" />Escrow</p>
+              <Row label="Commission plateforme" value={fcfa(esc.platform_fee_fcfa)} />
+              {esc.coop_fee_fcfa > 0 && <Row label="Commission coop." value={fcfa(esc.coop_fee_fcfa)} />}
+              <Row label="Frais livraison (bloqué)" value={fcfa(esc.delivery_fee_fcfa)} />
+              <Row label="Vendeur (bloqué)" value={fcfa(esc.seller_net_fcfa)} />
+              <p className="mt-1 text-muted-foreground">Statut : {esc.status}</p>
+            </div>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (<div className="flex justify-between"><span className="text-muted-foreground">{label}</span><span>{value}</span></div>);
+}
+function TraceItem({ done, label, date }: { done: boolean; label: string; date?: string | null }) {
+  return (
+    <li className="flex items-center gap-2">
+      <span className={`grid h-5 w-5 place-items-center rounded-full text-xs ${done ? "bg-emerald-500/20 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
+        {done ? "✓" : "•"}
+      </span>
+      <span className={done ? "" : "text-muted-foreground"}>{label}</span>
+      {date && done && <span className="ml-auto text-xs text-muted-foreground">{dateShort(date)}</span>}
+    </li>
+  );
+}

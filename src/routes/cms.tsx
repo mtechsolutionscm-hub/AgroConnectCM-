@@ -627,20 +627,31 @@ const ADMIN_TABS: { key: string; label: string }[] = [
 
 function AdminCms() {
   return (
-    <Tabs defaultValue="prices">
-      <TabsList>{ADMIN_TABS.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}</TabsList>
-      <TabsContent value="prices" className="mt-4"><AdminPrices /></TabsContent>
-      <TabsContent value="trainings" className="mt-4"><AdminTrainings /></TabsContent>
-      <TabsContent value="roles" className="mt-4">
-        <Card className="p-5">
-          <p className="mb-4 text-sm text-muted-foreground">Gérez les rôles utilisateurs et points focaux depuis leurs pages dédiées.</p>
-          <div className="flex flex-wrap gap-3">
-            <Button asChild><Link to="/dashboard">Rôles utilisateurs</Link></Button>
-            <Button asChild variant="outline"><Link to="/admin/focal-points">Points focaux</Link></Button>
+    <div className="space-y-4">
+      <Card className="border-primary/30 bg-primary/5 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-display text-lg font-bold flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" />Console d'administration</p>
+            <p className="text-sm text-muted-foreground">Commissions, agences de livraison, litiges, remboursements.</p>
           </div>
-        </Card>
-      </TabsContent>
-    </Tabs>
+          <Button asChild><Link to="/admin">Ouvrir la console</Link></Button>
+        </div>
+      </Card>
+      <Tabs defaultValue="prices">
+        <TabsList>{ADMIN_TABS.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}</TabsList>
+        <TabsContent value="prices" className="mt-4"><AdminPrices /></TabsContent>
+        <TabsContent value="trainings" className="mt-4"><AdminTrainings /></TabsContent>
+        <TabsContent value="roles" className="mt-4">
+          <Card className="p-5">
+            <p className="mb-4 text-sm text-muted-foreground">Gérez les rôles utilisateurs et points focaux depuis leurs pages dédiées.</p>
+            <div className="flex flex-wrap gap-3">
+              <Button asChild><Link to="/dashboard">Rôles utilisateurs</Link></Button>
+              <Button asChild variant="outline"><Link to="/admin/focal-points">Points focaux</Link></Button>
+            </div>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }
 

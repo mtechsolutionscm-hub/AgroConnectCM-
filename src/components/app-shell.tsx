@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Leaf, ShoppingBasket, LayoutDashboard, Users, Bell, LogOut, Sparkles,
   TrendingUp, GraduationCap, Briefcase, CloudRain, Wallet, User as UserIcon,
-  Menu, X, MoreHorizontal, Truck, Factory, Sprout, ShieldCheck,
+  Menu, X, MoreHorizontal, Truck, Factory, Sprout, ShieldCheck, Pencil,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";

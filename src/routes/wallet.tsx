@@ -234,22 +234,63 @@ function WalletCard({
 function NotchpayTopupButton({ wallet }: { wallet: Wallet }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
-  const initFn = useServerFn(initNotchpayTopup);
+  const [channel, setChannel] = useState<"cm.mtn" | "cm.orange">("cm.mtn");
+  const [phone, setPhone] = useState("");
+  const [pendingRef, setPendingRef] = useState<string | null>(null);
+  const qc = useQueryClient();
+  const chargeFn = useServerFn(chargeNotchpayTopup);
+
   const mut = useMutation({
     mutationFn: async () => {
       const amt = Math.round(Number(amount));
       if (!amt || amt <= 0) throw new Error("Montant invalide");
-      return initFn({ data: { wallet_id: wallet.id, amount_fcfa: amt } });
+      if (!/^\+?\d{8,15}$/.test(phone.replace(/\s+/g, ""))) {
+        throw new Error("Numéro de téléphone invalide");
+      }
+      return chargeFn({
+        data: { wallet_id: wallet.id, amount_fcfa: amt, channel, phone },
+      });
     },
     onSuccess: (res) => {
-      toast.success("Redirection vers NotchPay…");
-      window.location.href = res.authorization_url;
+      setPendingRef(res.reference);
+      toast.success("Confirmez la demande sur votre téléphone (USSD).");
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
+  // Poll transaction status while waiting for the webhook
+  useQuery({
+    queryKey: ["notchpay-status", pendingRef],
+    enabled: !!pendingRef,
+    refetchInterval: 3000,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("wallet_transactions")
+        .select("status")
+        .eq("provider", "notchpay")
+        .eq("provider_ref", pendingRef!)
+        .maybeSingle();
+      const s = data?.status;
+      if (s === "completed") {
+        toast.success("Recharge confirmée ✓");
+        setPendingRef(null); setOpen(false); setAmount(""); setPhone("");
+        qc.invalidateQueries({ queryKey: ["wallets"] });
+        qc.invalidateQueries({ queryKey: ["wallet-txs"] });
+      } else if (s === "failed") {
+        toast.error("Paiement échoué ou annulé.");
+        setPendingRef(null);
+      }
+      return s ?? "pending";
+    },
+  });
+
+  const waiting = !!pendingRef;
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(v) => { if (!waiting) setOpen(v); }}
+    >
       <DialogTrigger asChild>
         <Button size="sm">
           <Smartphone className="mr-1 h-4 w-4" />Recharger
@@ -257,22 +298,50 @@ function NotchpayTopupButton({ wallet }: { wallet: Wallet }) {
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Recharger via NotchPay</DialogTitle>
+          <DialogTitle>Recharger via Mobile Money</DialogTitle>
         </DialogHeader>
-        <div className="space-y-3">
-          <p className="text-sm text-muted-foreground">
-            Payez par Mobile Money (MTN, Orange) ou carte. Votre solde sera crédité automatiquement après confirmation.
-          </p>
-          <div>
-            <Label>Montant (FCFA)</Label>
-            <Input type="number" min={100} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="1000" />
+
+        {waiting ? (
+          <div className="space-y-3 py-4 text-center">
+            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+            <p className="text-sm font-medium">Vérifiez votre téléphone</p>
+            <p className="text-xs text-muted-foreground">
+              Composez le code USSD reçu pour confirmer le paiement. Le solde
+              sera crédité automatiquement.
+            </p>
           </div>
-        </div>
+        ) : (
+          <div className="space-y-3">
+            <div>
+              <Label>Opérateur</Label>
+              <Select value={channel} onValueChange={(v) => setChannel(v as "cm.mtn" | "cm.orange")}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cm.mtn">MTN Mobile Money</SelectItem>
+                  <SelectItem value="cm.orange">Orange Money</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Numéro de téléphone</Label>
+              <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+2376XXXXXXXX" />
+            </div>
+            <div>
+              <Label>Montant (FCFA)</Label>
+              <Input type="number" min={100} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="1000" />
+            </div>
+          </div>
+        )}
+
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setOpen(false)}>Annuler</Button>
-          <Button onClick={() => mut.mutate()} disabled={mut.isPending}>
-            {mut.isPending ? "Initialisation…" : "Continuer"}
-          </Button>
+          {!waiting && (
+            <>
+              <Button variant="ghost" onClick={() => setOpen(false)}>Annuler</Button>
+              <Button onClick={() => mut.mutate()} disabled={mut.isPending}>
+                {mut.isPending ? "Envoi…" : "Payer"}
+              </Button>
+            </>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

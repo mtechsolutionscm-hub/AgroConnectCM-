@@ -19,4 +19,4 @@ export function getRoleMeta(role: string): RoleMeta {
 }
 
 /** Roles a user may self-assign from the /profil "Devenir…" section. */
-export const SELF_ASSIGNABLE_ROLES = ["farmer", "cooperative"] as const;
+export const SELF_ASSIGNABLE_ROLES = ["farmer", "cooperative", "transformer", "transporter"] as const;

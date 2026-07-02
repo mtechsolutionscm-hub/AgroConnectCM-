@@ -1,15 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { fcfa } from "@/lib/format";
 import { Trash2, ShoppingBasket } from "lucide-react";
-import { toast } from "sonner";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({ meta: [{ title: "Panier — AgroConnect" }] }),
@@ -25,8 +22,6 @@ function CartPage() {
   const { user, loading } = useAuth();
   const nav = useNavigate();
   const qc = useQueryClient();
-  const [address, setAddress] = useState("");
-  const [notes, setNotes] = useState("");
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
 

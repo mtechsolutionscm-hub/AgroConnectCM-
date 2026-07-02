@@ -476,6 +476,99 @@ function TransporterPanel() {
   );
 }
 
+/* ============= TRANSPORTER — Mon agence de livraison ============= */
+function MyAgencyCard() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [form, setForm] = useState({ name: "", phone: "", region: "", zone: "", base_fee_fcfa: "1000" });
+
+  const { data: agencies = [] } = useQuery({
+    queryKey: ["my-agencies", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data } = await supabase.from("delivery_agencies")
+        .select("*").eq("owner_id", user!.id).order("created_at", { ascending: false });
+      return data ?? [];
+    },
+  });
+
+  const create = async () => {
+    if (!user) return;
+    if (!form.name.trim()) return toast.error("Nom requis");
+    const { error } = await supabase.from("delivery_agencies").insert({
+      owner_id: user.id,
+      name: form.name.trim(),
+      phone: form.phone.trim() || null,
+      region: form.region.trim() || null,
+      zone: form.zone.trim() || null,
+      base_fee_fcfa: Number(form.base_fee_fcfa) || 0,
+      is_active: false,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Agence enregistrée — en attente d'activation par un administrateur");
+    setForm({ name: "", phone: "", region: "", zone: "", base_fee_fcfa: "1000" });
+    qc.invalidateQueries({ queryKey: ["my-agencies"] });
+  };
+
+  const updateFee = async (id: string, base_fee_fcfa: number) => {
+    const { error } = await supabase.from("delivery_agencies")
+      .update({ base_fee_fcfa }).eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success("Tarif mis à jour");
+    qc.invalidateQueries({ queryKey: ["my-agencies"] });
+  };
+
+  return (
+    <Card className="p-5">
+      <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-bold">
+        <Truck className="h-4 w-4 text-primary" />Mon agence de livraison
+      </h2>
+
+      {agencies.length === 0 ? (
+        <p className="mb-3 text-sm text-muted-foreground">
+          Enregistrez votre agence pour recevoir des commandes des acheteurs. L'activation est validée par un administrateur.
+        </p>
+      ) : (
+        <ul className="mb-4 divide-y divide-border">
+          {(agencies as { id: string; name: string; region: string | null; zone: string | null; base_fee_fcfa: number; is_active: boolean; phone: string | null }[]).map((a) => (
+            <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div>
+                <p className="font-medium">{a.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {[a.region, a.zone].filter(Boolean).join(" · ") || "—"}
+                  {a.phone && ` · ${a.phone}`}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge variant={a.is_active ? "default" : "outline"}>
+                  {a.is_active ? "Active" : "En attente"}
+                </Badge>
+                <div className="flex items-center gap-1">
+                  <Input type="number" min="0" defaultValue={a.base_fee_fcfa} className="w-28"
+                    onBlur={(e) => {
+                      const v = Number(e.target.value);
+                      if (v !== a.base_fee_fcfa) updateFee(a.id, v);
+                    }} />
+                  <span className="text-xs text-muted-foreground">FCFA</span>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="grid gap-2 sm:grid-cols-2">
+        <div><Label>Nom *</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+        <div><Label>Téléphone</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
+        <div><Label>Région</Label><Input value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} /></div>
+        <div><Label>Zone</Label><Input value={form.zone} onChange={(e) => setForm({ ...form, zone: e.target.value })} /></div>
+        <div><Label>Frais de base (FCFA)</Label><Input type="number" min="0" value={form.base_fee_fcfa} onChange={(e) => setForm({ ...form, base_fee_fcfa: e.target.value })} /></div>
+      </div>
+      <Button size="sm" className="mt-3" onClick={create}><Plus className="mr-1 h-4 w-4" />Enregistrer une agence</Button>
+    </Card>
+  );
+}
+
 /* ============= COOP ============= */
 function CoopPanel() {
   const { user } = useAuth();

@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
-import { initNotchpayTopup } from "@/lib/notchpay.functions";
+import { chargeNotchpayTopup } from "@/lib/notchpay.functions";
 
 export const Route = createFileRoute("/wallet")({
   head: () => ({ meta: [{ title: "Portefeuille — AgroConnect" }] }),

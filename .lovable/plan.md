@@ -1,88 +1,160 @@
-# AgroConnect V5 alignment + missing modules
+## Goal
 
-Goal: bring the current app to the visual and functional level of `AgroConnect_V5-2.html`, and fill the gaps between the current dashboards and the features described in the Note de Concept + Fiche technique.
+Buyers can order without pre-loading their wallet. Money flows through a
+transparent escrow: platform + cooperative are paid immediately when the
+buyer pays, seller and delivery agent are paid only after the delivery is
+confirmed by BOTH the buyer and the delivery agent. Buyers earn points on
+every completed order, redeemable to wallet credit.
 
-## Scope
+## Actors
 
-### 1. Visual system — match V5
+- **Buyer** — places order, pays (Mobile Money / wallet / COD), signs
+delivery on reception.
+- **Seller** — farmer / transformer / cooperative listing goods.
+- **Delivery Agency** (transporter role) — accepts a delivery assignment,
+signs the pickup + delivery.
+- **Cooperative** — receives a configured commission % when its member is
+the seller.
+- **Platform** — takes 5% commission on every order, always.
 
-- Mobile-first shell: 430px max-width canvas, dark forest top bar, bottom nav on mobile.
-- Design tokens in `src/styles.css` (already forest/leaf/cream/gold — refine to exact V5 hex: forest #0D2B1A, deep #1A3A2A, green #2D6A4F, leaf #52B788, pale #D8F3DC, gold #C9A227, amber #D4812E, cream #F4F0E6, sand #EDE8D5, ink #1C2E20, muted #5A6E5A, border #D0DFCC, clim #0D4F6E).
-- Shared UI primitives styled to V5: Button (primary/gold/ghost/outline/clim/danger + xs/sm/md/lg), Card, Badge, Stars, PBar, Trend, Inp, Sel, TopBar, BottomNav.
-- Landing (public `/`) reworked into the V5 hero + role-picker + slogan.
-- Auth screen restyled to V5 (login/signup with country + region + phone prefix) without email confirm.
+## Money split (paid order = 100%)
 
-### 2. New feature modules (all mapped to docs)
+```text
+Buyer pays 100%
+├─ Platform commission  →  7%       (immediate, platform_wallet)
+├─ Cooperative share    →  3%       (immediate, coop wallet — if seller has coop)
+├─ Delivery fee         →  added in checkout amount depending on qtty and destination(will be placed by admin during delivery agency signs up) FCFA   (held in escrow, paid on delivery confirmed)
+└─ Seller net           →  rest     (held in escrow, paid on delivery confirmed)
+```
 
+`3` is stored per cooperative (`commission_pct`, default 0). `D` is chosen  
+by the admin during delivery agency sign up and delivery agencies are from the available list during buying.
 
-| Route                    | Purpose                                                            | Primary roles                    |
-| ------------------------ | ------------------------------------------------------------------ | -------------------------------- |
-| `/agribot`               | AI advisor chat (Lovable AI) with role/region context              | all                              |
-| `/climat`                | Climate alerts feed + weekly forecast + actionable advice          | farmer, cooperative              |
-| `/suivi`                 | Producer tracking / points focaux dashboard                        | cooperative, admin               |
-| `/prix`                  | Live market prices per product / region with trend                 | all                              |
-| `/formations` (upgrade)  | Modules with chapters, progress, quiz completion, certificate      | all (esp. farmer)                |
-| `/credit`                | Agri-financing simulator + application form + status               | farmer, transformer              |
-| `/marketplace` (upgrade) | V5 marketplace grid with search/filter/category chips              | customer, all                    |
-| `/publish`               | Producer publish-listing flow (V5 step form) viewable to all users | farmer, cooperative, transformer |
-| `/more`                  | Menu hub grouping secondary modules for mobile bottom nav          | all                              |
+## Order lifecycle
 
+```text
+pending_payment → paid → shipped → delivered_by_agent
+                                 ↘
+                                   delivered_confirmed → settled
+                                 ↗
+                                   (buyer signs)
+canceled / refunded at any pre-shipped state
+```
 
-Existing routes kept and restyled: `/dashboard`, `/cooperatives`, `/cart`, `/orders`, `/listings/$id`, `/notifications`, `/jobs`, `/alerts` (folded into `/climat`), `/profil`, admin tab inside `/dashboard`.
+- **paid**: NotchPay webhook confirmed OR buyer chose COD and seller accepted.
+Platform + coop shares released immediately. Buyer earns pending points.
+- **delivered_by_agent**: delivery agent taps "Livré", signs (name + PIN).
+- **delivered_confirmed**: buyer taps "Reçu", signs(pin). Escrow releases: seller  
+net → seller sales wallet; delivery fee → agency sales wallet; buyer  
+points move from `pending` to `available`.
+- **settled**: terminal.
 
-### 3. Role-aware dashboards
+For POD: buyer pays in platform to agent on delivery. Agent's "Livré+cash-collected"  
+signature is the paid trigger and commissions are. Platform and coop commissions are then debited  
+from the seller's sales wallet at settlement (seller received cash off-platform,  
+platform still gets its cut).
 
-Every role gets its own tab content in `/dashboard`:
+## Schema changes (new migration)
 
-- **Producteur (farmer)**: today's climate alert, market prices for their crops, active listings, orders received, next training, AgriBot shortcut.
-- **Coopérative admin**: members count, join requests, aggregated production, points focaux, shipments to schedule, credit programs.
-- **Transformateur**: incoming batches, processing pipeline, finished-goods listings, shipments out.
-- **Transporteur**: assigned shipments, route list, delivery status toggles, earnings.
-- **Client (customer)**: recent orders, saved producers, cart, reviews to write.
-- **Super Admin**: user search + role matrix (already built) + platform KPIs, climate alert broadcaster, training/job moderation.
+New tables (all with GRANTs + RLS):
 
-### 4. Database additions
+- `platform_settings` — singleton row: `platform_commission_pct` (5),
+`points_rate_pct` (1 = 1 point per 100 FCFA spent).
+- `delivery_agencies` — id, name, owner_id (transporter), zone, base_fee,
+per_km_fee, active, phone.
+- `order_escrow` — one row per order: order_id, subtotal, platform_fee,
+coop_fee, delivery_fee, seller_net, coop_id, agency_id, status
+(`held`/`released`/`refunded`), released_at.
+- `order_signatures` — order_id, role (`agent`/`buyer`), signer_id,
+signed_at, pin_hash (short 4-digit PIN typed on device), notes.
+- `point_ledger` — user_id, order_id, direction (`earn`/`redeem`),
+points, status (`pending`/`available`/`used`), created_at.
 
-New migration adds only what the modules need (grants + RLS included):
+Extend existing:
 
-- `market_prices` (product, region, unit, price_fcfa, trend, recorded_at)
-- `agri_courses` extends `training_modules` with `chapters jsonb`, `quiz jsonb`, `certificate_issued_at` on `training_enrollments`
-- `credit_applications` (user_id, amount_fcfa, purpose, term_months, status, decision_note)
-- `agribot_conversations` + `agribot_messages` (user_id, role_snapshot, region, content)
-- `focal_points` (user_id, region, cooperative_id, assigned_producers int)
+- `cooperatives.commission_pct` (numeric, default 0).
+- `orders.status` — add `pending_payment`, `paid`, `shipped`,
+`delivered_by_agent`, `delivered_confirmed`, `settled`, `refunded`.
+- `orders.payment_method` (`momo`/`wallet`/`cod`), `orders.delivery_agency_id`,
+`orders.delivery_fee_fcfa`.
+- `wallets` — allow `owner_kind = 'platform'` and seed one platform wallet.
 
-Existing tables (`shipments`, `processing_batches`, `climate_alerts`, `jobs`, `training_*`) stay; wire them into UI.
+Money always flows through `wallet_transactions` inserts so the existing
+balance trigger stays the single source of truth. A settlement RPC
+(`settle_order(order_id uuid)`) does the multi-row insert atomically and is
+called from a `SECURITY DEFINER` function triggered when both signatures
+exist.
 
-### 5. AgriBot backend
+## Checkout flow (buyer UI)
 
-Server function `agribot.functions.ts` calls Lovable AI Gateway (`google/gemini-2.5-flash`) with a system prompt seeded from user role + region + country (mirrors V5's AGRIBOT_SYSTEM). Persists conversation to `agribot_messages`. Uses `requireSupabaseAuth`.
+1. Cart → **Checkout** page.
+2. Choose delivery agency from filtered `delivery_agencies` (by zone). Fee
+  auto-computed and shown.
+3. Choose payment method:
+  - **Mobile Money** — reuse the existing `chargeNotchpayTopup` pattern but
+   target a `charge_order` server fn that credits the platform holding
+   wallet directly and inserts the split rows on webhook confirmation.
+  - **Wallet** — server fn checks balance ≥ total, moves funds atomically.
+  - **Pay on delivery** — order goes to `pending_payment` until agent  
+  signs payment-received.
+4. Show USSD spinner or wallet confirmation, then order tracking page.
 
-### 6. i18n groundwork
+## Delivery confirmation UI
 
-Language switcher (FR default, EN) stored on `profiles.language`. Strings kept in `src/i18n/{fr,en}.ts`. Not full translation coverage this pass — only headers, nav, dashboard tiles.
+- Agent-side page `/deliveries/$orderId` → "Marquer livré" opens a modal
+asking a 4-digit PIN (stored hashed on agent's `profiles` row on first
+use).
+- Buyer-side `/orders/$orderId` → "Confirmer réception" with same or predefined pin during order or PIN  
+modal.
+- When both signatures land, DB trigger calls `settle_order`.
 
-## Technical notes
+## Points
 
-- Tailwind v4 tokens in `src/styles.css` under `@theme inline`, mapped from `:root` OKLCH values so shadcn keeps working.
-- Fraunces + DM Sans loaded via `<link>` in `src/routes/__root.tsx` head (never `@import` in CSS).
-- Mobile canvas: root layout wraps `<Outlet />` in a 430px centered column with sticky TopBar and conditional BottomNav (hidden on `/auth`).
-- All new server functions live in `src/lib/*.functions.ts`; AgriBot streams via SSE from `/api/public/agribot-stream` with a signed nonce, or (simpler) non-streamed `createServerFn` — will use non-streamed for reliability.
-- Every new `public` table gets `GRANT` + RLS + policies scoped by `auth.uid()` and `has_role`.
-- Type generation runs after migration approval; UI code that reads new tables is written after.
+1% to 3% of purchase
 
-## Delivery order
+- On order paid: insert `point_ledger` row `earn`/`pending`, points =
+round(total × `points_rate_pct` / 100).
+- On `delivered_confirmed`: flip to `available`.
+- On refund: delete or set to `void`.
+- Redeem action on `/wallet` → "Convertir X points" inserts an `earn`/`used`
+ledger entry + a `topup` wallet_transactions credit to the buyer's general
+wallet. 100 pts = 100 FCFA (1:1 with `points_rate_pct=1` → effectively 1%
+cashback).
 
-1. Migration for new tables (approval gate).
-2. Design tokens + shared primitives + shell layout.
-3. Restyle Landing / Auth / Marketplace / Cart / Orders / Cooperatives / Notifications.
-4. New modules: Climat, Prix, Suivi, Publish, Credit, Formations upgrade, More.
-5. AgriBot server function + chat UI.
-6. Dashboard tabs rebuilt per role.
-7. i18n switcher + FR/EN strings for nav + dashboard.
-8. Offline PWA sync.
-9. Full EN translation of long-form content.
-10. Payments (notchpay APIs) — checkout stays as order-record only.
+## Server functions to add (all in `src/lib/*.functions.ts`)
 
-##   
+- `checkoutOrder` — validates cart, computes fees, creates order + escrow
+row + delivery assignment, dispatches to Mobile Money / wallet / COD path.
+- `chargeOrderMomo` — like `chargeNotchpayTopup` but with `order_ref`; the
+webhook route handles the split.
+- `payOrderWithWallet` — atomic RPC call.
+- `signDelivery` — role = `agent` | `buyer`, PIN check.
+- `redeemPoints` — points → wallet credit.
+- `listDeliveryAgencies` — public read-only (server publishable client).
 
-NB: Build the app as a mobile native app and also for desktop build side navbar. for mobile maintain bottom navbar
+## Webhook update
+
+Extend `/api/public/notchpay-webhook` to recognize both `wallet topup` refs
+(existing) and new `order` refs (`ord_...`). On order paid: mark order
+`paid`, credit platform + coop wallets from escrow, insert pending points.
+
+## Admin surface (existing admin pages)
+
+- Platform commission editable in Settings.
+- Coop owner can set their commission % on their coop page.
+- Transporter dashboard gains "Mes livraisons" queue.
+
+## Rollout order
+
+1. Migration (schemas + `settle_order` function + platform wallet seed).
+2. Types regen + server fns (`checkoutOrder`, `signDelivery`, `redeemPoints`).
+3. Webhook extension + Notch order-charge path.
+4. Checkout page + order-detail confirm-reception UI.
+5. Transporter "Mes livraisons" page.
+6. Wallet page: points balance card + redeem action.
+7. Cooperative settings: commission_pct editor.
+  Refund automation (manual admin action initially).
+8. Dispute resolution UI (record only, resolve via admin).
+9. Live driver tracking / geolocation.
+10. SMS notifications (planned via app notifications).
+

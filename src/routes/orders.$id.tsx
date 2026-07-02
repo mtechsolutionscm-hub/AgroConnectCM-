@@ -11,9 +11,11 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { fcfa, dateShort } from "@/lib/format";
 import { toast } from "sonner";
+import { Textarea } from "@/components/ui/textarea";
 import { useServerFn } from "@tanstack/react-start";
 import { signDelivery } from "@/lib/checkout.functions";
-import { ArrowLeft, Package, Truck, ShieldCheck, CheckCircle2, Wallet } from "lucide-react";
+import { openDispute } from "@/lib/admin.functions";
+import { ArrowLeft, Package, Truck, ShieldCheck, CheckCircle2, Wallet, AlertTriangle } from "lucide-react";
 
 export const Route = createFileRoute("/orders/$id")({
   head: () => ({ meta: [{ title: "Commande — AgroConnect" }] }),

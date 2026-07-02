@@ -617,7 +617,7 @@ function CustomerCms() {
 
 /* ============ ADMIN ============ */
 type MarketPrice = { id: string; product: string; category: string | null; unit: string; region: string; price_fcfa: number; trend: string; source: string | null };
-type Training = { id: string; title: string; description: string | null; category: string; duration_min: number; level: string; language: string; is_published: boolean };
+type Training = { id: string; title: string; description: string | null; category: string; duration_min: number | null; is_published: boolean };
 
 const ADMIN_TABS: { key: string; label: string }[] = [
   { key: "prices", label: "Prix marché" },

@@ -23,6 +23,7 @@ const NAV: NavItem[] = [
   { to: "/cooperatives", label: "Coopératives", icon: Users },
   { to: "/credit", label: "Crédit", icon: Wallet, auth: true },
   { to: "/dashboard", label: "Espace", icon: LayoutDashboard, auth: true },
+  { to: "/cms", label: "CMS contenu", icon: Pencil, auth: true },
 ];
 
 // Role-specific quick actions surfaced first in the mobile bottom bar.

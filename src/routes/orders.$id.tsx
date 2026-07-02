@@ -42,6 +42,7 @@ function OrderDetail() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const signFn = useServerFn(signDelivery);
+  const disputeFn = useServerFn(openDispute);
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
 

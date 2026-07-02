@@ -756,7 +756,7 @@ function AdminTrainings() {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Partial<Training>>({});
   const [creating, setCreating] = useState(false);
-  const empty: Partial<Training> = { title: "", description: "", category: CATEGORIES[0], duration_min: 30, level: "beginner", language: "fr", is_published: true };
+  const empty: Partial<Training> = { title: "", description: "", category: CATEGORIES[0], duration_min: 30, is_published: true };
   const [newRow, setNewRow] = useState<Partial<Training>>(empty);
 
   const { user } = useAuth();

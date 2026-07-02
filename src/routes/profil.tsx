@@ -102,9 +102,9 @@ function Profil() {
 
             <h3 className="mb-2 mt-6 font-semibold">Devenir…</h3>
             <div className="grid gap-2 sm:grid-cols-2">
-              {(["farmer", "cooperative"] as const).map((r) => {
+              {SELF_ASSIGNABLE_ROLES.map((r) => {
                 if (roles.includes(r)) return null;
-                const m = ROLE_META[r]; const Icon = m.icon;
+                const m = getRoleMeta(r); const Icon = m.icon;
                 return (
                   <Button key={r} variant="outline" onClick={() => requestRole(r)} className="justify-start">
                     <Icon className="mr-2 h-4 w-4" /> Devenir {m.label.toLowerCase()}

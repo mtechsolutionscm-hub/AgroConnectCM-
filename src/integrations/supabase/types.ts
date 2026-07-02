@@ -894,16 +894,65 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      public_focal_points: {
+        Row: {
+          active: boolean | null
+          assigned_producers: number | null
+          cooperative_id: string | null
+          id: string | null
+          region: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          assigned_producers?: number | null
+          cooperative_id?: string | null
+          id?: string | null
+          region?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          assigned_producers?: number | null
+          cooperative_id?: string | null
+          id?: string | null
+          region?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "focal_points_cooperative_id_fkey"
+            columns: ["cooperative_id"]
+            isOneToOne: false
+            referencedRelation: "cooperatives"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      public_profiles: {
+        Row: {
+          avatar_url: string | null
+          country: string | null
+          full_name: string | null
+          id: string | null
+          region: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          country?: string | null
+          full_name?: string | null
+          id?: string | null
+          region?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          country?: string | null
+          full_name?: string | null
+          id?: string | null
+          region?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
-      has_role: {
-        Args: {
-          _role: Database["public"]["Enums"]["app_role"]
-          _user_id: string
-        }
-        Returns: boolean
-      }
+      [_ in never]: never
     }
     Enums: {
       alert_severity: "info" | "warning" | "critical"

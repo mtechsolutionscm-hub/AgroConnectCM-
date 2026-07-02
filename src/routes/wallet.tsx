@@ -558,3 +558,52 @@ function TxList({ txs, wallets }: { txs: Tx[]; wallets: Wallet[] }) {
     </Card>
   );
 }
+
+function PointsCard({ userId }: { userId: string }) {
+  const qc = useQueryClient();
+  const redeemFn = useServerFn(redeemPoints);
+  const [amount, setAmount] = useState("");
+  const { data: pts = 0 } = useQuery({
+    queryKey: ["points", userId],
+    queryFn: async () => {
+      const { data } = await supabase.rpc("available_points", { _user: userId });
+      return Number(data ?? 0);
+    },
+  });
+  const mut = useMutation({
+    mutationFn: async () => {
+      const n = Math.round(Number(amount));
+      if (!n || n <= 0) throw new Error("Montant invalide");
+      if (n > pts) throw new Error("Points insuffisants");
+      return redeemFn({ data: { points: n } });
+    },
+    onSuccess: (res) => {
+      toast.success(`+${fcfa(res.credited_fcfa)} crédités`);
+      setAmount("");
+      qc.invalidateQueries({ queryKey: ["points"] });
+      qc.invalidateQueries({ queryKey: ["wallets"] });
+      qc.invalidateQueries({ queryKey: ["wallet-txs"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <Card className="mb-6 flex flex-wrap items-center justify-between gap-4 p-5">
+      <div>
+        <p className="text-xs uppercase tracking-wide text-muted-foreground">Points fidélité</p>
+        <p className="mt-1 font-display text-3xl font-bold">{pts.toLocaleString()} pts</p>
+        <p className="text-xs text-muted-foreground">1 point = 1 FCFA · convertibles vers votre portefeuille</p>
+      </div>
+      <div className="flex items-end gap-2">
+        <div>
+          <Label>Convertir</Label>
+          <Input type="number" min={1} max={pts} value={amount}
+            onChange={(e) => setAmount(e.target.value)} placeholder={pts ? String(pts) : "0"} className="w-32" />
+        </div>
+        <Button onClick={() => mut.mutate()} disabled={mut.isPending || !amount || pts === 0}>
+          {mut.isPending ? "…" : "Convertir"}
+        </Button>
+      </div>
+    </Card>
+  );
+}

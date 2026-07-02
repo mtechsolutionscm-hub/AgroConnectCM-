@@ -105,6 +105,24 @@ function AdminPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const [newAgency, setNewAgency] = useState({ name: "", phone: "", region: "", zone: "", base_fee_fcfa: "1000" });
+  const addAgency = useMutation({
+    mutationFn: () => createAgencyFn({ data: {
+      name: newAgency.name.trim(),
+      phone: newAgency.phone.trim() || null,
+      region: newAgency.region.trim() || null,
+      zone: newAgency.zone.trim() || null,
+      base_fee_fcfa: Number(newAgency.base_fee_fcfa) || 0,
+      is_active: true,
+    }}),
+    onSuccess: () => {
+      toast.success("Agence créée");
+      setNewAgency({ name: "", phone: "", region: "", zone: "", base_fee_fcfa: "1000" });
+      qc.invalidateQueries({ queryKey: ["admin-agencies"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   if (!user || adminLoading) return <div className="container-app py-16 text-center text-muted-foreground">Chargement…</div>;
   if (!isAdmin) return (
     <div className="container-app py-16 text-center">

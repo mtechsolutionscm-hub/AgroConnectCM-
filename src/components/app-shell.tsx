@@ -252,46 +252,67 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {/* Mobile drawer (full nav) */}
         {mobileMenu && (
-          <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true">
+          <div
+            className="fixed inset-0 z-40 lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={drawerTitleId}
+            id={drawerId}
+          >
             <button
+              type="button"
               className="absolute inset-0 bg-black/50"
               aria-label="Fermer le menu"
-              onClick={() => setMobileMenu(false)}
+              tabIndex={-1}
+              onClick={closeMenu}
             />
-            <div className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-forest text-cream shadow-2xl">
+            <div
+              ref={drawerRef}
+              className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-forest text-cream shadow-2xl focus:outline-none"
+            >
               <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-                <span className="font-display text-lg font-black">Menu</span>
+                <h2 id={drawerTitleId} className="font-display text-lg font-black">Menu</h2>
                 <button
-                  onClick={() => setMobileMenu(false)}
-                  className="grid h-9 w-9 place-items-center rounded-lg bg-white/10 hover:bg-white/15"
-                  aria-label="Fermer"
+                  type="button"
+                  onClick={closeMenu}
+                  className="grid h-9 w-9 place-items-center rounded-lg bg-white/10 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf"
+                  aria-label="Fermer le menu"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
-              <nav className="space-y-1 p-3 pb-6">
+              <nav className="space-y-1 p-3 pb-6" aria-label="Menu complet">
                 {visibleNav.map((n) => {
                   const active = isActive(location.pathname, n.to);
                   return (
                     <Link
                       key={n.to}
                       to={n.to}
-                      className={`flex items-center gap-3 rounded-xl px-3 py-3 text-base font-medium ${
+                      aria-current={active ? "page" : undefined}
+                      className={`flex items-center gap-3 rounded-xl px-3 py-3 text-base font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf ${
                         active ? "bg-leaf text-forest" : "text-cream/90 hover:bg-white/5"
                       }`}
                     >
-                      <n.icon className="h-5 w-5" />
+                      <n.icon className="h-5 w-5" aria-hidden="true" />
                       {n.label}
                     </Link>
                   );
                 })}
                 {user && (
                   <>
-                    <Link to="/profil" className="flex items-center gap-3 rounded-xl px-3 py-3 text-base font-medium text-cream/90 hover:bg-white/5">
-                      <UserIcon className="h-5 w-5" /> Mon profil
+                    <Link
+                      to="/profil"
+                      aria-current={isActive(location.pathname, "/profil") ? "page" : undefined}
+                      className="flex items-center gap-3 rounded-xl px-3 py-3 text-base font-medium text-cream/90 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf"
+                    >
+                      <UserIcon className="h-5 w-5" aria-hidden="true" /> Mon profil
                     </Link>
-                    <button onClick={signOut} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-base font-medium text-cream/90 hover:bg-white/5">
-                      <LogOut className="h-5 w-5" /> Déconnexion
+                    <button
+                      type="button"
+                      onClick={signOut}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-base font-medium text-cream/90 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf"
+                    >
+                      <LogOut className="h-5 w-5" aria-hidden="true" /> Déconnexion
                     </button>
                   </>
                 )}
@@ -314,23 +335,30 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={n.to}
                 to={n.to}
-                className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-semibold transition-colors ${
+                aria-current={active ? "page" : undefined}
+                aria-label={n.label}
+                className={`flex min-h-11 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-leaf ${
                   active ? "text-leaf" : "text-cream/70 hover:text-cream"
                 }`}
               >
-                <n.icon className="h-5 w-5" />
+                <n.icon className="h-5 w-5" aria-hidden="true" />
                 <span className="truncate">{n.label}</span>
               </Link>
             );
           })}
           <button
-            onClick={() => setMobileMenu(true)}
-            className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-semibold ${
+            ref={plusBtnRef}
+            type="button"
+            onClick={() => setMobileMenu((v) => !v)}
+            aria-expanded={mobileMenu}
+            aria-controls={drawerId}
+            aria-haspopup="dialog"
+            aria-label={mobileMenu ? "Fermer le menu" : "Ouvrir le menu"}
+            className={`flex min-h-11 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-leaf ${
               mobileMenu ? "text-leaf" : "text-cream/70 hover:text-cream"
             }`}
-            aria-label="Plus d'options"
           >
-            <MoreHorizontal className="h-5 w-5" />
+            <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
             Plus
           </button>
         </nav>

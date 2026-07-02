@@ -1,0 +1,369 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { z } from "zod";
+import { createHash } from "node:crypto";
+
+const NOTCHPAY_BASE = "https://api.notchpay.co";
+const PLATFORM_WALLET_ID = "00000000-0000-0000-0000-000000000001";
+
+const hashPin = (pin: string, salt: string) =>
+  createHash("sha256").update(`${salt}::${pin}`).digest("hex");
+
+// ---------------------------------------------------------------
+// Checkout order — creates the order, escrow, points row, and starts payment
+// ---------------------------------------------------------------
+const checkoutSchema = z.object({
+  address: z.string().min(3).max(300),
+  notes: z.string().max(500).optional(),
+  agency_id: z.string().uuid(),
+  payment_method: z.enum(["momo", "wallet", "cod"]),
+  buyer_pin: z.string().regex(/^\d{4}$/),
+  momo_channel: z.enum(["cm.mtn", "cm.orange"]).optional(),
+  momo_phone: z.string().min(8).max(20).optional(),
+});
+
+export const checkoutOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => checkoutSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+
+    // 1. Load cart
+    const { data: cart, error: cartErr } = await supabase
+      .from("cart_items")
+      .select("id, quantity, listing_id, listings(id, title, price_cfa, seller_id, cooperative_id, stock)")
+      .eq("user_id", userId);
+    if (cartErr) throw new Error(cartErr.message);
+    if (!cart || cart.length === 0) throw new Error("Panier vide");
+
+    // Must be one seller per order (simplification)
+    const sellers = new Set(cart.map((c: any) => c.listings?.seller_id).filter(Boolean));
+    if (sellers.size !== 1) {
+      throw new Error("Un seul vendeur par commande pour l'instant. Créez plusieurs commandes.");
+    }
+    const sellerId = [...sellers][0] as string;
+    const coopId = (cart[0] as any).listings?.cooperative_id as string | null;
+
+    const subtotal = cart.reduce(
+      (s: number, c: any) => s + c.quantity * (c.listings?.price_cfa ?? 0),
+      0,
+    );
+    if (subtotal <= 0) throw new Error("Sous-total invalide");
+
+    // 2. Fetch settings + delivery agency
+    const [{ data: settings }, { data: agency }, { data: coop }] = await Promise.all([
+      supabase.from("platform_settings").select("*").eq("id", true).single(),
+      supabase.from("delivery_agencies").select("*").eq("id", data.agency_id).eq("is_active", true).single(),
+      coopId
+        ? supabase.from("cooperatives").select("id, commission_pct").eq("id", coopId).single()
+        : Promise.resolve({ data: null }),
+    ]);
+    if (!settings) throw new Error("Configuration plateforme manquante");
+    if (!agency) throw new Error("Agence de livraison introuvable");
+
+    const platformPct = Number(settings.platform_commission_pct);
+    const pointsRate = Number(settings.points_rate_pct);
+    const coopPct = coop ? Number((coop as any).commission_pct) : 0;
+    const deliveryFee = Number(agency.base_fee_fcfa);
+    const platformFee = Math.round((subtotal * platformPct) / 100);
+    const coopFee = Math.round((subtotal * coopPct) / 100);
+    const sellerNet = subtotal - platformFee - coopFee;
+    const grandTotal = subtotal + deliveryFee;
+
+    // 3. If wallet payment, verify balance
+    if (data.payment_method === "wallet") {
+      const { data: w } = await supabase
+        .from("wallets")
+        .select("id, balance_fcfa")
+        .eq("owner_kind", "user")
+        .eq("owner_id", userId)
+        .eq("kind", "general")
+        .single();
+      if (!w || Number(w.balance_fcfa) < grandTotal) throw new Error("Solde portefeuille insuffisant");
+    }
+
+    // 4. Create order
+    const buyerPinHash = hashPin(data.buyer_pin, userId);
+    const initialStatus = data.payment_method === "cod" ? "pending_payment" : "pending_payment";
+
+    const { data: order, error: oErr } = await supabase.from("orders").insert({
+      buyer_id: userId,
+      seller_id: sellerId,
+      cooperative_id: coopId,
+      total_cfa: grandTotal,
+      delivery_address: data.address,
+      notes: data.notes ?? null,
+      payment_method: data.payment_method,
+      delivery_agency_id: data.agency_id,
+      delivery_fee_fcfa: deliveryFee,
+      buyer_pin_hash: buyerPinHash,
+      status: initialStatus,
+    }).select("id").single();
+    if (oErr || !order) throw new Error(oErr?.message ?? "Erreur création commande");
+
+    // 5. order_items
+    const items = cart.map((c: any) => ({
+      order_id: order.id,
+      listing_id: c.listing_id,
+      quantity: c.quantity,
+      unit_price_cfa: c.listings.price_cfa,
+      title_snapshot: c.listings.title,
+    }));
+    await supabase.from("order_items").insert(items);
+
+    // 6. Escrow row — via admin client to bypass insert policies (server-controlled)
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("order_escrow").insert({
+      order_id: order.id,
+      subtotal_fcfa: subtotal,
+      platform_fee_fcfa: platformFee,
+      coop_fee_fcfa: coopFee,
+      delivery_fee_fcfa: deliveryFee,
+      seller_net_fcfa: sellerNet,
+      cooperative_id: coopId,
+      agency_id: data.agency_id,
+      status: "held",
+    });
+
+    // 7. Pending points
+    const points = Math.round((grandTotal * pointsRate) / 100);
+    if (points > 0) {
+      await supabaseAdmin.from("point_ledger").insert({
+        user_id: userId,
+        order_id: order.id,
+        direction: "earn",
+        points,
+        status: "pending",
+        description: `Achat commande ${order.id.slice(0, 8)}`,
+      });
+    }
+
+    // 8. Payment dispatch
+    if (data.payment_method === "wallet") {
+      // Move funds from buyer wallet → platform commission + coop + escrow holding accounts.
+      // For simplicity: debit buyer once, credit platform + coop immediately.
+      // Seller net + delivery fee stay tracked in order_escrow until settlement.
+      const { data: buyerWallet } = await supabase
+        .from("wallets").select("id").eq("owner_kind","user").eq("owner_id",userId).eq("kind","general").single();
+      await supabaseAdmin.from("wallet_transactions").insert({
+        wallet_id: buyerWallet!.id,
+        direction: "debit",
+        amount_fcfa: grandTotal,
+        category: "purchase",
+        status: "completed",
+        description: `Commande ${order.id.slice(0, 8)}`,
+        related_order_id: order.id,
+      });
+      await creditPlatformAndCoop(supabaseAdmin, order.id, platformFee, coopFee, coopId);
+      await clearCart(supabase, userId);
+      await supabaseAdmin.from("orders").update({ status: "paid" }).eq("id", order.id);
+      return { order_id: order.id, status: "paid" as const };
+    }
+
+    if (data.payment_method === "cod") {
+      // Order sits at pending_payment until agent signs (they collect cash on delivery).
+      // Commissions still owed — will be debited from seller's sales wallet at settlement.
+      await clearCart(supabase, userId);
+      await supabaseAdmin.from("orders").update({ status: "paid" }).eq("id", order.id);
+      // Platform + coop share fronted from platform wallet, seller pays back at settlement
+      await creditPlatformAndCoop(supabaseAdmin, order.id, platformFee, coopFee, coopId);
+      return { order_id: order.id, status: "cod_pending" as const };
+    }
+
+    // momo path
+    if (!data.momo_channel || !data.momo_phone) throw new Error("Détails Mobile Money requis");
+    const publicKey = process.env.NOTCHPAY_PUBLIC_KEY;
+    const secretKey = process.env.NOTCHPAY_SECRET_KEY;
+    if (!publicKey || !secretKey) throw new Error("NotchPay non configuré");
+
+    const reference = `ord_${order.id}_${Date.now()}`;
+    const phone = data.momo_phone.replace(/\s+/g, "");
+    const initRes = await fetch(`${NOTCHPAY_BASE}/payments/initialize`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: publicKey, "X-Grant": secretKey },
+      body: JSON.stringify({
+        amount: grandTotal, currency: "XAF",
+        description: `Commande AgroConnect ${order.id.slice(0, 8)}`,
+        reference,
+        customer: { email: `${userId}@order.agroconnect`, phone },
+      }),
+    });
+    const initJson: any = await initRes.json().catch(() => ({}));
+    if (!initRes.ok || !initJson?.transaction?.reference) {
+      throw new Error(initJson?.message || `Échec initialisation (${initRes.status})`);
+    }
+    const trxRef = initJson.transaction.reference;
+
+    // Record pending order payment on platform wallet (money incoming to escrow)
+    await supabaseAdmin.from("wallet_transactions").insert({
+      wallet_id: PLATFORM_WALLET_ID,
+      direction: "credit",
+      amount_fcfa: grandTotal,
+      category: "escrow_hold",
+      status: "pending",
+      description: `Escrow commande ${order.id.slice(0, 8)}`,
+      related_order_id: order.id,
+      provider: "notchpay",
+      provider_ref: reference,
+      metadata: { trx_ref: trxRef, channel: data.momo_channel, phone, order_id: order.id,
+                  platform_fee: platformFee, coop_fee: coopFee, coop_id: coopId },
+    });
+
+    const chargeRes = await fetch(`${NOTCHPAY_BASE}/payments/${trxRef}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Authorization: publicKey, "X-Grant": secretKey },
+      body: JSON.stringify({ channel: data.momo_channel, data: { phone } }),
+    });
+    if (!chargeRes.ok) {
+      const j: any = await chargeRes.json().catch(() => ({}));
+      throw new Error(j?.message || `Échec du paiement (${chargeRes.status})`);
+    }
+    await clearCart(supabase, userId);
+    return { order_id: order.id, status: "momo_pending" as const, reference };
+  });
+
+async function creditPlatformAndCoop(
+  admin: any, orderId: string, platformFee: number, coopFee: number, coopId: string | null,
+) {
+  if (platformFee > 0) {
+    await admin.from("wallet_transactions").insert({
+      wallet_id: PLATFORM_WALLET_ID,
+      direction: "credit",
+      amount_fcfa: platformFee,
+      category: "commission",
+      status: "completed",
+      description: `Commission plateforme commande ${orderId.slice(0, 8)}`,
+      related_order_id: orderId,
+    });
+  }
+  if (coopFee > 0 && coopId) {
+    const { data: coopWallet } = await admin.from("wallets")
+      .select("id").eq("owner_kind","cooperative").eq("owner_id", coopId).eq("kind","general").single();
+    if (coopWallet) {
+      await admin.from("wallet_transactions").insert({
+        wallet_id: coopWallet.id,
+        direction: "credit",
+        amount_fcfa: coopFee,
+        category: "commission",
+        status: "completed",
+        description: `Commission coop commande ${orderId.slice(0, 8)}`,
+        related_order_id: orderId,
+      });
+    }
+  }
+}
+async function clearCart(supabase: any, userId: string) {
+  await supabase.from("cart_items").delete().eq("user_id", userId);
+}
+
+// ---------------------------------------------------------------
+// Sign delivery (buyer or agent)
+// ---------------------------------------------------------------
+const signSchema = z.object({
+  order_id: z.string().uuid(),
+  role: z.enum(["agent", "buyer"]),
+  pin: z.string().regex(/^\d{4}$/),
+  notes: z.string().max(300).optional(),
+});
+
+export const signDelivery = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => signSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+
+    const { data: order, error } = await supabase
+      .from("orders")
+      .select("id, buyer_id, delivery_agency_id, buyer_pin_hash, status")
+      .eq("id", data.order_id).single();
+    if (error || !order) throw new Error("Commande introuvable");
+
+    if (data.role === "buyer") {
+      if (order.buyer_id !== userId) throw new Error("Non autorisé");
+      const expected = hashPin(data.pin, userId);
+      if (expected !== order.buyer_pin_hash) throw new Error("PIN incorrect");
+    } else {
+      const { data: agency } = await supabase.from("delivery_agencies")
+        .select("owner_id").eq("id", order.delivery_agency_id).single();
+      if (!agency || agency.owner_id !== userId) throw new Error("Agent non autorisé");
+      // Agent PIN stored on profile
+      const { data: prof } = await supabase.from("profiles").select("delivery_pin_hash").eq("id", userId).single();
+      const expected = hashPin(data.pin, userId);
+      if (!prof?.delivery_pin_hash) {
+        await supabase.from("profiles").update({ delivery_pin_hash: expected }).eq("id", userId);
+      } else if (prof.delivery_pin_hash !== expected) {
+        throw new Error("PIN incorrect");
+      }
+    }
+
+    const { error: sigErr } = await supabase.from("order_signatures").insert({
+      order_id: data.order_id, role: data.role, signer_id: userId, notes: data.notes ?? null,
+    });
+    if (sigErr) throw new Error(sigErr.message);
+    return { ok: true };
+  });
+
+// ---------------------------------------------------------------
+// Redeem points → wallet credit (100 pts = 100 FCFA)
+// ---------------------------------------------------------------
+const redeemSchema = z.object({ points: z.number().int().positive().max(1_000_000) });
+
+export const redeemPoints = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => redeemSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: avail } = await supabase.rpc("available_points", { _user: userId });
+    if (!avail || Number(avail) < data.points) throw new Error("Points insuffisants");
+
+    const { data: wallet } = await supabase.from("wallets")
+      .select("id").eq("owner_kind","user").eq("owner_id",userId).eq("kind","general").single();
+    if (!wallet) throw new Error("Portefeuille introuvable");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("point_ledger").insert({
+      user_id: userId, direction: "redeem", points: data.points, status: "used",
+      description: `Conversion ${data.points} pts → portefeuille`,
+    });
+    await supabaseAdmin.from("wallet_transactions").insert({
+      wallet_id: wallet.id, direction: "credit", amount_fcfa: data.points,
+      category: "points_redeem", status: "completed",
+      description: `Conversion de ${data.points} points`,
+    });
+    return { credited_fcfa: data.points };
+  });
+
+// ---------------------------------------------------------------
+// Upsert delivery agency (transporter signup / edit)
+// ---------------------------------------------------------------
+const agencySchema = z.object({
+  id: z.string().uuid().optional(),
+  name: z.string().min(2).max(100),
+  phone: z.string().max(20).optional(),
+  region: z.string().max(80).optional(),
+  zone: z.string().max(200).optional(),
+  base_fee_fcfa: z.number().int().min(0).max(1_000_000),
+});
+
+export const upsertMyDeliveryAgency = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => agencySchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const payload = {
+      owner_id: userId,
+      name: data.name,
+      phone: data.phone ?? null,
+      region: data.region ?? null,
+      zone: data.zone ?? null,
+      base_fee_fcfa: data.base_fee_fcfa,
+    };
+    if (data.id) {
+      const { error } = await supabase.from("delivery_agencies").update(payload).eq("id", data.id);
+      if (error) throw new Error(error.message);
+      return { id: data.id };
+    }
+    const { data: row, error } = await supabase.from("delivery_agencies").insert(payload).select("id").single();
+    if (error || !row) throw new Error(error?.message ?? "Erreur");
+    return { id: row.id };
+  });

@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import {
   updatePlatformSettings, setAgencyActive, listAdminAgencies,
-  listAdminDisputes, resolveDispute,
+  listAdminDisputes, resolveDispute, createAgency,
 } from "@/lib/admin.functions";
 import { fcfa, dateShort } from "@/lib/format";
 import { ShieldCheck, Settings2, Truck, AlertTriangle } from "lucide-react";

@@ -16,6 +16,7 @@ import { Route as PrixRouteImport } from './routes/prix'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as JobsRouteImport } from './routes/jobs'
+import { Route as DeliveriesRouteImport } from './routes/deliveries'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as CreditRouteImport } from './routes/credit'
 import { Route as CooperativesRouteImport } from './routes/cooperatives'
@@ -66,6 +67,11 @@ const NotificationsRoute = NotificationsRouteImport.update({
 const JobsRoute = JobsRouteImport.update({
   id: '/jobs',
   path: '/jobs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeliveriesRoute = DeliveriesRouteImport.update({
+  id: '/deliveries',
+  path: '/deliveries',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -161,6 +167,7 @@ export interface FileRoutesByFullPath {
   '/cooperatives': typeof CooperativesRouteWithChildren
   '/credit': typeof CreditRoute
   '/dashboard': typeof DashboardRoute
+  '/deliveries': typeof DeliveriesRoute
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRouteWithChildren
@@ -186,6 +193,7 @@ export interface FileRoutesByTo {
   '/cooperatives': typeof CooperativesRouteWithChildren
   '/credit': typeof CreditRoute
   '/dashboard': typeof DashboardRoute
+  '/deliveries': typeof DeliveriesRoute
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRouteWithChildren
@@ -212,6 +220,7 @@ export interface FileRoutesById {
   '/cooperatives': typeof CooperativesRouteWithChildren
   '/credit': typeof CreditRoute
   '/dashboard': typeof DashboardRoute
+  '/deliveries': typeof DeliveriesRoute
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRouteWithChildren
@@ -239,6 +248,7 @@ export interface FileRouteTypes {
     | '/cooperatives'
     | '/credit'
     | '/dashboard'
+    | '/deliveries'
     | '/jobs'
     | '/notifications'
     | '/orders'
@@ -264,6 +274,7 @@ export interface FileRouteTypes {
     | '/cooperatives'
     | '/credit'
     | '/dashboard'
+    | '/deliveries'
     | '/jobs'
     | '/notifications'
     | '/orders'
@@ -289,6 +300,7 @@ export interface FileRouteTypes {
     | '/cooperatives'
     | '/credit'
     | '/dashboard'
+    | '/deliveries'
     | '/jobs'
     | '/notifications'
     | '/orders'
@@ -315,6 +327,7 @@ export interface RootRouteChildren {
   CooperativesRoute: typeof CooperativesRouteWithChildren
   CreditRoute: typeof CreditRoute
   DashboardRoute: typeof DashboardRoute
+  DeliveriesRoute: typeof DeliveriesRoute
   JobsRoute: typeof JobsRoute
   NotificationsRoute: typeof NotificationsRoute
   OrdersRoute: typeof OrdersRouteWithChildren
@@ -377,6 +390,13 @@ declare module '@tanstack/react-router' {
       path: '/jobs'
       fullPath: '/jobs'
       preLoaderRoute: typeof JobsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/deliveries': {
+      id: '/deliveries'
+      path: '/deliveries'
+      fullPath: '/deliveries'
+      preLoaderRoute: typeof DeliveriesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -528,6 +548,7 @@ const rootRouteChildren: RootRouteChildren = {
   CooperativesRoute: CooperativesRouteWithChildren,
   CreditRoute: CreditRoute,
   DashboardRoute: DashboardRoute,
+  DeliveriesRoute: DeliveriesRoute,
   JobsRoute: JobsRoute,
   NotificationsRoute: NotificationsRoute,
   OrdersRoute: OrdersRouteWithChildren,

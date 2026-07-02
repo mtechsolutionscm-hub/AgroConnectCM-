@@ -54,21 +54,9 @@ function CartPage() {
     qc.invalidateQueries({ queryKey: ["cart"] });
   };
 
-  const checkout = async () => {
+  const goCheckout = () => {
     if (!user || items.length === 0) return;
-    const { data: order, error } = await supabase.from("orders")
-      .insert({ buyer_id: user.id, total_cfa: total, delivery_address: address, notes, status: "pending" })
-      .select("id").single();
-    if (error || !order) return toast.error(error?.message ?? "Erreur");
-    const rows = items.filter((i) => i.listings).map((i) => ({
-      order_id: order.id, listing_id: i.listing_id, quantity: i.quantity,
-      unit_price_cfa: i.listings!.price_cfa, title_snapshot: i.listings!.title,
-    }));
-    const { error: e2 } = await supabase.from("order_items").insert(rows);
-    if (e2) return toast.error(e2.message);
-    await supabase.from("cart_items").delete().eq("user_id", user.id);
-    toast.success("Commande confirmée !");
-    nav({ to: "/orders" });
+    nav({ to: "/checkout" });
   };
 
   if (!user) return null;

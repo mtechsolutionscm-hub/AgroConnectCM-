@@ -937,6 +937,9 @@ export type Database = {
           description: string | null
           direction: Database["public"]["Enums"]["wallet_tx_direction"]
           id: string
+          metadata: Json | null
+          provider: string | null
+          provider_ref: string | null
           related_order_id: string | null
           related_wallet_id: string | null
           status: Database["public"]["Enums"]["wallet_tx_status"]
@@ -950,6 +953,9 @@ export type Database = {
           description?: string | null
           direction: Database["public"]["Enums"]["wallet_tx_direction"]
           id?: string
+          metadata?: Json | null
+          provider?: string | null
+          provider_ref?: string | null
           related_order_id?: string | null
           related_wallet_id?: string | null
           status?: Database["public"]["Enums"]["wallet_tx_status"]
@@ -963,6 +969,9 @@ export type Database = {
           description?: string | null
           direction?: Database["public"]["Enums"]["wallet_tx_direction"]
           id?: string
+          metadata?: Json | null
+          provider?: string | null
+          provider_ref?: string | null
           related_order_id?: string | null
           related_wallet_id?: string | null
           status?: Database["public"]["Enums"]["wallet_tx_status"]

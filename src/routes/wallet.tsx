@@ -18,9 +18,11 @@ import {
 import { fcfa, dateShort } from "@/lib/format";
 import {
   Wallet as WalletIcon, PiggyBank, TrendingUp, ArrowDownLeft, ArrowUpRight,
-  ArrowLeftRight, Users, User as UserIcon, Plus,
+  ArrowLeftRight, Users, User as UserIcon, Plus, Smartphone,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { initNotchpayTopup } from "@/lib/notchpay.functions";
 
 export const Route = createFileRoute("/wallet")({
   head: () => ({ meta: [{ title: "Portefeuille — AgroConnect" }] }),
@@ -217,6 +219,7 @@ function WalletCard({
       <p className="mt-1 text-xs text-muted-foreground">{wallet.label ?? m.label}</p>
 
       <div className="mt-4 flex flex-wrap gap-2">
+        <NotchpayTopupButton wallet={wallet} />
         <TxDialog wallet={wallet} defaultDirection="credit" onDone={onChange}
           trigger={<Button size="sm" variant="outline"><ArrowDownLeft className="mr-1 h-4 w-4" />Dépôt</Button>} />
         <TxDialog wallet={wallet} defaultDirection="debit" onDone={onChange}
@@ -225,6 +228,54 @@ function WalletCard({
           trigger={<Button size="sm" variant="secondary"><ArrowLeftRight className="mr-1 h-4 w-4" />Transfert</Button>} />
       </div>
     </Card>
+  );
+}
+
+function NotchpayTopupButton({ wallet }: { wallet: Wallet }) {
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState("");
+  const initFn = useServerFn(initNotchpayTopup);
+  const mut = useMutation({
+    mutationFn: async () => {
+      const amt = Math.round(Number(amount));
+      if (!amt || amt <= 0) throw new Error("Montant invalide");
+      return initFn({ data: { wallet_id: wallet.id, amount_fcfa: amt } });
+    },
+    onSuccess: (res) => {
+      toast.success("Redirection vers NotchPay…");
+      window.location.href = res.authorization_url;
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm">
+          <Smartphone className="mr-1 h-4 w-4" />Recharger
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Recharger via NotchPay</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            Payez par Mobile Money (MTN, Orange) ou carte. Votre solde sera crédité automatiquement après confirmation.
+          </p>
+          <div>
+            <Label>Montant (FCFA)</Label>
+            <Input type="number" min={100} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="1000" />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => setOpen(false)}>Annuler</Button>
+          <Button onClick={() => mut.mutate()} disabled={mut.isPending}>
+            {mut.isPending ? "Initialisation…" : "Continuer"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

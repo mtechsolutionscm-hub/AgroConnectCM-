@@ -1,0 +1,856 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth, type AppRole } from "@/hooks/use-auth";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CATEGORIES, fcfa, dateShort } from "@/lib/format";
+import { Pencil, Save, Trash2, Check, X, ShieldCheck, Truck, Factory, Users, ShoppingBasket, Sprout } from "lucide-react";
+import { toast } from "sonner";
+
+export const Route = createFileRoute("/cms")({
+  head: () => ({ meta: [{ title: "CMS — Gérer mon contenu | AgroConnect" }, { name: "description", content: "Espace de gestion de contenu adapté à chaque type d'utilisateur AgroConnect." }] }),
+  component: CmsPage,
+});
+
+type TabDef = { key: string; label: string; icon: typeof Users };
+
+function CmsPage() {
+  const { user, roles, loading } = useAuth();
+  const nav = useNavigate();
+  useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
+  if (!user) return null;
+
+  const isAdmin = roles.includes("admin");
+  const tabs: TabDef[] = [];
+  if (isAdmin) tabs.push({ key: "admin", label: "Admin", icon: ShieldCheck });
+  if (roles.includes("farmer")) tabs.push({ key: "farmer", label: "Producteur", icon: Sprout });
+  if (roles.includes("cooperative")) tabs.push({ key: "coop", label: "Coopérative", icon: Users });
+  if (roles.includes("transformer")) tabs.push({ key: "transformer", label: "Transformateur", icon: Factory });
+  if (roles.includes("transporter")) tabs.push({ key: "transporter", label: "Transporteur", icon: Truck });
+  if (roles.includes("customer")) tabs.push({ key: "customer", label: "Acheteur", icon: ShoppingBasket });
+
+  return (
+    <div className="container-app py-8">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-bold">Gestion de contenu</h1>
+          <p className="text-muted-foreground">Créez, modifiez et supprimez le contenu adapté à votre rôle.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">{roles.map((r) => <Badge key={r} variant="outline">{r}</Badge>)}</div>
+      </div>
+
+      {tabs.length === 0 ? (
+        <Card className="p-10 text-center text-muted-foreground">Aucun rôle assigné à votre compte.</Card>
+      ) : (
+        <Tabs defaultValue={tabs[0].key}>
+          <TabsList className="flex-wrap h-auto">
+            {tabs.map((t) => (
+              <TabsTrigger key={t.key} value={t.key} className="gap-2">
+                <t.icon className="h-4 w-4" /> {t.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          {tabs.some((t) => t.key === "admin") && <TabsContent value="admin" className="mt-6"><AdminCms /></TabsContent>}
+          {tabs.some((t) => t.key === "farmer") && <TabsContent value="farmer" className="mt-6"><FarmerCms /></TabsContent>}
+          {tabs.some((t) => t.key === "coop") && <TabsContent value="coop" className="mt-6"><CoopCms /></TabsContent>}
+          {tabs.some((t) => t.key === "transformer") && <TabsContent value="transformer" className="mt-6"><TransformerCms /></TabsContent>}
+          {tabs.some((t) => t.key === "transporter") && <TabsContent value="transporter" className="mt-6"><TransporterCms /></TabsContent>}
+          {tabs.some((t) => t.key === "customer") && <TabsContent value="customer" className="mt-6"><CustomerCms /></TabsContent>}
+        </Tabs>
+      )}
+    </div>
+  );
+}
+
+/* ============ FARMER ============ */
+type Listing = {
+  id: string; title: string; description: string | null; category: string; unit: string;
+  price_cfa: number; stock: number; region: string | null; image_url: string | null;
+  is_active: boolean; cooperative_id: string | null;
+};
+
+function FarmerCms() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Partial<Listing>>({});
+  const [creating, setCreating] = useState(false);
+  const emptyNew: Partial<Listing> = { title: "", description: "", category: CATEGORIES[0], unit: "kg", price_cfa: 1000, stock: 10, region: "", image_url: "", is_active: true };
+  const [newRow, setNewRow] = useState<Partial<Listing>>(emptyNew);
+
+  const { data: listings = [] } = useQuery({
+    queryKey: ["cms-listings", user?.id], enabled: !!user,
+    queryFn: async () => {
+      const { data } = await supabase.from("listings").select("*").eq("seller_id", user!.id).order("created_at", { ascending: false });
+      return (data ?? []) as Listing[];
+    },
+  });
+
+  const startEdit = (l: Listing) => { setEditing(l.id); setDraft(l); };
+  const cancel = () => { setEditing(null); setDraft({}); };
+
+  const save = async () => {
+    if (!editing) return;
+    const { error } = await supabase.from("listings").update({
+      title: draft.title!, description: draft.description ?? null, category: draft.category!, unit: draft.unit!,
+      price_cfa: Number(draft.price_cfa) || 0, stock: Number(draft.stock) || 0, region: draft.region ?? null,
+      image_url: draft.image_url ?? null, is_active: !!draft.is_active,
+    }).eq("id", editing);
+    if (error) return toast.error(error.message);
+    toast.success("Produit mis à jour"); cancel();
+    qc.invalidateQueries({ queryKey: ["cms-listings"] });
+    qc.invalidateQueries({ queryKey: ["listings"] });
+  };
+
+  const create = async () => {
+    if (!user || !newRow.title?.trim()) return toast.error("Titre requis");
+    const { error } = await supabase.from("listings").insert({
+      seller_id: user.id, title: newRow.title!, description: newRow.description ?? null,
+      category: newRow.category!, unit: newRow.unit!, price_cfa: Number(newRow.price_cfa) || 0,
+      stock: Number(newRow.stock) || 0, region: newRow.region ?? null, image_url: newRow.image_url ?? null,
+      is_active: newRow.is_active ?? true,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Produit publié"); setCreating(false); setNewRow(emptyNew);
+    qc.invalidateQueries({ queryKey: ["cms-listings"] });
+    qc.invalidateQueries({ queryKey: ["listings"] });
+  };
+
+  const remove = async (id: string) => {
+    if (!confirm("Supprimer ce produit ?")) return;
+    await supabase.from("listings").delete().eq("id", id);
+    toast.success("Supprimé");
+    qc.invalidateQueries({ queryKey: ["cms-listings"] });
+  };
+
+  const toggleActive = async (l: Listing) => {
+    await supabase.from("listings").update({ is_active: !l.is_active }).eq("id", l.id);
+    qc.invalidateQueries({ queryKey: ["cms-listings"] });
+  };
+
+  return (
+    <Card className="p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="font-display text-lg font-bold">Mes produits ({listings.length})</h2>
+        <Button size="sm" onClick={() => setCreating((v) => !v)}>{creating ? "Annuler" : "Nouveau produit"}</Button>
+      </div>
+
+      {creating && <ListingForm value={newRow} onChange={setNewRow} onSubmit={create} submitLabel="Publier" />}
+
+      {listings.length === 0 ? <p className="text-sm text-muted-foreground">Aucun produit.</p> : (
+        <ul className="mt-4 divide-y divide-border">
+          {listings.map((l) => (
+            <li key={l.id} className="py-4">
+              {editing === l.id ? (
+                <div>
+                  <ListingForm value={draft} onChange={setDraft} onSubmit={save} submitLabel="Enregistrer" />
+                  <Button variant="ghost" size="sm" onClick={cancel} className="mt-2">Annuler</Button>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{l.title} {!l.is_active && <Badge variant="secondary" className="ml-2">Inactif</Badge>}</p>
+                    <p className="text-xs text-muted-foreground">{l.category} · {l.stock} {l.unit} · {l.region ?? "—"}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-display font-bold text-primary">{fcfa(l.price_cfa)}/{l.unit}</span>
+                    <div className="flex items-center gap-1"><Switch checked={l.is_active} onCheckedChange={() => toggleActive(l)} /></div>
+                    <Button variant="ghost" size="icon" onClick={() => startEdit(l)}><Pencil className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => remove(l.id)}><Trash2 className="h-4 w-4" /></Button>
+                  </div>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function ListingForm({ value, onChange, onSubmit, submitLabel }: { value: Partial<Listing>; onChange: (v: Partial<Listing>) => void; onSubmit: () => void; submitLabel: string }) {
+  return (
+    <Card className="border-primary/30 bg-primary/5 p-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="sm:col-span-2"><Label>Titre</Label><Input value={value.title ?? ""} onChange={(e) => onChange({ ...value, title: e.target.value })} /></div>
+        <div className="sm:col-span-2"><Label>Description</Label><Textarea value={value.description ?? ""} onChange={(e) => onChange({ ...value, description: e.target.value })} /></div>
+        <div><Label>Catégorie</Label>
+          <Select value={value.category ?? CATEGORIES[0]} onValueChange={(v) => onChange({ ...value, category: v })}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>{CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <div><Label>Unité</Label><Input value={value.unit ?? "kg"} onChange={(e) => onChange({ ...value, unit: e.target.value })} /></div>
+        <div><Label>Prix (FCFA)</Label><Input type="number" value={value.price_cfa ?? 0} onChange={(e) => onChange({ ...value, price_cfa: +e.target.value })} /></div>
+        <div><Label>Stock</Label><Input type="number" value={value.stock ?? 0} onChange={(e) => onChange({ ...value, stock: +e.target.value })} /></div>
+        <div><Label>Région</Label><Input value={value.region ?? ""} onChange={(e) => onChange({ ...value, region: e.target.value })} /></div>
+        <div><Label>Image URL</Label><Input value={value.image_url ?? ""} onChange={(e) => onChange({ ...value, image_url: e.target.value })} /></div>
+        <div className="flex items-center gap-2 sm:col-span-2"><Switch checked={!!value.is_active} onCheckedChange={(v) => onChange({ ...value, is_active: v })} /><span className="text-sm">Actif</span></div>
+      </div>
+      <Button className="mt-3" onClick={onSubmit}><Save className="mr-1 h-4 w-4" /> {submitLabel}</Button>
+    </Card>
+  );
+}
+
+/* ============ COOPERATIVE ============ */
+type Coop = { id: string; name: string; description: string | null; region: string | null; country: string | null; logo_url: string | null; owner_id: string };
+
+function CoopCms() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Partial<Coop>>({});
+  const [creating, setCreating] = useState(false);
+  const empty: Partial<Coop> = { name: "", description: "", region: "", country: "", logo_url: "" };
+  const [newRow, setNewRow] = useState<Partial<Coop>>(empty);
+
+  const { data: coops = [] } = useQuery({
+    queryKey: ["cms-coops", user?.id], enabled: !!user,
+    queryFn: async () => {
+      const { data } = await supabase.from("cooperatives").select("*").eq("owner_id", user!.id).order("created_at", { ascending: false });
+      return (data ?? []) as Coop[];
+    },
+  });
+
+  const { data: requests = [] } = useQuery({
+    queryKey: ["cms-coop-requests", user?.id, coops.map((c) => c.id).join(",")], enabled: !!user && coops.length > 0,
+    queryFn: async () => {
+      const { data } = await supabase.from("cooperative_join_requests")
+        .select("id, status, message, created_at, user_id, cooperative_id")
+        .in("cooperative_id", coops.map((c) => c.id)).order("created_at", { ascending: false });
+      return data ?? [];
+    },
+  });
+
+  const save = async () => {
+    if (!editing || !draft.name) return;
+    const { error } = await supabase.from("cooperatives").update({
+      name: draft.name, description: draft.description ?? null, region: draft.region ?? null,
+      country: draft.country ?? null, logo_url: draft.logo_url ?? null,
+    }).eq("id", editing);
+    if (error) return toast.error(error.message);
+    toast.success("Coopérative mise à jour"); setEditing(null); setDraft({});
+    qc.invalidateQueries({ queryKey: ["cms-coops"] });
+  };
+
+  const create = async () => {
+    if (!user || !newRow.name?.trim()) return toast.error("Nom requis");
+    const { error } = await supabase.from("cooperatives").insert({
+      owner_id: user.id, name: newRow.name!, description: newRow.description ?? null,
+      region: newRow.region ?? null, country: newRow.country ?? null, logo_url: newRow.logo_url ?? null,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Coopérative créée"); setCreating(false); setNewRow(empty);
+    qc.invalidateQueries({ queryKey: ["cms-coops"] });
+  };
+
+  const remove = async (id: string) => {
+    if (!confirm("Supprimer cette coopérative ?")) return;
+    const { error } = await supabase.from("cooperatives").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success("Supprimée");
+    qc.invalidateQueries({ queryKey: ["cms-coops"] });
+  };
+
+  const decide = async (id: string, status: "approved" | "rejected") => {
+    const { error } = await supabase.from("cooperative_join_requests").update({ status }).eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success(status === "approved" ? "Approuvée" : "Rejetée");
+    qc.invalidateQueries({ queryKey: ["cms-coop-requests"] });
+  };
+
+  return (
+    <div className="grid gap-4">
+      <Card className="p-5">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-display text-lg font-bold">Mes coopératives ({coops.length})</h2>
+          <Button size="sm" onClick={() => setCreating((v) => !v)}>{creating ? "Annuler" : "Nouvelle"}</Button>
+        </div>
+        {creating && <CoopForm value={newRow} onChange={setNewRow} onSubmit={create} submitLabel="Créer" />}
+        {coops.length === 0 ? <p className="text-sm text-muted-foreground">Aucune coopérative.</p> : (
+          <ul className="mt-4 divide-y divide-border">
+            {coops.map((c) => (
+              <li key={c.id} className="py-4">
+                {editing === c.id ? (
+                  <>
+                    <CoopForm value={draft} onChange={setDraft} onSubmit={save} submitLabel="Enregistrer" />
+                    <Button variant="ghost" size="sm" onClick={() => { setEditing(null); setDraft({}); }} className="mt-2">Annuler</Button>
+                  </>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <Link to="/cooperatives/$id" params={{ id: c.id }} className="font-medium hover:underline">{c.name}</Link>
+                      <p className="text-xs text-muted-foreground">{[c.region, c.country].filter(Boolean).join(" · ") || "—"}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button variant="ghost" size="icon" onClick={() => { setEditing(c.id); setDraft(c); }}><Pencil className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon" onClick={() => remove(c.id)}><Trash2 className="h-4 w-4" /></Button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card className="p-5">
+        <h2 className="mb-3 font-display text-lg font-bold">Demandes d'adhésion</h2>
+        {requests.length === 0 ? <p className="text-sm text-muted-foreground">Aucune demande.</p> : (
+          <ul className="divide-y divide-border">
+            {(requests as { id: string; status: string; message: string | null; created_at: string; user_id: string; cooperative_id: string }[]).map((r) => {
+              const coop = coops.find((c) => c.id === r.cooperative_id);
+              return (
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{coop?.name ?? "—"} · <span className="text-muted-foreground">{r.user_id.slice(0, 8)}</span></p>
+                    {r.message && <p className="mt-1 text-xs">{r.message}</p>}
+                    <p className="text-xs text-muted-foreground">{dateShort(r.created_at)}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline">{r.status}</Badge>
+                    {r.status === "pending" && (
+                      <>
+                        <Button size="sm" onClick={() => decide(r.id, "approved")}><Check className="mr-1 h-4 w-4" /> Approuver</Button>
+                        <Button size="sm" variant="outline" onClick={() => decide(r.id, "rejected")}><X className="mr-1 h-4 w-4" /> Rejeter</Button>
+                      </>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function CoopForm({ value, onChange, onSubmit, submitLabel }: { value: Partial<Coop>; onChange: (v: Partial<Coop>) => void; onSubmit: () => void; submitLabel: string }) {
+  return (
+    <Card className="border-primary/30 bg-primary/5 p-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="sm:col-span-2"><Label>Nom</Label><Input value={value.name ?? ""} onChange={(e) => onChange({ ...value, name: e.target.value })} /></div>
+        <div className="sm:col-span-2"><Label>Description</Label><Textarea value={value.description ?? ""} onChange={(e) => onChange({ ...value, description: e.target.value })} /></div>
+        <div><Label>Région</Label><Input value={value.region ?? ""} onChange={(e) => onChange({ ...value, region: e.target.value })} /></div>
+        <div><Label>Pays</Label><Input value={value.country ?? ""} onChange={(e) => onChange({ ...value, country: e.target.value })} /></div>
+        <div className="sm:col-span-2"><Label>Logo URL</Label><Input value={value.logo_url ?? ""} onChange={(e) => onChange({ ...value, logo_url: e.target.value })} /></div>
+      </div>
+      <Button className="mt-3" onClick={onSubmit}><Save className="mr-1 h-4 w-4" /> {submitLabel}</Button>
+    </Card>
+  );
+}
+
+/* ============ TRANSFORMER ============ */
+type Batch = { id: string; process_type: string; input_quantity: number; output_quantity: number; notes: string | null; created_at: string };
+
+function TransformerCms() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Partial<Batch>>({});
+  const [creating, setCreating] = useState(false);
+  const empty: Partial<Batch> = { process_type: "séchage", input_quantity: 0, output_quantity: 0, notes: "" };
+  const [newRow, setNewRow] = useState<Partial<Batch>>(empty);
+
+  const { data: batches = [] } = useQuery({
+    queryKey: ["cms-batches", user?.id], enabled: !!user,
+    queryFn: async () => {
+      const { data } = await supabase.from("processing_batches").select("*").eq("transformer_id", user!.id).order("created_at", { ascending: false });
+      return (data ?? []) as Batch[];
+    },
+  });
+
+  const save = async () => {
+    if (!editing) return;
+    const { error } = await supabase.from("processing_batches").update({
+      process_type: draft.process_type!, input_quantity: Number(draft.input_quantity) || 0,
+      output_quantity: Number(draft.output_quantity) || 0, notes: draft.notes ?? null,
+    }).eq("id", editing);
+    if (error) return toast.error(error.message);
+    toast.success("Lot mis à jour"); setEditing(null); setDraft({});
+    qc.invalidateQueries({ queryKey: ["cms-batches"] });
+  };
+
+  const create = async () => {
+    if (!user) return;
+    const { error } = await supabase.from("processing_batches").insert({
+      transformer_id: user.id, process_type: newRow.process_type ?? "séchage",
+      input_quantity: Number(newRow.input_quantity) || 0, output_quantity: Number(newRow.output_quantity) || 0,
+      notes: newRow.notes ?? null,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Lot enregistré"); setCreating(false); setNewRow(empty);
+    qc.invalidateQueries({ queryKey: ["cms-batches"] });
+  };
+
+  const remove = async (id: string) => {
+    if (!confirm("Supprimer ce lot ?")) return;
+    await supabase.from("processing_batches").delete().eq("id", id);
+    qc.invalidateQueries({ queryKey: ["cms-batches"] });
+  };
+
+  return (
+    <Card className="p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="font-display text-lg font-bold">Lots de transformation ({batches.length})</h2>
+        <Button size="sm" onClick={() => setCreating((v) => !v)}>{creating ? "Annuler" : "Nouveau lot"}</Button>
+      </div>
+      {creating && <BatchForm value={newRow} onChange={setNewRow} onSubmit={create} submitLabel="Enregistrer" />}
+      {batches.length === 0 ? <p className="text-sm text-muted-foreground">Aucun lot.</p> : (
+        <ul className="mt-4 divide-y divide-border">
+          {batches.map((b) => (
+            <li key={b.id} className="py-4">
+              {editing === b.id ? (
+                <>
+                  <BatchForm value={draft} onChange={setDraft} onSubmit={save} submitLabel="Enregistrer" />
+                  <Button variant="ghost" size="sm" onClick={() => { setEditing(null); setDraft({}); }} className="mt-2">Annuler</Button>
+                </>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{b.process_type}</p>
+                    <p className="text-xs text-muted-foreground">{Number(b.input_quantity)}kg → {Number(b.output_quantity)}kg · {dateShort(b.created_at)}</p>
+                    {b.notes && <p className="mt-1 text-xs">{b.notes}</p>}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => { setEditing(b.id); setDraft(b); }}><Pencil className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => remove(b.id)}><Trash2 className="h-4 w-4" /></Button>
+                  </div>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function BatchForm({ value, onChange, onSubmit, submitLabel }: { value: Partial<Batch>; onChange: (v: Partial<Batch>) => void; onSubmit: () => void; submitLabel: string }) {
+  return (
+    <Card className="border-primary/30 bg-primary/5 p-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div><Label>Type</Label><Input value={value.process_type ?? ""} onChange={(e) => onChange({ ...value, process_type: e.target.value })} /></div>
+        <div><Label>Entrée (kg)</Label><Input type="number" value={value.input_quantity ?? 0} onChange={(e) => onChange({ ...value, input_quantity: +e.target.value })} /></div>
+        <div><Label>Sortie (kg)</Label><Input type="number" value={value.output_quantity ?? 0} onChange={(e) => onChange({ ...value, output_quantity: +e.target.value })} /></div>
+        <div className="sm:col-span-2"><Label>Notes</Label><Textarea value={value.notes ?? ""} onChange={(e) => onChange({ ...value, notes: e.target.value })} /></div>
+      </div>
+      <Button className="mt-3" onClick={onSubmit}><Save className="mr-1 h-4 w-4" /> {submitLabel}</Button>
+    </Card>
+  );
+}
+
+/* ============ TRANSPORTER ============ */
+type Ship = { id: string; pickup_location: string; dropoff_location: string; weight_kg: number | null; price_cfa: number; notes: string | null; status: string; requester_id: string; transporter_id: string | null; created_at: string };
+
+function TransporterCms() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Partial<Ship>>({});
+  const [creating, setCreating] = useState(false);
+  const empty: Partial<Ship> = { pickup_location: "", dropoff_location: "", weight_kg: 0, price_cfa: 0, notes: "" };
+  const [newRow, setNewRow] = useState<Partial<Ship>>(empty);
+
+  const { data: mine = [] } = useQuery({
+    queryKey: ["cms-shipments", user?.id], enabled: !!user,
+    queryFn: async () => {
+      const { data } = await supabase.from("shipments").select("*")
+        .or(`requester_id.eq.${user!.id},transporter_id.eq.${user!.id}`)
+        .order("created_at", { ascending: false });
+      return (data ?? []) as Ship[];
+    },
+  });
+
+  const save = async () => {
+    if (!editing) return;
+    const { error } = await supabase.from("shipments").update({
+      pickup_location: draft.pickup_location!, dropoff_location: draft.dropoff_location!,
+      weight_kg: draft.weight_kg ? Number(draft.weight_kg) : null, price_cfa: Number(draft.price_cfa) || 0,
+      notes: draft.notes ?? null,
+    }).eq("id", editing);
+    if (error) return toast.error(error.message);
+    toast.success("Livraison mise à jour"); setEditing(null); setDraft({});
+    qc.invalidateQueries({ queryKey: ["cms-shipments"] });
+  };
+
+  const create = async () => {
+    if (!user || !newRow.pickup_location || !newRow.dropoff_location) return toast.error("Lieux requis");
+    const { error } = await supabase.from("shipments").insert({
+      requester_id: user.id, pickup_location: newRow.pickup_location!, dropoff_location: newRow.dropoff_location!,
+      weight_kg: newRow.weight_kg ? Number(newRow.weight_kg) : null, price_cfa: Number(newRow.price_cfa) || 0,
+      notes: newRow.notes ?? null,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Demande créée"); setCreating(false); setNewRow(empty);
+    qc.invalidateQueries({ queryKey: ["cms-shipments"] });
+  };
+
+  const setStatus = async (id: string, status: string) => {
+    const { error } = await supabase.from("shipments").update({ status: status as "open" | "accepted" | "in_transit" | "delivered" | "cancelled" }).eq("id", id);
+    if (error) return toast.error(error.message);
+    qc.invalidateQueries({ queryKey: ["cms-shipments"] });
+  };
+
+  const remove = async (id: string) => {
+    if (!confirm("Supprimer cette livraison ?")) return;
+    await supabase.from("shipments").delete().eq("id", id);
+    qc.invalidateQueries({ queryKey: ["cms-shipments"] });
+  };
+
+  return (
+    <Card className="p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="font-display text-lg font-bold">Mes livraisons ({mine.length})</h2>
+        <Button size="sm" onClick={() => setCreating((v) => !v)}>{creating ? "Annuler" : "Nouvelle demande"}</Button>
+      </div>
+      {creating && <ShipForm value={newRow} onChange={setNewRow} onSubmit={create} submitLabel="Envoyer" />}
+      {mine.length === 0 ? <p className="text-sm text-muted-foreground">Aucune livraison.</p> : (
+        <ul className="mt-4 divide-y divide-border">
+          {mine.map((s) => {
+            const isRequester = s.requester_id === user?.id;
+            return (
+              <li key={s.id} className="py-4">
+                {editing === s.id ? (
+                  <>
+                    <ShipForm value={draft} onChange={setDraft} onSubmit={save} submitLabel="Enregistrer" />
+                    <Button variant="ghost" size="sm" onClick={() => { setEditing(null); setDraft({}); }} className="mt-2">Annuler</Button>
+                  </>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium">{s.pickup_location} → {s.dropoff_location}</p>
+                      <p className="text-xs text-muted-foreground">{s.weight_kg ? `${s.weight_kg} kg · ` : ""}{fcfa(s.price_cfa)} · {isRequester ? "Demandeur" : "Transporteur"}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Select value={s.status} onValueChange={(v) => setStatus(s.id, v)}>
+                        <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {["open", "accepted", "in_transit", "delivered", "cancelled"].map((st) => <SelectItem key={st} value={st}>{st}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      {isRequester && s.status === "open" && (
+                        <Button variant="ghost" size="icon" onClick={() => { setEditing(s.id); setDraft(s); }}><Pencil className="h-4 w-4" /></Button>
+                      )}
+                      {isRequester && <Button variant="ghost" size="icon" onClick={() => remove(s.id)}><Trash2 className="h-4 w-4" /></Button>}
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function ShipForm({ value, onChange, onSubmit, submitLabel }: { value: Partial<Ship>; onChange: (v: Partial<Ship>) => void; onSubmit: () => void; submitLabel: string }) {
+  return (
+    <Card className="border-primary/30 bg-primary/5 p-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div><Label>Départ</Label><Input value={value.pickup_location ?? ""} onChange={(e) => onChange({ ...value, pickup_location: e.target.value })} /></div>
+        <div><Label>Arrivée</Label><Input value={value.dropoff_location ?? ""} onChange={(e) => onChange({ ...value, dropoff_location: e.target.value })} /></div>
+        <div><Label>Poids (kg)</Label><Input type="number" value={value.weight_kg ?? 0} onChange={(e) => onChange({ ...value, weight_kg: +e.target.value })} /></div>
+        <div><Label>Prix (FCFA)</Label><Input type="number" value={value.price_cfa ?? 0} onChange={(e) => onChange({ ...value, price_cfa: +e.target.value })} /></div>
+        <div className="sm:col-span-2"><Label>Notes</Label><Textarea value={value.notes ?? ""} onChange={(e) => onChange({ ...value, notes: e.target.value })} /></div>
+      </div>
+      <Button className="mt-3" onClick={onSubmit}><Save className="mr-1 h-4 w-4" /> {submitLabel}</Button>
+    </Card>
+  );
+}
+
+/* ============ CUSTOMER ============ */
+function CustomerCms() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+
+  const { data: orders = [] } = useQuery({
+    queryKey: ["cms-orders", user?.id], enabled: !!user,
+    queryFn: async () => {
+      const { data } = await supabase.from("orders").select("*").eq("buyer_id", user!.id).order("created_at", { ascending: false });
+      return data ?? [];
+    },
+  });
+
+  const cancel = async (id: string) => {
+    if (!confirm("Annuler cette commande ?")) return;
+    const { error } = await supabase.from("orders").update({ status: "cancelled" }).eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success("Commande annulée");
+    qc.invalidateQueries({ queryKey: ["cms-orders"] });
+  };
+
+  return (
+    <Card className="p-5">
+      <h2 className="mb-3 font-display text-lg font-bold">Mes commandes ({orders.length})</h2>
+      {orders.length === 0 ? <p className="text-sm text-muted-foreground">Aucune commande.</p> : (
+        <ul className="divide-y divide-border">
+          {(orders as { id: string; status: string; total_cfa: number; created_at: string }[]).map((o) => (
+            <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div>
+                <p className="font-medium">Commande #{o.id.slice(0, 8)}</p>
+                <p className="text-xs text-muted-foreground">{dateShort(o.created_at)}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="font-bold">{fcfa(o.total_cfa)}</span>
+                <Badge variant="outline">{o.status}</Badge>
+                {o.status === "pending" && <Button size="sm" variant="outline" onClick={() => cancel(o.id)}>Annuler</Button>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/* ============ ADMIN ============ */
+type MarketPrice = { id: string; product: string; category: string | null; unit: string; region: string; price_fcfa: number; trend: string; source: string | null };
+type Training = { id: string; title: string; description: string | null; category: string; duration_min: number | null; is_published: boolean };
+
+const ADMIN_TABS: { key: string; label: string }[] = [
+  { key: "prices", label: "Prix marché" },
+  { key: "trainings", label: "Formations" },
+  { key: "roles", label: "Rôles & focaux" },
+];
+
+function AdminCms() {
+  return (
+    <Tabs defaultValue="prices">
+      <TabsList>{ADMIN_TABS.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}</TabsList>
+      <TabsContent value="prices" className="mt-4"><AdminPrices /></TabsContent>
+      <TabsContent value="trainings" className="mt-4"><AdminTrainings /></TabsContent>
+      <TabsContent value="roles" className="mt-4">
+        <Card className="p-5">
+          <p className="mb-4 text-sm text-muted-foreground">Gérez les rôles utilisateurs et points focaux depuis leurs pages dédiées.</p>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild><Link to="/dashboard">Rôles utilisateurs</Link></Button>
+            <Button asChild variant="outline"><Link to="/admin/focal-points">Points focaux</Link></Button>
+          </div>
+        </Card>
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+function AdminPrices() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Partial<MarketPrice>>({});
+  const [creating, setCreating] = useState(false);
+  const empty: Partial<MarketPrice> = { product: "", category: CATEGORIES[0], unit: "kg", region: "", price_fcfa: 0, trend: "stable", source: "" };
+  const [newRow, setNewRow] = useState<Partial<MarketPrice>>(empty);
+
+  const { data: prices = [] } = useQuery({
+    queryKey: ["cms-prices"],
+    queryFn: async () => {
+      const { data } = await supabase.from("market_prices").select("*").order("recorded_at", { ascending: false }).limit(200);
+      return (data ?? []) as MarketPrice[];
+    },
+  });
+
+  const save = async () => {
+    if (!editing) return;
+    const { error } = await supabase.from("market_prices").update({
+      product: draft.product!, category: draft.category ?? null, unit: draft.unit!, region: draft.region!,
+      price_fcfa: Number(draft.price_fcfa) || 0, trend: draft.trend!, source: draft.source ?? null,
+    }).eq("id", editing);
+    if (error) return toast.error(error.message);
+    toast.success("Prix mis à jour"); setEditing(null); setDraft({});
+    qc.invalidateQueries({ queryKey: ["cms-prices"] });
+  };
+
+  const create = async () => {
+    if (!user || !newRow.product?.trim() || !newRow.region?.trim()) return toast.error("Produit et région requis");
+    const { error } = await supabase.from("market_prices").insert({
+      created_by: user.id, product: newRow.product!, category: newRow.category ?? null, unit: newRow.unit ?? "kg",
+      region: newRow.region!, price_fcfa: Number(newRow.price_fcfa) || 0, trend: newRow.trend ?? "stable", source: newRow.source ?? null,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Prix ajouté"); setCreating(false); setNewRow(empty);
+    qc.invalidateQueries({ queryKey: ["cms-prices"] });
+  };
+
+  const remove = async (id: string) => {
+    if (!confirm("Supprimer ?")) return;
+    await supabase.from("market_prices").delete().eq("id", id);
+    qc.invalidateQueries({ queryKey: ["cms-prices"] });
+  };
+
+  return (
+    <Card className="p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="font-display text-lg font-bold">Prix marché ({prices.length})</h2>
+        <Button size="sm" onClick={() => setCreating((v) => !v)}>{creating ? "Annuler" : "Nouveau prix"}</Button>
+      </div>
+      {creating && <PriceForm value={newRow} onChange={setNewRow} onSubmit={create} submitLabel="Ajouter" />}
+      <ul className="mt-4 divide-y divide-border">
+        {prices.map((p) => (
+          <li key={p.id} className="py-3">
+            {editing === p.id ? (
+              <>
+                <PriceForm value={draft} onChange={setDraft} onSubmit={save} submitLabel="Enregistrer" />
+                <Button variant="ghost" size="sm" onClick={() => { setEditing(null); setDraft({}); }} className="mt-2">Annuler</Button>
+              </>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">{p.product} <span className="text-xs text-muted-foreground">({p.region})</span></p>
+                  <p className="text-xs text-muted-foreground">{p.category ?? "—"} · {p.trend} · {p.source ?? "—"}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="font-bold">{fcfa(p.price_fcfa)}/{p.unit}</span>
+                  <Button variant="ghost" size="icon" onClick={() => { setEditing(p.id); setDraft(p); }}><Pencil className="h-4 w-4" /></Button>
+                  <Button variant="ghost" size="icon" onClick={() => remove(p.id)}><Trash2 className="h-4 w-4" /></Button>
+                </div>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function PriceForm({ value, onChange, onSubmit, submitLabel }: { value: Partial<MarketPrice>; onChange: (v: Partial<MarketPrice>) => void; onSubmit: () => void; submitLabel: string }) {
+  return (
+    <Card className="border-primary/30 bg-primary/5 p-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div><Label>Produit</Label><Input value={value.product ?? ""} onChange={(e) => onChange({ ...value, product: e.target.value })} /></div>
+        <div><Label>Région</Label><Input value={value.region ?? ""} onChange={(e) => onChange({ ...value, region: e.target.value })} /></div>
+        <div><Label>Catégorie</Label>
+          <Select value={value.category ?? CATEGORIES[0]} onValueChange={(v) => onChange({ ...value, category: v })}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>{CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <div><Label>Unité</Label><Input value={value.unit ?? "kg"} onChange={(e) => onChange({ ...value, unit: e.target.value })} /></div>
+        <div><Label>Prix (FCFA)</Label><Input type="number" value={value.price_fcfa ?? 0} onChange={(e) => onChange({ ...value, price_fcfa: +e.target.value })} /></div>
+        <div><Label>Tendance</Label>
+          <Select value={value.trend ?? "stable"} onValueChange={(v) => onChange({ ...value, trend: v })}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>{["up", "down", "stable"].map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <div className="sm:col-span-2"><Label>Source</Label><Input value={value.source ?? ""} onChange={(e) => onChange({ ...value, source: e.target.value })} /></div>
+      </div>
+      <Button className="mt-3" onClick={onSubmit}><Save className="mr-1 h-4 w-4" /> {submitLabel}</Button>
+    </Card>
+  );
+}
+
+function AdminTrainings() {
+  const qc = useQueryClient();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Partial<Training>>({});
+  const [creating, setCreating] = useState(false);
+  const empty: Partial<Training> = { title: "", description: "", category: CATEGORIES[0], duration_min: 30, is_published: true };
+  const [newRow, setNewRow] = useState<Partial<Training>>(empty);
+
+  const { user } = useAuth();
+  const { data: modules = [] } = useQuery({
+    queryKey: ["cms-trainings"],
+    queryFn: async () => {
+      const { data } = await supabase.from("training_modules").select("id,title,description,category,duration_min,is_published").order("created_at", { ascending: false });
+      return (data ?? []) as Training[];
+    },
+  });
+
+  const save = async () => {
+    if (!editing) return;
+    const { error } = await supabase.from("training_modules").update({
+      title: draft.title!, description: draft.description ?? null, category: draft.category!,
+      duration_min: Number(draft.duration_min) || 0, is_published: !!draft.is_published,
+    }).eq("id", editing);
+    if (error) return toast.error(error.message);
+    toast.success("Formation mise à jour"); setEditing(null); setDraft({});
+    qc.invalidateQueries({ queryKey: ["cms-trainings"] });
+  };
+
+  const create = async () => {
+    if (!user) return;
+    if (!newRow.title?.trim()) return toast.error("Titre requis");
+    const { error } = await supabase.from("training_modules").insert({
+      author_id: user.id, title: newRow.title!, description: newRow.description ?? null,
+      category: newRow.category!, duration_min: Number(newRow.duration_min) || 0,
+      is_published: newRow.is_published ?? true,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Formation créée"); setCreating(false); setNewRow(empty);
+    qc.invalidateQueries({ queryKey: ["cms-trainings"] });
+  };
+
+  const remove = async (id: string) => {
+    if (!confirm("Supprimer ?")) return;
+    await supabase.from("training_modules").delete().eq("id", id);
+    qc.invalidateQueries({ queryKey: ["cms-trainings"] });
+  };
+
+  return (
+    <Card className="p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="font-display text-lg font-bold">Formations ({modules.length})</h2>
+        <Button size="sm" onClick={() => setCreating((v) => !v)}>{creating ? "Annuler" : "Nouvelle formation"}</Button>
+      </div>
+      {creating && <TrainingForm value={newRow} onChange={setNewRow} onSubmit={create} submitLabel="Publier" />}
+      <ul className="mt-4 divide-y divide-border">
+        {modules.map((m) => (
+          <li key={m.id} className="py-3">
+            {editing === m.id ? (
+              <>
+                <TrainingForm value={draft} onChange={setDraft} onSubmit={save} submitLabel="Enregistrer" />
+                <Button variant="ghost" size="sm" onClick={() => { setEditing(null); setDraft({}); }} className="mt-2">Annuler</Button>
+              </>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">{m.title} {!m.is_published && <Badge variant="secondary" className="ml-2">Brouillon</Badge>}</p>
+                  <p className="text-xs text-muted-foreground">{m.category} · {m.duration_min ?? 0} min</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button variant="ghost" size="icon" onClick={() => { setEditing(m.id); setDraft(m); }}><Pencil className="h-4 w-4" /></Button>
+                  <Button variant="ghost" size="icon" onClick={() => remove(m.id)}><Trash2 className="h-4 w-4" /></Button>
+                </div>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function TrainingForm({ value, onChange, onSubmit, submitLabel }: { value: Partial<Training>; onChange: (v: Partial<Training>) => void; onSubmit: () => void; submitLabel: string }) {
+  return (
+    <Card className="border-primary/30 bg-primary/5 p-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="sm:col-span-2"><Label>Titre</Label><Input value={value.title ?? ""} onChange={(e) => onChange({ ...value, title: e.target.value })} /></div>
+        <div className="sm:col-span-2"><Label>Description</Label><Textarea value={value.description ?? ""} onChange={(e) => onChange({ ...value, description: e.target.value })} /></div>
+        <div><Label>Catégorie</Label>
+          <Select value={value.category ?? CATEGORIES[0]} onValueChange={(v) => onChange({ ...value, category: v })}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>{CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <div><Label>Durée (min)</Label><Input type="number" value={value.duration_min ?? 0} onChange={(e) => onChange({ ...value, duration_min: +e.target.value })} /></div>
+        <div className="flex items-center gap-2 sm:col-span-2"><Switch checked={!!value.is_published} onCheckedChange={(v) => onChange({ ...value, is_published: v })} /><span className="text-sm">Publié</span></div>
+      </div>
+      <Button className="mt-3" onClick={onSubmit}><Save className="mr-1 h-4 w-4" /> {submitLabel}</Button>
+    </Card>
+  );
+}
+
+// eslint keeps unused ref happy
+void ({} as AppRole);

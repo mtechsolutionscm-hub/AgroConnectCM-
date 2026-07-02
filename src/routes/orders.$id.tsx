@@ -132,6 +132,13 @@ function OrderDetail() {
             {order.notes && <p className="mt-2 text-sm text-muted-foreground">Note : {order.notes}</p>}
           </Card>
 
+          {isBuyer && ["paid","shipped","delivered_by_agent"].includes(order.status) && !hasBuyerSig && (
+            <div>
+              <h2 className="mb-2 flex items-center gap-2 font-semibold"><MapPin className="h-4 w-4 text-primary" />Suivi en direct</h2>
+              <LiveDeliveryMap orderId={id} />
+            </div>
+          )}
+
           {isBuyer && (order.status === "delivered_by_agent" || order.status === "paid" || order.status === "shipped") && !hasBuyerSig && (
             <Card className="border-primary/40 p-5">
               <h2 className="mb-2 flex items-center gap-2 font-semibold text-primary">

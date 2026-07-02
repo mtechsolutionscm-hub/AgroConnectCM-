@@ -53,6 +53,36 @@ export const setAgencyActive = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+const agencyCreateSchema = z.object({
+  name: z.string().min(2).max(120),
+  phone: z.string().max(40).optional().nullable(),
+  region: z.string().max(80).optional().nullable(),
+  zone: z.string().max(80).optional().nullable(),
+  base_fee_fcfa: z.number().int().min(0).max(1_000_000),
+  per_km_fee_fcfa: z.number().int().min(0).max(100_000).optional(),
+  is_active: z.boolean().optional(),
+  owner_id: z.string().uuid().optional(),
+});
+
+export const createAgency = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => agencyCreateSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { error } = await context.supabase.from("delivery_agencies").insert({
+      owner_id: data.owner_id ?? context.userId,
+      name: data.name,
+      phone: data.phone ?? null,
+      region: data.region ?? null,
+      zone: data.zone ?? null,
+      base_fee_fcfa: data.base_fee_fcfa,
+      per_km_fee_fcfa: data.per_km_fee_fcfa ?? 100,
+      is_active: data.is_active ?? true,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
 // ---------------- Coop commission ----------------
 const coopCommSchema = z.object({
   coop_id: z.string().uuid(),

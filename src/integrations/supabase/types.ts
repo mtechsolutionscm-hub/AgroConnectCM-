@@ -285,8 +285,10 @@ export type Database = {
           active: boolean
           assigned_producers: number
           cooperative_id: string | null
+          country: string | null
           created_at: string
           id: string
+          notes: string | null
           phone: string | null
           region: string
           updated_at: string
@@ -296,8 +298,10 @@ export type Database = {
           active?: boolean
           assigned_producers?: number
           cooperative_id?: string | null
+          country?: string | null
           created_at?: string
           id?: string
+          notes?: string | null
           phone?: string | null
           region: string
           updated_at?: string
@@ -307,8 +311,10 @@ export type Database = {
           active?: boolean
           assigned_producers?: number
           cooperative_id?: string | null
+          country?: string | null
           created_at?: string
           id?: string
+          notes?: string | null
           phone?: string | null
           region?: string
           updated_at?: string
@@ -323,6 +329,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      focal_points_audit: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          focal_point_id: string | null
+          id: string
+          new_row: Json | null
+          old_row: Json | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          focal_point_id?: string | null
+          id?: string
+          new_row?: Json | null
+          old_row?: Json | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          focal_point_id?: string | null
+          id?: string
+          new_row?: Json | null
+          old_row?: Json | null
+        }
+        Relationships: []
       }
       job_applications: {
         Row: {

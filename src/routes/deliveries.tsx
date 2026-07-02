@@ -57,6 +57,8 @@ function DeliveriesPage() {
 
   const [signOrderId, setSignOrderId] = useState<string | null>(null);
   const [pin, setPin] = useState("");
+  const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null);
+  const trackStatus = useAgentTracker(trackingOrderId, !!trackingOrderId);
   const sig = useMutation({
     mutationFn: async () => signFn({ data: { order_id: signOrderId!, role: "agent", pin } }),
     onSuccess: () => {

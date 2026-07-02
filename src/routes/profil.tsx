@@ -47,7 +47,7 @@ function Profil() {
     toast.success("Profil mis à jour");
   };
 
-  const requestRole = async (role: "farmer" | "cooperative") => {
+  const requestRole = async (role: (typeof SELF_ASSIGNABLE_ROLES)[number]) => {
     if (!user) return;
     // Self-assign: producer and cooperative roles can be self-claimed
     const { error } = await supabase.from("user_roles").insert({ user_id: user.id, role });

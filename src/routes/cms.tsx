@@ -759,10 +759,11 @@ function AdminTrainings() {
   const empty: Partial<Training> = { title: "", description: "", category: CATEGORIES[0], duration_min: 30, level: "beginner", language: "fr", is_published: true };
   const [newRow, setNewRow] = useState<Partial<Training>>(empty);
 
+  const { user } = useAuth();
   const { data: modules = [] } = useQuery({
     queryKey: ["cms-trainings"],
     queryFn: async () => {
-      const { data } = await supabase.from("training_modules").select("*").order("created_at", { ascending: false });
+      const { data } = await supabase.from("training_modules").select("id,title,description,category,duration_min,is_published").order("created_at", { ascending: false });
       return (data ?? []) as Training[];
     },
   });
@@ -771,8 +772,7 @@ function AdminTrainings() {
     if (!editing) return;
     const { error } = await supabase.from("training_modules").update({
       title: draft.title!, description: draft.description ?? null, category: draft.category!,
-      duration_min: Number(draft.duration_min) || 0, level: draft.level!, language: draft.language!,
-      is_published: !!draft.is_published,
+      duration_min: Number(draft.duration_min) || 0, is_published: !!draft.is_published,
     }).eq("id", editing);
     if (error) return toast.error(error.message);
     toast.success("Formation mise à jour"); setEditing(null); setDraft({});
@@ -780,11 +780,12 @@ function AdminTrainings() {
   };
 
   const create = async () => {
+    if (!user) return;
     if (!newRow.title?.trim()) return toast.error("Titre requis");
     const { error } = await supabase.from("training_modules").insert({
-      title: newRow.title!, description: newRow.description ?? null, category: newRow.category!,
-      duration_min: Number(newRow.duration_min) || 0, level: newRow.level ?? "beginner",
-      language: newRow.language ?? "fr", is_published: newRow.is_published ?? true,
+      author_id: user.id, title: newRow.title!, description: newRow.description ?? null,
+      category: newRow.category!, duration_min: Number(newRow.duration_min) || 0,
+      is_published: newRow.is_published ?? true,
     });
     if (error) return toast.error(error.message);
     toast.success("Formation créée"); setCreating(false); setNewRow(empty);

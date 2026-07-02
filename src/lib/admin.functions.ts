@@ -139,16 +139,34 @@ export const resolveDispute = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: ord } = await supabaseAdmin.from("orders")
+      .select("buyer_id, seller_id, id").eq("id", data.order_id).single();
     if (data.action === "refund") {
       const { error } = await supabaseAdmin.rpc("refund_order", { _order_id: data.order_id });
       if (error) throw new Error(error.message);
     } else {
-      // Force settlement
       const { error } = await supabaseAdmin.rpc("settle_order", { _order_id: data.order_id });
       if (error) throw new Error(error.message);
       await supabaseAdmin.from("orders")
         .update({ dispute_status: "resolved_release" }).eq("id", data.order_id);
     }
+    // Notify parties
+    const label = data.action === "refund" ? "Litige résolu : remboursement" : "Litige résolu : paiement libéré";
+    const body = `Commande ${data.order_id.slice(0, 8)} — décision : ${data.action === "refund" ? "remboursement" : "libération des fonds"}.`;
+    const targets = [ord?.buyer_id, ord?.seller_id].filter(Boolean) as string[];
+    for (const uid of targets) {
+      await supabaseAdmin.from("notifications").insert({
+        user_id: uid, title: label, body, link: `/orders/${data.order_id}`,
+      });
+    }
+    // Optional SMS
+    try {
+      const { sendOrderSms } = await import("@/lib/sms.server");
+      for (const uid of targets) {
+        const { data: prof } = await supabaseAdmin.from("profiles").select("phone").eq("id", uid).single();
+        await sendOrderSms(prof?.phone as string | undefined, `${label}. ${body}`);
+      }
+    } catch {}
     return { ok: true };
   });
 

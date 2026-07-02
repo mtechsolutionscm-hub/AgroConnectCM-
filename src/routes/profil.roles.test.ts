@@ -23,7 +23,7 @@ describe("ROLE_META on /profil", () => {
       expect(m, `missing ROLE_META["${role}"]`).toBeDefined();
       expect(typeof m.label).toBe("string");
       expect(m.label.length).toBeGreaterThan(0);
-      expect(m.icon).toBeTypeOf("function"); // lucide icons are React components
+      expect(m.icon).toBeTruthy(); // lucide icons are forwardRef objects
       expect(typeof m.color).toBe("string");
       expect(m.color.length).toBeGreaterThan(0);
     },

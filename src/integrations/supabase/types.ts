@@ -1054,23 +1054,34 @@ export type Database = {
         | "transformer"
         | "transporter"
       application_status: "pending" | "accepted" | "rejected"
+      escrow_status: "held" | "released" | "refunded"
       job_status: "open" | "closed"
       join_status: "pending" | "approved" | "rejected"
       order_status:
+        | "pending_payment"
         | "pending"
         | "confirmed"
+        | "paid"
         | "preparing"
         | "shipped"
+        | "delivered_by_agent"
+        | "delivered_confirmed"
+        | "settled"
         | "delivered"
         | "cancelled"
+        | "refunded"
+      payment_method: "momo" | "wallet" | "cod"
+      point_direction: "earn" | "redeem"
+      point_status: "pending" | "available" | "used" | "void"
       shipment_status:
         | "open"
         | "accepted"
         | "in_transit"
         | "delivered"
         | "cancelled"
+      signature_role: "agent" | "buyer"
       wallet_kind: "sales" | "savings" | "general"
-      wallet_owner_kind: "user" | "cooperative"
+      wallet_owner_kind: "user" | "cooperative" | "platform" | "agency"
       wallet_tx_category:
         | "sale"
         | "purchase"
@@ -1082,6 +1093,12 @@ export type Database = {
         | "payout"
         | "adjustment"
         | "fee"
+        | "commission"
+        | "delivery_fee"
+        | "refund"
+        | "escrow_hold"
+        | "escrow_release"
+        | "points_redeem"
       wallet_tx_direction: "credit" | "debit"
       wallet_tx_status: "pending" | "completed" | "failed" | "cancelled"
     }
@@ -1221,16 +1238,26 @@ export const Constants = {
         "transporter",
       ],
       application_status: ["pending", "accepted", "rejected"],
+      escrow_status: ["held", "released", "refunded"],
       job_status: ["open", "closed"],
       join_status: ["pending", "approved", "rejected"],
       order_status: [
+        "pending_payment",
         "pending",
         "confirmed",
+        "paid",
         "preparing",
         "shipped",
+        "delivered_by_agent",
+        "delivered_confirmed",
+        "settled",
         "delivered",
         "cancelled",
+        "refunded",
       ],
+      payment_method: ["momo", "wallet", "cod"],
+      point_direction: ["earn", "redeem"],
+      point_status: ["pending", "available", "used", "void"],
       shipment_status: [
         "open",
         "accepted",
@@ -1238,8 +1265,9 @@ export const Constants = {
         "delivered",
         "cancelled",
       ],
+      signature_role: ["agent", "buyer"],
       wallet_kind: ["sales", "savings", "general"],
-      wallet_owner_kind: ["user", "cooperative"],
+      wallet_owner_kind: ["user", "cooperative", "platform", "agency"],
       wallet_tx_category: [
         "sale",
         "purchase",
@@ -1251,6 +1279,12 @@ export const Constants = {
         "payout",
         "adjustment",
         "fee",
+        "commission",
+        "delivery_fee",
+        "refund",
+        "escrow_hold",
+        "escrow_release",
+        "points_redeem",
       ],
       wallet_tx_direction: ["credit", "debit"],
       wallet_tx_status: ["pending", "completed", "failed", "cancelled"],

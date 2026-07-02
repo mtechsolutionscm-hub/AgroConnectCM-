@@ -928,12 +928,112 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_transactions: {
+        Row: {
+          amount_fcfa: number
+          category: Database["public"]["Enums"]["wallet_tx_category"]
+          created_at: string
+          created_by: string
+          description: string | null
+          direction: Database["public"]["Enums"]["wallet_tx_direction"]
+          id: string
+          related_order_id: string | null
+          related_wallet_id: string | null
+          status: Database["public"]["Enums"]["wallet_tx_status"]
+          wallet_id: string
+        }
+        Insert: {
+          amount_fcfa: number
+          category?: Database["public"]["Enums"]["wallet_tx_category"]
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          direction: Database["public"]["Enums"]["wallet_tx_direction"]
+          id?: string
+          related_order_id?: string | null
+          related_wallet_id?: string | null
+          status?: Database["public"]["Enums"]["wallet_tx_status"]
+          wallet_id: string
+        }
+        Update: {
+          amount_fcfa?: number
+          category?: Database["public"]["Enums"]["wallet_tx_category"]
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          direction?: Database["public"]["Enums"]["wallet_tx_direction"]
+          id?: string
+          related_order_id?: string | null
+          related_wallet_id?: string | null
+          status?: Database["public"]["Enums"]["wallet_tx_status"]
+          wallet_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_transactions_related_wallet_id_fkey"
+            columns: ["related_wallet_id"]
+            isOneToOne: false
+            referencedRelation: "wallets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_transactions_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
+            referencedRelation: "wallets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wallets: {
+        Row: {
+          balance_fcfa: number
+          created_at: string
+          currency: string
+          id: string
+          kind: Database["public"]["Enums"]["wallet_kind"]
+          label: string | null
+          owner_id: string
+          owner_kind: Database["public"]["Enums"]["wallet_owner_kind"]
+          updated_at: string
+        }
+        Insert: {
+          balance_fcfa?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          kind: Database["public"]["Enums"]["wallet_kind"]
+          label?: string | null
+          owner_id: string
+          owner_kind: Database["public"]["Enums"]["wallet_owner_kind"]
+          updated_at?: string
+        }
+        Update: {
+          balance_fcfa?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["wallet_kind"]
+          label?: string | null
+          owner_id?: string
+          owner_kind?: Database["public"]["Enums"]["wallet_owner_kind"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      can_access_wallet: {
+        Args: { _user: string; _wallet: string }
+        Returns: boolean
+      }
+      is_coop_member: {
+        Args: { _coop: string; _user: string }
+        Returns: boolean
+      }
     }
     Enums: {
       alert_severity: "info" | "warning" | "critical"
@@ -960,6 +1060,21 @@ export type Database = {
         | "in_transit"
         | "delivered"
         | "cancelled"
+      wallet_kind: "sales" | "savings" | "general"
+      wallet_owner_kind: "user" | "cooperative"
+      wallet_tx_category:
+        | "sale"
+        | "purchase"
+        | "savings_deposit"
+        | "savings_withdraw"
+        | "transfer_in"
+        | "transfer_out"
+        | "topup"
+        | "payout"
+        | "adjustment"
+        | "fee"
+      wallet_tx_direction: "credit" | "debit"
+      wallet_tx_status: "pending" | "completed" | "failed" | "cancelled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1114,6 +1229,22 @@ export const Constants = {
         "delivered",
         "cancelled",
       ],
+      wallet_kind: ["sales", "savings", "general"],
+      wallet_owner_kind: ["user", "cooperative"],
+      wallet_tx_category: [
+        "sale",
+        "purchase",
+        "savings_deposit",
+        "savings_withdraw",
+        "transfer_in",
+        "transfer_out",
+        "topup",
+        "payout",
+        "adjustment",
+        "fee",
+      ],
+      wallet_tx_direction: ["credit", "debit"],
+      wallet_tx_status: ["pending", "completed", "failed", "cancelled"],
     },
   },
 } as const

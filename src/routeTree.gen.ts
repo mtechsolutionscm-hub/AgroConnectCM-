@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as TrainingsRouteImport } from './routes/trainings'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as PrixRouteImport } from './routes/prix'
@@ -29,6 +30,11 @@ import { Route as CooperativesIdRouteImport } from './routes/cooperatives.$id'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as AdminFocalPointsRouteImport } from './routes/admin.focal-points'
 
+const WalletRoute = WalletRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TrainingsRoute = TrainingsRouteImport.update({
   id: '/trainings',
   path: '/trainings',
@@ -141,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/trainings': typeof TrainingsRoute
+  '/wallet': typeof WalletRoute
   '/admin/focal-points': typeof AdminFocalPointsRoute
   '/api/chat': typeof ApiChatRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
@@ -162,6 +169,7 @@ export interface FileRoutesByTo {
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/trainings': typeof TrainingsRoute
+  '/wallet': typeof WalletRoute
   '/admin/focal-points': typeof AdminFocalPointsRoute
   '/api/chat': typeof ApiChatRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
@@ -184,6 +192,7 @@ export interface FileRoutesById {
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/trainings': typeof TrainingsRoute
+  '/wallet': typeof WalletRoute
   '/admin/focal-points': typeof AdminFocalPointsRoute
   '/api/chat': typeof ApiChatRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
@@ -207,6 +216,7 @@ export interface FileRouteTypes {
     | '/prix'
     | '/profil'
     | '/trainings'
+    | '/wallet'
     | '/admin/focal-points'
     | '/api/chat'
     | '/cooperatives/$id'
@@ -228,6 +238,7 @@ export interface FileRouteTypes {
     | '/prix'
     | '/profil'
     | '/trainings'
+    | '/wallet'
     | '/admin/focal-points'
     | '/api/chat'
     | '/cooperatives/$id'
@@ -249,6 +260,7 @@ export interface FileRouteTypes {
     | '/prix'
     | '/profil'
     | '/trainings'
+    | '/wallet'
     | '/admin/focal-points'
     | '/api/chat'
     | '/cooperatives/$id'
@@ -271,6 +283,7 @@ export interface RootRouteChildren {
   PrixRoute: typeof PrixRoute
   ProfilRoute: typeof ProfilRoute
   TrainingsRoute: typeof TrainingsRoute
+  WalletRoute: typeof WalletRoute
   AdminFocalPointsRoute: typeof AdminFocalPointsRoute
   ApiChatRoute: typeof ApiChatRoute
   ListingsIdRoute: typeof ListingsIdRoute
@@ -278,6 +291,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/wallet': {
+      id: '/wallet'
+      path: '/wallet'
+      fullPath: '/wallet'
+      preLoaderRoute: typeof WalletRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/trainings': {
       id: '/trainings'
       path: '/trainings'
@@ -442,6 +462,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrixRoute: PrixRoute,
   ProfilRoute: ProfilRoute,
   TrainingsRoute: TrainingsRoute,
+  WalletRoute: WalletRoute,
   AdminFocalPointsRoute: AdminFocalPointsRoute,
   ApiChatRoute: ApiChatRoute,
   ListingsIdRoute: ListingsIdRoute,

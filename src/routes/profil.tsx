@@ -9,24 +9,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { User, Shield, Sprout, Users } from "lucide-react";
 import { toast } from "sonner";
+import { ROLE_META, getRoleMeta, SELF_ASSIGNABLE_ROLES } from "./profil.roles";
 
 export const Route = createFileRoute("/profil")({
   head: () => ({ meta: [{ title: "Mon profil — AgroConnect" }] }),
   component: Profil,
 });
-
-const ROLE_META: Record<string, { label: string; icon: React.ComponentType<{ className?: string }>; color: string }> = {
-  customer: { label: "Client", icon: User, color: "bg-blue-500/15 text-blue-700 dark:text-blue-300" },
-  farmer: { label: "Producteur", icon: Sprout, color: "bg-green-500/15 text-green-700 dark:text-green-300" },
-  cooperative: { label: "Coopérative", icon: Users, color: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
-  coop: { label: "Coopérative", icon: Users, color: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
-  transformer: { label: "Transformateur", icon: Sprout, color: "bg-purple-500/15 text-purple-700 dark:text-purple-300" },
-  transporter: { label: "Transporteur", icon: User, color: "bg-teal-500/15 text-teal-700 dark:text-teal-300" },
-  admin: { label: "Admin", icon: Shield, color: "bg-red-500/15 text-red-700 dark:text-red-300" },
-};
-const FALLBACK_META = { label: "Rôle", icon: User, color: "bg-muted text-muted-foreground" };
 
 function Profil() {
   const { user, roles, loading, refresh } = useAuth();

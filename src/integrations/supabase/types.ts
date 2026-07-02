@@ -894,62 +894,7 @@ export type Database = {
       }
     }
     Views: {
-      public_focal_points: {
-        Row: {
-          active: boolean | null
-          assigned_producers: number | null
-          cooperative_id: string | null
-          id: string | null
-          region: string | null
-        }
-        Insert: {
-          active?: boolean | null
-          assigned_producers?: number | null
-          cooperative_id?: string | null
-          id?: string | null
-          region?: string | null
-        }
-        Update: {
-          active?: boolean | null
-          assigned_producers?: number | null
-          cooperative_id?: string | null
-          id?: string | null
-          region?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "focal_points_cooperative_id_fkey"
-            columns: ["cooperative_id"]
-            isOneToOne: false
-            referencedRelation: "cooperatives"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      public_profiles: {
-        Row: {
-          avatar_url: string | null
-          country: string | null
-          full_name: string | null
-          id: string | null
-          region: string | null
-        }
-        Insert: {
-          avatar_url?: string | null
-          country?: string | null
-          full_name?: string | null
-          id?: string | null
-          region?: string | null
-        }
-        Update: {
-          avatar_url?: string | null
-          country?: string | null
-          full_name?: string | null
-          id?: string | null
-          region?: string | null
-        }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Functions: {
       [_ in never]: never

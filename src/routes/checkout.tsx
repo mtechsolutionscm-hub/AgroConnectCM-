@@ -143,6 +143,11 @@ function CheckoutPage() {
                     ))}
                   </SelectContent>
                 </Select>
+                {agencies.length === 0 && (
+                  <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+                    Aucune agence n'est encore enregistrée pour votre région. Contactez un administrateur pour en activer une.
+                  </p>
+                )}
               </div>
             </div>
           </Card>

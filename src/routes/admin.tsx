@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import {
   updatePlatformSettings, setAgencyActive, listAdminAgencies,
-  listAdminDisputes, resolveDispute,
+  listAdminDisputes, resolveDispute, createAgency,
 } from "@/lib/admin.functions";
 import { fcfa, dateShort } from "@/lib/format";
 import { ShieldCheck, Settings2, Truck, AlertTriangle } from "lucide-react";
@@ -35,6 +35,7 @@ function AdminPage() {
   const updateSettingsFn = useServerFn(updatePlatformSettings);
   const setActiveFn = useServerFn(setAgencyActive);
   const resolveFn = useServerFn(resolveDispute);
+  const createAgencyFn = useServerFn(createAgency);
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
 
@@ -104,6 +105,24 @@ function AdminPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const [newAgency, setNewAgency] = useState({ name: "", phone: "", region: "", zone: "", base_fee_fcfa: "1000" });
+  const addAgency = useMutation({
+    mutationFn: () => createAgencyFn({ data: {
+      name: newAgency.name.trim(),
+      phone: newAgency.phone.trim() || null,
+      region: newAgency.region.trim() || null,
+      zone: newAgency.zone.trim() || null,
+      base_fee_fcfa: Number(newAgency.base_fee_fcfa) || 0,
+      is_active: true,
+    }}),
+    onSuccess: () => {
+      toast.success("Agence créée");
+      setNewAgency({ name: "", phone: "", region: "", zone: "", base_fee_fcfa: "1000" });
+      qc.invalidateQueries({ queryKey: ["admin-agencies"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   if (!user || adminLoading) return <div className="container-app py-16 text-center text-muted-foreground">Chargement…</div>;
   if (!isAdmin) return (
     <div className="container-app py-16 text-center">
@@ -148,7 +167,20 @@ function AdminPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="agencies">
+        <TabsContent value="agencies" className="space-y-4">
+          <Card className="p-6">
+            <h2 className="mb-3 font-display text-lg font-bold">Nouvelle agence</h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div><Label>Nom *</Label><Input value={newAgency.name} onChange={(e) => setNewAgency({ ...newAgency, name: e.target.value })} /></div>
+              <div><Label>Téléphone</Label><Input value={newAgency.phone} onChange={(e) => setNewAgency({ ...newAgency, phone: e.target.value })} /></div>
+              <div><Label>Région</Label><Input value={newAgency.region} onChange={(e) => setNewAgency({ ...newAgency, region: e.target.value })} /></div>
+              <div><Label>Zone</Label><Input value={newAgency.zone} onChange={(e) => setNewAgency({ ...newAgency, zone: e.target.value })} /></div>
+              <div><Label>Frais de base (FCFA) *</Label><Input type="number" min="0" value={newAgency.base_fee_fcfa} onChange={(e) => setNewAgency({ ...newAgency, base_fee_fcfa: e.target.value })} /></div>
+            </div>
+            <Button className="mt-4" onClick={() => addAgency.mutate()} disabled={addAgency.isPending || !newAgency.name.trim()}>
+              {addAgency.isPending ? "…" : "Créer l'agence"}
+            </Button>
+          </Card>
           <Card className="p-4">
             {agencies.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">Aucune agence enregistrée.</p>

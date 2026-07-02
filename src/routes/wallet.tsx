@@ -18,9 +18,11 @@ import {
 import { fcfa, dateShort } from "@/lib/format";
 import {
   Wallet as WalletIcon, PiggyBank, TrendingUp, ArrowDownLeft, ArrowUpRight,
-  ArrowLeftRight, Users, User as UserIcon, Plus,
+  ArrowLeftRight, Users, User as UserIcon, Plus, Smartphone,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { initNotchpayTopup } from "@/lib/notchpay.functions";
 
 export const Route = createFileRoute("/wallet")({
   head: () => ({ meta: [{ title: "Portefeuille — AgroConnect" }] }),

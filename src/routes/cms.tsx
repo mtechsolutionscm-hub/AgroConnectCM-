@@ -817,7 +817,7 @@ function AdminTrainings() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{m.title} {!m.is_published && <Badge variant="secondary" className="ml-2">Brouillon</Badge>}</p>
-                  <p className="text-xs text-muted-foreground">{m.category} · {m.duration_min} min · {m.level} · {m.language}</p>
+                  <p className="text-xs text-muted-foreground">{m.category} · {m.duration_min ?? 0} min</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Button variant="ghost" size="icon" onClick={() => { setEditing(m.id); setDraft(m); }}><Pencil className="h-4 w-4" /></Button>

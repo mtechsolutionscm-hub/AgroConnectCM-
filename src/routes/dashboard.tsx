@@ -544,6 +544,15 @@ function AdminPanel() {
         {ALL_ROLES.map((r) => <StatCard key={r} label={r} value={String(counts[r] ?? 0)} icon={Users} />)}
       </div>
 
+      <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <div>
+          <p className="font-display text-base font-bold">Points focaux</p>
+          <p className="text-sm text-muted-foreground">CRUD, filtres région/pays et journal d'audit.</p>
+        </div>
+        <Button asChild variant="outline"><Link to="/admin/focal-points">Ouvrir</Link></Button>
+      </Card>
+
+
       <Card className="p-5">
         <h2 className="mb-3 font-display text-lg font-bold">Gérer les rôles des utilisateurs</h2>
         <div className="mb-4 flex items-center gap-2">

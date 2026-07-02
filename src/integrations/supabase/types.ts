@@ -207,6 +207,7 @@ export type Database = {
       }
       cooperatives: {
         Row: {
+          commission_pct: number
           country: string | null
           created_at: string
           description: string | null
@@ -218,6 +219,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          commission_pct?: number
           country?: string | null
           created_at?: string
           description?: string | null
@@ -229,6 +231,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          commission_pct?: number
           country?: string | null
           created_at?: string
           description?: string | null
@@ -277,6 +280,48 @@ export type Database = {
           term_months?: number
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      delivery_agencies: {
+        Row: {
+          base_fee_fcfa: number
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          owner_id: string
+          per_km_fee_fcfa: number
+          phone: string | null
+          region: string | null
+          updated_at: string
+          zone: string | null
+        }
+        Insert: {
+          base_fee_fcfa?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          owner_id: string
+          per_km_fee_fcfa?: number
+          phone?: string | null
+          region?: string | null
+          updated_at?: string
+          zone?: string | null
+        }
+        Update: {
+          base_fee_fcfa?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          owner_id?: string
+          per_km_fee_fcfa?: number
+          phone?: string | null
+          region?: string | null
+          updated_at?: string
+          zone?: string | null
         }
         Relationships: []
       }
@@ -568,6 +613,73 @@ export type Database = {
         }
         Relationships: []
       }
+      order_escrow: {
+        Row: {
+          agency_id: string | null
+          coop_fee_fcfa: number
+          cooperative_id: string | null
+          created_at: string
+          delivery_fee_fcfa: number
+          id: string
+          order_id: string
+          platform_fee_fcfa: number
+          released_at: string | null
+          seller_net_fcfa: number
+          status: Database["public"]["Enums"]["escrow_status"]
+          subtotal_fcfa: number
+        }
+        Insert: {
+          agency_id?: string | null
+          coop_fee_fcfa?: number
+          cooperative_id?: string | null
+          created_at?: string
+          delivery_fee_fcfa?: number
+          id?: string
+          order_id: string
+          platform_fee_fcfa?: number
+          released_at?: string | null
+          seller_net_fcfa?: number
+          status?: Database["public"]["Enums"]["escrow_status"]
+          subtotal_fcfa: number
+        }
+        Update: {
+          agency_id?: string | null
+          coop_fee_fcfa?: number
+          cooperative_id?: string | null
+          created_at?: string
+          delivery_fee_fcfa?: number
+          id?: string
+          order_id?: string
+          platform_fee_fcfa?: number
+          released_at?: string | null
+          seller_net_fcfa?: number
+          status?: Database["public"]["Enums"]["escrow_status"]
+          subtotal_fcfa?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_escrow_agency_id_fkey"
+            columns: ["agency_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_agencies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_escrow_cooperative_id_fkey"
+            columns: ["cooperative_id"]
+            isOneToOne: false
+            referencedRelation: "cooperatives"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_escrow_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           id: string
@@ -610,38 +722,174 @@ export type Database = {
           },
         ]
       }
+      order_signatures: {
+        Row: {
+          id: string
+          notes: string | null
+          order_id: string
+          role: Database["public"]["Enums"]["signature_role"]
+          signed_at: string
+          signer_id: string
+        }
+        Insert: {
+          id?: string
+          notes?: string | null
+          order_id: string
+          role: Database["public"]["Enums"]["signature_role"]
+          signed_at?: string
+          signer_id: string
+        }
+        Update: {
+          id?: string
+          notes?: string | null
+          order_id?: string
+          role?: Database["public"]["Enums"]["signature_role"]
+          signed_at?: string
+          signer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_signatures_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           buyer_id: string
+          buyer_pin_hash: string | null
+          cooperative_id: string | null
           created_at: string
+          delivered_at: string | null
           delivery_address: string | null
+          delivery_agency_id: string | null
+          delivery_fee_fcfa: number
           id: string
           notes: string | null
+          payment_method: Database["public"]["Enums"]["payment_method"] | null
+          seller_id: string | null
+          settled_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           total_cfa: number
           updated_at: string
         }
         Insert: {
           buyer_id: string
+          buyer_pin_hash?: string | null
+          cooperative_id?: string | null
           created_at?: string
+          delivered_at?: string | null
           delivery_address?: string | null
+          delivery_agency_id?: string | null
+          delivery_fee_fcfa?: number
           id?: string
           notes?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          seller_id?: string | null
+          settled_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           total_cfa?: number
           updated_at?: string
         }
         Update: {
           buyer_id?: string
+          buyer_pin_hash?: string | null
+          cooperative_id?: string | null
           created_at?: string
+          delivered_at?: string | null
           delivery_address?: string | null
+          delivery_agency_id?: string | null
+          delivery_fee_fcfa?: number
           id?: string
           notes?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          seller_id?: string | null
+          settled_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           total_cfa?: number
           updated_at?: string
         }
+        Relationships: [
+          {
+            foreignKeyName: "orders_cooperative_id_fkey"
+            columns: ["cooperative_id"]
+            isOneToOne: false
+            referencedRelation: "cooperatives"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_delivery_agency_id_fkey"
+            columns: ["delivery_agency_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_agencies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_settings: {
+        Row: {
+          id: boolean
+          platform_commission_pct: number
+          points_rate_pct: number
+          updated_at: string
+        }
+        Insert: {
+          id?: boolean
+          platform_commission_pct?: number
+          points_rate_pct?: number
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          platform_commission_pct?: number
+          points_rate_pct?: number
+          updated_at?: string
+        }
         Relationships: []
+      }
+      point_ledger: {
+        Row: {
+          created_at: string
+          description: string | null
+          direction: Database["public"]["Enums"]["point_direction"]
+          id: string
+          order_id: string | null
+          points: number
+          status: Database["public"]["Enums"]["point_status"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          direction: Database["public"]["Enums"]["point_direction"]
+          id?: string
+          order_id?: string | null
+          points: number
+          status?: Database["public"]["Enums"]["point_status"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          direction?: Database["public"]["Enums"]["point_direction"]
+          id?: string
+          order_id?: string | null
+          points?: number
+          status?: Database["public"]["Enums"]["point_status"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "point_ledger_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       processing_batches: {
         Row: {
@@ -702,6 +950,7 @@ export type Database = {
           avatar_url: string | null
           country: string | null
           created_at: string
+          delivery_pin_hash: string | null
           email: string | null
           full_name: string | null
           id: string
@@ -714,6 +963,7 @@ export type Database = {
           avatar_url?: string | null
           country?: string | null
           created_at?: string
+          delivery_pin_hash?: string | null
           email?: string | null
           full_name?: string | null
           id: string
@@ -726,6 +976,7 @@ export type Database = {
           avatar_url?: string | null
           country?: string | null
           created_at?: string
+          delivery_pin_hash?: string | null
           email?: string | null
           full_name?: string | null
           id?: string
@@ -1035,6 +1286,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      available_points: { Args: { _user: string }; Returns: number }
       can_access_wallet: {
         Args: { _user: string; _wallet: string }
         Returns: boolean
@@ -1043,6 +1295,7 @@ export type Database = {
         Args: { _coop: string; _user: string }
         Returns: boolean
       }
+      settle_order: { Args: { _order_id: string }; Returns: undefined }
     }
     Enums: {
       alert_severity: "info" | "warning" | "critical"

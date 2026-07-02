@@ -845,18 +845,6 @@ function TrainingForm({ value, onChange, onSubmit, submitLabel }: { value: Parti
           </Select>
         </div>
         <div><Label>Durée (min)</Label><Input type="number" value={value.duration_min ?? 0} onChange={(e) => onChange({ ...value, duration_min: +e.target.value })} /></div>
-        <div><Label>Niveau</Label>
-          <Select value={value.level ?? "beginner"} onValueChange={(v) => onChange({ ...value, level: v })}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>{["beginner", "intermediate", "advanced"].map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
-          </Select>
-        </div>
-        <div><Label>Langue</Label>
-          <Select value={value.language ?? "fr"} onValueChange={(v) => onChange({ ...value, language: v })}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>{["fr", "en"].map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
-          </Select>
-        </div>
         <div className="flex items-center gap-2 sm:col-span-2"><Switch checked={!!value.is_published} onCheckedChange={(v) => onChange({ ...value, is_published: v })} /><span className="text-sm">Publié</span></div>
       </div>
       <Button className="mt-3" onClick={onSubmit}><Save className="mr-1 h-4 w-4" /> {submitLabel}</Button>

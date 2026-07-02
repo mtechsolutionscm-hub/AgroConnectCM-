@@ -13,7 +13,9 @@ import { fcfa, dateShort } from "@/lib/format";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { signDelivery, upsertMyDeliveryAgency } from "@/lib/checkout.functions";
-import { Truck, Building2, CheckCircle2 } from "lucide-react";
+import { Truck, Building2, CheckCircle2, Radio } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { useAgentTracker } from "@/hooks/use-agent-tracker";
 
 export const Route = createFileRoute("/deliveries")({
   head: () => ({ meta: [{ title: "Livraisons — AgroConnect" }] }),
@@ -55,6 +57,8 @@ function DeliveriesPage() {
 
   const [signOrderId, setSignOrderId] = useState<string | null>(null);
   const [pin, setPin] = useState("");
+  const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null);
+  const trackStatus = useAgentTracker(trackingOrderId, !!trackingOrderId);
   const sig = useMutation({
     mutationFn: async () => signFn({ data: { order_id: signOrderId!, role: "agent", pin } }),
     onSuccess: () => {
@@ -96,10 +100,11 @@ function DeliveriesPage() {
         <div className="grid gap-3">
           {orders.map((o: any) => {
             const agentSigned = (o.order_signatures ?? []).some((s: any) => s.role === "agent");
+            const tracking = trackingOrderId === o.id;
             return (
               <Card key={o.id} className="p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="font-semibold">
                       <Link to="/orders/$id" params={{ id: o.id }} className="hover:underline">
                         Commande #{o.id.slice(0, 8)}
@@ -112,13 +117,30 @@ function DeliveriesPage() {
                     <p className="text-xs text-muted-foreground">Livraison</p>
                     <p className="font-display text-lg font-bold">{fcfa(o.delivery_fee_fcfa)}</p>
                   </div>
-                  {!agentSigned && (
-                    <Button onClick={() => setSignOrderId(o.id)}>
-                      <CheckCircle2 className="mr-2 h-4 w-4" />Marquer livré
-                    </Button>
-                  )}
-                  {agentSigned && <Badge className="bg-blue-500/15 text-blue-700">En attente client</Badge>}
+                  <div className="flex items-center gap-3">
+                    {!agentSigned && (
+                      <label className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs">
+                        <Radio className={`h-4 w-4 ${tracking ? "animate-pulse text-emerald-600" : "text-muted-foreground"}`} />
+                        <span>Position live</span>
+                        <Switch checked={tracking}
+                          onCheckedChange={(v) => setTrackingOrderId(v ? o.id : null)} />
+                      </label>
+                    )}
+                    {!agentSigned && (
+                      <Button onClick={() => setSignOrderId(o.id)}>
+                        <CheckCircle2 className="mr-2 h-4 w-4" />Marquer livré
+                      </Button>
+                    )}
+                    {agentSigned && <Badge className="bg-blue-500/15 text-blue-700">En attente client</Badge>}
+                  </div>
                 </div>
+                {tracking && (
+                  <p className="mt-2 text-xs text-emerald-700">
+                    {trackStatus === "live" && "📡 Votre position est partagée avec l'acheteur toutes les 15s."}
+                    {trackStatus === "starting" && "Acquisition GPS…"}
+                    {trackStatus === "error" && "Impossible d'accéder au GPS."}
+                  </p>
+                )}
               </Card>
             );
           })}

@@ -1,7 +1,7 @@
 import {
   Leaf, ShoppingBasket, LayoutDashboard, Users, Sparkles,
   TrendingUp, GraduationCap, Briefcase, CloudRain, Wallet, Pencil,
-  Truck, Factory, Sprout, ShieldCheck,
+  Truck, Factory, Sprout, ShieldCheck, PiggyBank,
 } from "lucide-react";
 
 export type Role = "admin" | "customer" | "farmer" | "transformer" | "transporter" | "coop";

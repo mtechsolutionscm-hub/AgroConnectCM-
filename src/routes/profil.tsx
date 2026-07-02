@@ -95,7 +95,7 @@ function Profil() {
             <div className="flex flex-wrap gap-2">
               {roles.length === 0 ? <p className="text-sm text-muted-foreground">Aucun rôle</p> :
                 roles.map((r) => {
-                  const m = ROLE_META[r] ?? FALLBACK_META; const Icon = m.icon;
+                  const m = getRoleMeta(r); const Icon = m.icon;
                   return <Badge key={r} className={m.color}><Icon className="mr-1 h-3 w-3" />{m.label}</Badge>;
                 })}
             </div>

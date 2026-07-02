@@ -767,6 +767,10 @@ export type Database = {
           delivery_address: string | null
           delivery_agency_id: string | null
           delivery_fee_fcfa: number
+          dispute_reason: string | null
+          dispute_status: string | null
+          disputed_at: string | null
+          disputed_by: string | null
           id: string
           notes: string | null
           payment_method: Database["public"]["Enums"]["payment_method"] | null
@@ -785,6 +789,10 @@ export type Database = {
           delivery_address?: string | null
           delivery_agency_id?: string | null
           delivery_fee_fcfa?: number
+          dispute_reason?: string | null
+          dispute_status?: string | null
+          disputed_at?: string | null
+          disputed_by?: string | null
           id?: string
           notes?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
@@ -803,6 +811,10 @@ export type Database = {
           delivery_address?: string | null
           delivery_agency_id?: string | null
           delivery_fee_fcfa?: number
+          dispute_reason?: string | null
+          dispute_status?: string | null
+          disputed_at?: string | null
+          disputed_by?: string | null
           id?: string
           notes?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
@@ -1295,6 +1307,7 @@ export type Database = {
         Args: { _coop: string; _user: string }
         Returns: boolean
       }
+      refund_order: { Args: { _order_id: string }; Returns: undefined }
       settle_order: { Args: { _order_id: string }; Returns: undefined }
     }
     Enums: {

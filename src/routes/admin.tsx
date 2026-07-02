@@ -1,0 +1,217 @@
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/use-auth";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import {
+  updatePlatformSettings, setAgencyActive, listAdminAgencies,
+  listAdminDisputes, resolveDispute,
+} from "@/lib/admin.functions";
+import { fcfa, dateShort } from "@/lib/format";
+import { ShieldCheck, Settings2, Truck, AlertTriangle } from "lucide-react";
+
+export const Route = createFileRoute("/admin")({
+  head: () => ({ meta: [{ title: "Administration — AgroConnect" }] }),
+  component: AdminPage,
+});
+
+function AdminPage() {
+  const { user, loading } = useAuth();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+
+  const listAgenciesFn = useServerFn(listAdminAgencies);
+  const listDisputesFn = useServerFn(listAdminDisputes);
+  const updateSettingsFn = useServerFn(updatePlatformSettings);
+  const setActiveFn = useServerFn(setAgencyActive);
+  const resolveFn = useServerFn(resolveDispute);
+
+  useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
+
+  const { data: isAdmin, isLoading: adminLoading } = useQuery({
+    queryKey: ["is-admin", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data } = await supabase.from("user_roles")
+        .select("user_id").eq("user_id", user!.id).eq("role", "admin").maybeSingle();
+      return !!data;
+    },
+  });
+
+  const { data: settings } = useQuery({
+    queryKey: ["platform-settings"],
+    enabled: !!isAdmin,
+    queryFn: async () => {
+      const { data } = await supabase.from("platform_settings").select("*").eq("id", true).single();
+      return data;
+    },
+  });
+
+  const { data: agencies = [] } = useQuery({
+    queryKey: ["admin-agencies"],
+    enabled: !!isAdmin,
+    queryFn: async () => (await listAgenciesFn()) as any[],
+  });
+
+  const { data: disputes = [] } = useQuery({
+    queryKey: ["admin-disputes"],
+    enabled: !!isAdmin,
+    queryFn: async () => (await listDisputesFn()) as any[],
+  });
+
+  const [platformPct, setPlatformPct] = useState<string>("");
+  const [pointsPct, setPointsPct] = useState<string>("");
+  useEffect(() => {
+    if (settings) {
+      setPlatformPct(String(settings.platform_commission_pct));
+      setPointsPct(String(settings.points_rate_pct));
+    }
+  }, [settings]);
+
+  const saveSettings = useMutation({
+    mutationFn: () => updateSettingsFn({ data: {
+      platform_commission_pct: Number(platformPct),
+      points_rate_pct: Number(pointsPct),
+    }}),
+    onSuccess: () => { toast.success("Paramètres enregistrés"); qc.invalidateQueries({ queryKey: ["platform-settings"] }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const toggleAgency = useMutation({
+    mutationFn: ({ id, is_active }: { id: string; is_active: boolean }) =>
+      setActiveFn({ data: { id, is_active }}),
+    onSuccess: () => { toast.success("Agence mise à jour"); qc.invalidateQueries({ queryKey: ["admin-agencies"] }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const resolve = useMutation({
+    mutationFn: ({ order_id, action }: { order_id: string; action: "refund"|"release" }) =>
+      resolveFn({ data: { order_id, action }}),
+    onSuccess: (_, v) => {
+      toast.success(v.action === "refund" ? "Commande remboursée" : "Fonds libérés");
+      qc.invalidateQueries({ queryKey: ["admin-disputes"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (!user || adminLoading) return <div className="container-app py-16 text-center text-muted-foreground">Chargement…</div>;
+  if (!isAdmin) return (
+    <div className="container-app py-16 text-center">
+      <ShieldCheck className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
+      <p className="text-muted-foreground">Réservé aux administrateurs.</p>
+    </div>
+  );
+
+  return (
+    <div className="container-app py-8">
+      <h1 className="mb-6 flex items-center gap-2 font-display text-3xl font-bold">
+        <ShieldCheck className="h-7 w-7 text-primary" />Administration
+      </h1>
+
+      <Tabs defaultValue="settings">
+        <TabsList>
+          <TabsTrigger value="settings"><Settings2 className="mr-1 h-4 w-4" />Paramètres</TabsTrigger>
+          <TabsTrigger value="agencies"><Truck className="mr-1 h-4 w-4" />Agences ({agencies.length})</TabsTrigger>
+          <TabsTrigger value="disputes"><AlertTriangle className="mr-1 h-4 w-4" />Litiges ({disputes.length})</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="settings">
+          <Card className="max-w-lg p-6">
+            <h2 className="mb-4 font-display text-lg font-bold">Commissions et points</h2>
+            <div className="space-y-4">
+              <div>
+                <Label>Commission plateforme (%)</Label>
+                <Input type="number" step="0.5" min="0" max="50"
+                  value={platformPct} onChange={(e) => setPlatformPct(e.target.value)} />
+                <p className="mt-1 text-xs text-muted-foreground">Prélevée sur chaque commande.</p>
+              </div>
+              <div>
+                <Label>Taux points fidélité (%)</Label>
+                <Input type="number" step="0.5" min="0" max="20"
+                  value={pointsPct} onChange={(e) => setPointsPct(e.target.value)} />
+                <p className="mt-1 text-xs text-muted-foreground">100 points = 100 FCFA. Ex : 1 % du total.</p>
+              </div>
+              <Button onClick={() => saveSettings.mutate()} disabled={saveSettings.isPending}>
+                {saveSettings.isPending ? "…" : "Enregistrer"}
+              </Button>
+            </div>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="agencies">
+          <Card className="p-4">
+            {agencies.length === 0 ? (
+              <p className="p-6 text-center text-sm text-muted-foreground">Aucune agence enregistrée.</p>
+            ) : (
+              <ul className="divide-y">
+                {agencies.map((a: any) => (
+                  <li key={a.id} className="flex items-center justify-between gap-4 py-3">
+                    <div>
+                      <p className="font-medium">{a.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {[a.region, a.zone].filter(Boolean).join(" · ")} — Frais base {fcfa(a.base_fee_fcfa)}
+                        {a.phone && ` · ${a.phone}`}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Badge variant={a.is_active ? "default" : "outline"}>
+                        {a.is_active ? "Active" : "Désactivée"}
+                      </Badge>
+                      <Switch checked={a.is_active}
+                        onCheckedChange={(v) => toggleAgency.mutate({ id: a.id, is_active: v })} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="disputes">
+          <Card className="p-4">
+            {disputes.length === 0 ? (
+              <p className="p-6 text-center text-sm text-muted-foreground">Aucun litige en cours.</p>
+            ) : (
+              <ul className="space-y-3">
+                {disputes.map((d: any) => (
+                  <li key={d.id} className="rounded-lg border border-amber-400/40 bg-amber-50/40 p-4 dark:bg-amber-900/20">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <Link to="/orders/$id" params={{ id: d.id }} className="font-medium hover:underline">
+                        Commande #{d.id.slice(0, 8)}
+                      </Link>
+                      <span className="text-xs text-muted-foreground">{dateShort(d.disputed_at)}</span>
+                    </div>
+                    <p className="text-sm">{d.dispute_reason}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Total {fcfa(d.total_cfa)} · Paiement {d.payment_method} · Statut {d.status}
+                    </p>
+                    <div className="mt-3 flex gap-2">
+                      <Button size="sm" variant="destructive"
+                        onClick={() => resolve.mutate({ order_id: d.id, action: "refund" })}>
+                        Rembourser
+                      </Button>
+                      <Button size="sm"
+                        onClick={() => resolve.mutate({ order_id: d.id, action: "release" })}>
+                        Libérer au vendeur
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

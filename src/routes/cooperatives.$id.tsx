@@ -1,15 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Users, MapPin, Check, X, LogOut } from "lucide-react";
+import { Users, MapPin, Check, X, LogOut, Percent } from "lucide-react";
 import { toast } from "sonner";
 import { fcfa } from "@/lib/format";
+import { useServerFn } from "@tanstack/react-start";
+import { updateCoopCommission } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/cooperatives/$id")({
   component: CoopDetail,
@@ -20,6 +24,7 @@ function CoopDetail() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [msg, setMsg] = useState("");
+  const updateCommFn = useServerFn(updateCoopCommission);
 
   const { data: coop } = useQuery({
     queryKey: ["coop", id],
@@ -134,6 +139,19 @@ function CoopDetail() {
         </div>
       </Card>
 
+      {isOwner && (
+        <CoopCommissionCard
+          coopId={coop.id}
+          initial={Number(coop.commission_pct ?? 0)}
+          onSave={async (v: number) => {
+            await updateCommFn({ data: { coop_id: coop.id, commission_pct: v }});
+            toast.success("Commission mise à jour");
+            qc.invalidateQueries({ queryKey: ["coop", id] });
+          }}
+        />
+      )}
+
+
       {isOwner && requests.length > 0 && (
         <Card className="mt-6 p-5">
           <h2 className="mb-3 font-display text-lg font-bold">Demandes en attente ({requests.length})</h2>
@@ -203,5 +221,32 @@ function CoopDetail() {
         </Card>
       </div>
     </div>
+  );
+}
+
+function CoopCommissionCard({ initial, onSave }: { coopId: string; initial: number; onSave: (v: number) => Promise<void> }) {
+  const [val, setVal] = useState(String(initial));
+  const [saving, setSaving] = useState(false);
+  return (
+    <Card className="mt-6 p-5">
+      <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-bold">
+        <Percent className="h-5 w-5 text-primary" />Commission de la coopérative
+      </h2>
+      <p className="mb-3 text-sm text-muted-foreground">
+        Perçue sur chaque commande d'un produit de la coopérative, en plus de la commission plateforme.
+      </p>
+      <div className="flex items-end gap-3">
+        <div className="flex-1 max-w-[160px]">
+          <Label>Pourcentage (%)</Label>
+          <Input type="number" step="0.5" min="0" max="30"
+            value={val} onChange={(e) => setVal(e.target.value)} />
+        </div>
+        <Button disabled={saving} onClick={async () => {
+          setSaving(true);
+          try { await onSave(Number(val)); } catch (e: any) { toast.error(e.message); }
+          finally { setSaving(false); }
+        }}>{saving ? "…" : "Enregistrer"}</Button>
+      </div>
+    </Card>
   );
 }

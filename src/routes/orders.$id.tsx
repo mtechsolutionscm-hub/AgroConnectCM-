@@ -11,9 +11,11 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { fcfa, dateShort } from "@/lib/format";
 import { toast } from "sonner";
+import { Textarea } from "@/components/ui/textarea";
 import { useServerFn } from "@tanstack/react-start";
 import { signDelivery } from "@/lib/checkout.functions";
-import { ArrowLeft, Package, Truck, ShieldCheck, CheckCircle2, Wallet } from "lucide-react";
+import { openDispute } from "@/lib/admin.functions";
+import { ArrowLeft, Package, Truck, ShieldCheck, CheckCircle2, Wallet, AlertTriangle } from "lucide-react";
 
 export const Route = createFileRoute("/orders/$id")({
   head: () => ({ meta: [{ title: "Commande — AgroConnect" }] }),
@@ -40,6 +42,7 @@ function OrderDetail() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const signFn = useServerFn(signDelivery);
+  const disputeFn = useServerFn(openDispute);
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
 
@@ -57,6 +60,8 @@ function OrderDetail() {
 
   const [pin, setPin] = useState("");
   const [open, setOpen] = useState(false);
+  const [disputeOpen, setDisputeOpen] = useState(false);
+  const [disputeReason, setDisputeReason] = useState("");
   const isBuyer = order?.buyer_id === user?.id;
   const hasBuyerSig = (order?.order_signatures ?? []).some((s: any) => s.role === "buyer");
   const hasAgentSig = (order?.order_signatures ?? []).some((s: any) => s.role === "agent");
@@ -66,6 +71,16 @@ function OrderDetail() {
     onSuccess: () => {
       toast.success("Réception confirmée ✓ Le vendeur sera crédité.");
       setOpen(false); setPin("");
+      qc.invalidateQueries({ queryKey: ["order", id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const dispute = useMutation({
+    mutationFn: async () => disputeFn({ data: { order_id: id, reason: disputeReason }}),
+    onSuccess: () => {
+      toast.success("Litige signalé — un administrateur va examiner");
+      setDisputeOpen(false); setDisputeReason("");
       qc.invalidateQueries({ queryKey: ["order", id] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -159,6 +174,40 @@ function OrderDetail() {
               <TraceItem done={order.status === "settled"} label="Règlement vendeur" date={order.settled_at} />
             </ol>
           </Card>
+
+          {order.dispute_status === "open" && (
+            <Card className="border-amber-400/60 bg-amber-50/50 p-5 dark:bg-amber-900/20">
+              <p className="flex items-center gap-2 font-semibold text-amber-700">
+                <AlertTriangle className="h-4 w-4" />Litige en cours
+              </p>
+              {order.dispute_reason && <p className="mt-1 text-sm">{order.dispute_reason}</p>}
+              <p className="mt-1 text-xs text-muted-foreground">Un administrateur va statuer.</p>
+            </Card>
+          )}
+
+          {isBuyer && !order.dispute_status && !["settled","refunded","cancelled"].includes(order.status) && (
+            <Dialog open={disputeOpen} onOpenChange={setDisputeOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm" className="text-amber-700">
+                  <AlertTriangle className="mr-1 h-4 w-4" />Signaler un problème
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader><DialogTitle>Ouvrir un litige</DialogTitle></DialogHeader>
+                <div>
+                  <Label>Décrivez le problème</Label>
+                  <Textarea rows={4} value={disputeReason} onChange={(e) => setDisputeReason(e.target.value)}
+                    placeholder="Ex : produit non conforme, quantité manquante…" />
+                </div>
+                <DialogFooter>
+                  <Button variant="ghost" onClick={() => setDisputeOpen(false)}>Annuler</Button>
+                  <Button onClick={() => dispute.mutate()} disabled={dispute.isPending || disputeReason.length < 5}>
+                    {dispute.isPending ? "…" : "Envoyer"}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          )}
         </div>
 
         <Card className="h-fit p-5">

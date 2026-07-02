@@ -1,0 +1,197 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { z } from "zod";
+
+async function isAdminUser(supabase: any, userId: string) {
+  const { data } = await supabase
+    .from("user_roles").select("user_id").eq("user_id", userId).eq("role", "admin").maybeSingle();
+  return !!data;
+}
+async function assertAdmin(supabase: any, userId: string) {
+  if (!(await isAdminUser(supabase, userId))) throw new Error("Réservé aux administrateurs");
+}
+
+// ---------------- Platform settings ----------------
+const settingsSchema = z.object({
+  platform_commission_pct: z.number().min(0).max(50),
+  points_rate_pct: z.number().min(0).max(20),
+});
+
+export const updatePlatformSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => settingsSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { error } = await context.supabase
+      .from("platform_settings")
+      .update({
+        platform_commission_pct: data.platform_commission_pct,
+        points_rate_pct: data.points_rate_pct,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", true);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+// ---------------- Agency activation ----------------
+const agencyToggleSchema = z.object({
+  id: z.string().uuid(),
+  is_active: z.boolean(),
+});
+
+export const setAgencyActive = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => agencyToggleSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { error } = await context.supabase
+      .from("delivery_agencies")
+      .update({ is_active: data.is_active })
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+// ---------------- Coop commission ----------------
+const coopCommSchema = z.object({
+  coop_id: z.string().uuid(),
+  commission_pct: z.number().min(0).max(30),
+});
+
+export const updateCoopCommission = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => coopCommSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: coop } = await supabase
+      .from("cooperatives").select("owner_id").eq("id", data.coop_id).single();
+    if (!coop) throw new Error("Coopérative introuvable");
+    const isAdmin = await isAdminUser(supabase, userId);
+    if (coop.owner_id !== userId && !isAdmin) throw new Error("Non autorisé");
+    const { error } = await supabase
+      .from("cooperatives")
+      .update({ commission_pct: data.commission_pct })
+      .eq("id", data.coop_id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+// ---------------- Disputes ----------------
+const openDisputeSchema = z.object({
+  order_id: z.string().uuid(),
+  reason: z.string().min(5).max(1000),
+});
+
+export const openDispute = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => openDisputeSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: order } = await supabase
+      .from("orders").select("id, buyer_id, seller_id, delivery_agency_id, status, dispute_status")
+      .eq("id", data.order_id).single();
+    if (!order) throw new Error("Commande introuvable");
+    if (order.dispute_status === "open") throw new Error("Litige déjà ouvert");
+    if (order.status === "settled" || order.status === "refunded") {
+      throw new Error("Commande déjà clôturée");
+    }
+    // Only buyer or delivery agent (agency owner) may open dispute
+    let allowed = order.buyer_id === userId;
+    if (!allowed && order.delivery_agency_id) {
+      const { data: agency } = await supabase
+        .from("delivery_agencies").select("owner_id").eq("id", order.delivery_agency_id).single();
+      allowed = agency?.owner_id === userId;
+    }
+    if (!allowed) throw new Error("Non autorisé à signaler ce litige");
+
+    const { error } = await supabase.from("orders").update({
+      dispute_status: "open",
+      dispute_reason: data.reason,
+      disputed_at: new Date().toISOString(),
+      disputed_by: userId,
+    }).eq("id", data.order_id);
+    if (error) throw new Error(error.message);
+
+    // Notify admins via notifications (find admin ids)
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: admins } = await supabaseAdmin
+      .from("user_roles").select("user_id").eq("role", "admin");
+    for (const a of admins ?? []) {
+      await supabaseAdmin.from("notifications").insert({
+        user_id: (a as any).user_id,
+        title: "Nouveau litige",
+        body: `Commande ${data.order_id.slice(0, 8)} : ${data.reason.slice(0, 80)}`,
+        link: `/admin`,
+      });
+    }
+    return { ok: true };
+  });
+
+const resolveSchema = z.object({
+  order_id: z.string().uuid(),
+  action: z.enum(["refund", "release"]),
+});
+
+export const resolveDispute = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => resolveSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: ord } = await supabaseAdmin.from("orders")
+      .select("buyer_id, seller_id, id").eq("id", data.order_id).single();
+    if (data.action === "refund") {
+      const { error } = await supabaseAdmin.rpc("refund_order", { _order_id: data.order_id });
+      if (error) throw new Error(error.message);
+    } else {
+      const { error } = await supabaseAdmin.rpc("settle_order", { _order_id: data.order_id });
+      if (error) throw new Error(error.message);
+      await supabaseAdmin.from("orders")
+        .update({ dispute_status: "resolved_release" }).eq("id", data.order_id);
+    }
+    // Notify parties
+    const label = data.action === "refund" ? "Litige résolu : remboursement" : "Litige résolu : paiement libéré";
+    const body = `Commande ${data.order_id.slice(0, 8)} — décision : ${data.action === "refund" ? "remboursement" : "libération des fonds"}.`;
+    const targets = [ord?.buyer_id, ord?.seller_id].filter(Boolean) as string[];
+    for (const uid of targets) {
+      await supabaseAdmin.from("notifications").insert({
+        user_id: uid, title: label, body, link: `/orders/${data.order_id}`,
+      });
+    }
+    // Optional SMS
+    try {
+      const { sendOrderSms } = await import("@/lib/sms.server");
+      for (const uid of targets) {
+        const { data: prof } = await supabaseAdmin.from("profiles").select("phone").eq("id", uid).single();
+        await sendOrderSms(prof?.phone as string | undefined, `${label}. ${body}`);
+      }
+    } catch {}
+    return { ok: true };
+  });
+
+// ---------------- Admin lists ----------------
+export const listAdminAgencies = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { data, error } = await context.supabase
+      .from("delivery_agencies")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const listAdminDisputes = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { data, error } = await context.supabase
+      .from("orders")
+      .select("id, buyer_id, seller_id, total_cfa, status, dispute_status, dispute_reason, disputed_at, payment_method")
+      .eq("dispute_status", "open")
+      .order("disputed_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });

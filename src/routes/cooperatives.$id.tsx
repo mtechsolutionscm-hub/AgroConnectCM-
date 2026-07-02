@@ -139,6 +139,19 @@ function CoopDetail() {
         </div>
       </Card>
 
+      {isOwner && (
+        <CoopCommissionCard
+          coopId={coop.id}
+          initial={Number(coop.commission_pct ?? 0)}
+          onSave={async (v) => {
+            await updateCommFn({ data: { coop_id: coop.id, commission_pct: v }});
+            toast.success("Commission mise à jour");
+            qc.invalidateQueries({ queryKey: ["coop", id] });
+          }}
+        />
+      )}
+
+
       {isOwner && requests.length > 0 && (
         <Card className="mt-6 p-5">
           <h2 className="mb-3 font-display text-lg font-bold">Demandes en attente ({requests.length})</h2>

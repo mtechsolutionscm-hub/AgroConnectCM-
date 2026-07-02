@@ -1,0 +1,2 @@
+ALTER TABLE public.wallet_transactions ADD COLUMN IF NOT EXISTS provider TEXT, ADD COLUMN IF NOT EXISTS provider_ref TEXT, ADD COLUMN IF NOT EXISTS metadata JSONB;
+CREATE UNIQUE INDEX IF NOT EXISTS wallet_transactions_provider_ref_uniq ON public.wallet_transactions(provider, provider_ref) WHERE provider_ref IS NOT NULL;

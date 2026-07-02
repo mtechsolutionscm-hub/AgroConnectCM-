@@ -114,11 +114,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             {mobileMenu ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
           <Link to="/" className="flex items-center gap-2 font-display text-lg font-black lg:hidden">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-leaf text-forest">
-              <Leaf className="h-4 w-4" />
+            <span className="grid h-9 w-9 place-items-center rounded-lg bg-white">
+              <img src={logoAsset.url} alt="AgroConnect" className="h-7 w-7 object-contain" />
             </span>
             AgroConnect
           </Link>
+
           <div className="ml-auto flex items-center gap-1">
             {user ? (
               <>

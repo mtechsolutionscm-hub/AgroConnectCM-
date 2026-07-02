@@ -1,23 +1,31 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestHost } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 
 const NOTCHPAY_BASE = "https://api.notchpay.co";
 
-const initSchema = z.object({
+const chargeSchema = z.object({
   wallet_id: z.string().uuid(),
   amount_fcfa: z.number().int().positive().max(10_000_000),
+  channel: z.enum(["cm.mtn", "cm.orange"]),
+  phone: z.string().min(8).max(20),
   description: z.string().max(200).optional(),
 });
 
-export const initNotchpayTopup = createServerFn({ method: "POST" })
+/**
+ * Direct-charge Mobile Money top-up.
+ * 1. Initialize a NotchPay payment.
+ * 2. Complete it server-side with channel + phone → NotchPay pushes a USSD
+ *    prompt to the user's SIM. No browser redirect.
+ * 3. Insert a pending wallet_transactions row; the webhook flips it to
+ *    completed and the balance trigger credits the wallet.
+ */
+export const chargeNotchpayTopup = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => initSchema.parse(input))
+  .inputValidator((input: unknown) => chargeSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
-    // Verify caller can credit this wallet
     const { data: allowed, error: rpcErr } = await supabase.rpc("can_access_wallet", {
       _user: userId,
       _wallet: data.wallet_id,
@@ -29,49 +37,72 @@ export const initNotchpayTopup = createServerFn({ method: "POST" })
     const secretKey = process.env.NOTCHPAY_SECRET_KEY;
     if (!publicKey || !secretKey) throw new Error("NotchPay non configuré");
 
-    const host = getRequestHost();
-    const origin = `https://${host}`;
     const reference = `wal_${data.wallet_id}_${Date.now()}`;
+    const phone = data.phone.replace(/\s+/g, "");
 
-    const body = {
-      amount: data.amount_fcfa,
-      currency: "XAF",
-      description: data.description ?? "Recharge portefeuille AgroConnect",
-      reference,
-      callback: `${origin}/wallet?topup=${reference}`,
-      customer: { email: `${userId}@wallet.agroconnect` },
-    };
-
-    const res = await fetch(`${NOTCHPAY_BASE}/payments/initialize`, {
+    // 1. Initialize
+    const initRes = await fetch(`${NOTCHPAY_BASE}/payments/initialize`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: publicKey,
         "X-Grant": secretKey,
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify({
+        amount: data.amount_fcfa,
+        currency: "XAF",
+        description: data.description ?? "Recharge portefeuille AgroConnect",
+        reference,
+        customer: { email: `${userId}@wallet.agroconnect`, phone },
+      }),
     });
-    const json: any = await res.json().catch(() => ({}));
-    if (!res.ok || !json?.authorization_url) {
-      throw new Error(json?.message || `Échec NotchPay (${res.status})`);
+    const initJson: any = await initRes.json().catch(() => ({}));
+    if (!initRes.ok || !initJson?.transaction?.reference) {
+      throw new Error(initJson?.message || `Échec initialisation (${initRes.status})`);
     }
+    const trxRef: string = initJson.transaction.reference;
 
-    // Record a pending topup for traceability (webhook flips to completed)
+    // 2. Insert pending row (before completing so webhook races safely)
     await supabase.from("wallet_transactions").insert({
       wallet_id: data.wallet_id,
       direction: "credit",
       amount_fcfa: data.amount_fcfa,
       category: "topup",
       status: "pending",
-      description: data.description ?? "Recharge NotchPay",
+      description: data.description ?? "Recharge Mobile Money",
       provider: "notchpay",
       provider_ref: reference,
-      metadata: { authorization_url: json.authorization_url, trx_ref: json.transaction?.reference },
+      metadata: { trx_ref: trxRef, channel: data.channel, phone },
       created_by: userId,
     });
 
+    // 3. Complete → triggers USSD push on the customer's phone
+    const chargeRes = await fetch(`${NOTCHPAY_BASE}/payments/${trxRef}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: publicKey,
+        "X-Grant": secretKey,
+      },
+      body: JSON.stringify({
+        channel: data.channel,
+        data: { phone },
+      }),
+    });
+    const chargeJson: any = await chargeRes.json().catch(() => ({}));
+    if (!chargeRes.ok) {
+      await supabase
+        .from("wallet_transactions")
+        .update({ status: "failed", metadata: { error: chargeJson } })
+        .eq("provider", "notchpay")
+        .eq("provider_ref", reference);
+      throw new Error(chargeJson?.message || `Échec du paiement (${chargeRes.status})`);
+    }
+
     return {
-      authorization_url: json.authorization_url as string,
       reference,
+      trx_ref: trxRef,
+      status: (chargeJson?.status || "pending") as string,
+      message: (chargeJson?.message || "Confirmez la demande sur votre téléphone.") as string,
     };
   });

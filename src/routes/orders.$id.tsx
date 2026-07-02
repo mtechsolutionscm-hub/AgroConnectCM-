@@ -60,6 +60,8 @@ function OrderDetail() {
 
   const [pin, setPin] = useState("");
   const [open, setOpen] = useState(false);
+  const [disputeOpen, setDisputeOpen] = useState(false);
+  const [disputeReason, setDisputeReason] = useState("");
   const isBuyer = order?.buyer_id === user?.id;
   const hasBuyerSig = (order?.order_signatures ?? []).some((s: any) => s.role === "buyer");
   const hasAgentSig = (order?.order_signatures ?? []).some((s: any) => s.role === "agent");
@@ -69,6 +71,16 @@ function OrderDetail() {
     onSuccess: () => {
       toast.success("Réception confirmée ✓ Le vendeur sera crédité.");
       setOpen(false); setPin("");
+      qc.invalidateQueries({ queryKey: ["order", id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const dispute = useMutation({
+    mutationFn: async () => disputeFn({ data: { order_id: id, reason: disputeReason }}),
+    onSuccess: () => {
+      toast.success("Litige signalé — un administrateur va examiner");
+      setDisputeOpen(false); setDisputeReason("");
       qc.invalidateQueries({ queryKey: ["order", id] });
     },
     onError: (e: Error) => toast.error(e.message),

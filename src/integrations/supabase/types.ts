@@ -14,6 +14,65 @@ export type Database = {
   }
   public: {
     Tables: {
+      agribot_conversations: {
+        Row: {
+          created_at: string
+          id: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      agribot_messages: {
+        Row: {
+          content: string
+          conversation_id: string
+          created_at: string
+          id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agribot_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "agribot_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cart_items: {
         Row: {
           created_at: string
@@ -182,6 +241,89 @@ export type Database = {
         }
         Relationships: []
       }
+      credit_applications: {
+        Row: {
+          amount_fcfa: number
+          created_at: string
+          decision_note: string | null
+          id: string
+          monthly_income_fcfa: number | null
+          purpose: string
+          status: string
+          term_months: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_fcfa: number
+          created_at?: string
+          decision_note?: string | null
+          id?: string
+          monthly_income_fcfa?: number | null
+          purpose: string
+          status?: string
+          term_months: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_fcfa?: number
+          created_at?: string
+          decision_note?: string | null
+          id?: string
+          monthly_income_fcfa?: number | null
+          purpose?: string
+          status?: string
+          term_months?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      focal_points: {
+        Row: {
+          active: boolean
+          assigned_producers: number
+          cooperative_id: string | null
+          created_at: string
+          id: string
+          phone: string | null
+          region: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          assigned_producers?: number
+          cooperative_id?: string | null
+          created_at?: string
+          id?: string
+          phone?: string | null
+          region: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          assigned_producers?: number
+          cooperative_id?: string | null
+          created_at?: string
+          id?: string
+          phone?: string | null
+          region?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "focal_points_cooperative_id_fkey"
+            columns: ["cooperative_id"]
+            isOneToOne: false
+            referencedRelation: "cooperatives"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_applications: {
         Row: {
           applicant_id: string
@@ -314,6 +456,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      market_prices: {
+        Row: {
+          category: string | null
+          created_at: string
+          created_by: string | null
+          delta_pct: number | null
+          id: string
+          price_fcfa: number
+          product: string
+          recorded_at: string
+          region: string
+          source: string | null
+          trend: string
+          unit: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          created_by?: string | null
+          delta_pct?: number | null
+          id?: string
+          price_fcfa: number
+          product: string
+          recorded_at?: string
+          region: string
+          source?: string | null
+          trend?: string
+          unit?: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          created_by?: string | null
+          delta_pct?: number | null
+          id?: string
+          price_fcfa?: number
+          product?: string
+          recorded_at?: string
+          region?: string
+          source?: string | null
+          trend?: string
+          unit?: string
+        }
+        Relationships: []
       }
       notifications: {
         Row: {
@@ -482,6 +669,7 @@ export type Database = {
           email: string | null
           full_name: string | null
           id: string
+          language: string
           phone: string | null
           region: string | null
           updated_at: string
@@ -493,6 +681,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id: string
+          language?: string
           phone?: string | null
           region?: string | null
           updated_at?: string
@@ -504,6 +693,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id?: string
+          language?: string
           phone?: string | null
           region?: string | null
           updated_at?: string
@@ -600,6 +790,7 @@ export type Database = {
       }
       training_enrollments: {
         Row: {
+          certificate_issued_at: string | null
           completed_at: string | null
           created_at: string
           id: string
@@ -608,6 +799,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          certificate_issued_at?: string | null
           completed_at?: string | null
           created_at?: string
           id?: string
@@ -616,6 +808,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          certificate_issued_at?: string | null
           completed_at?: string | null
           created_at?: string
           id?: string
@@ -637,36 +830,42 @@ export type Database = {
         Row: {
           author_id: string
           category: string
+          chapters: Json
           content_url: string | null
           created_at: string
           description: string | null
           duration_min: number | null
           id: string
           is_published: boolean
+          quiz: Json
           title: string
           updated_at: string
         }
         Insert: {
           author_id: string
           category?: string
+          chapters?: Json
           content_url?: string | null
           created_at?: string
           description?: string | null
           duration_min?: number | null
           id?: string
           is_published?: boolean
+          quiz?: Json
           title: string
           updated_at?: string
         }
         Update: {
           author_id?: string
           category?: string
+          chapters?: Json
           content_url?: string | null
           created_at?: string
           description?: string | null
           duration_min?: number | null
           id?: string
           is_published?: boolean
+          quiz?: Json
           title?: string
           updated_at?: string
         }

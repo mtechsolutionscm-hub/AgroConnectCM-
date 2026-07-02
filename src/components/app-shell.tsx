@@ -91,23 +91,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const closeMenu = useCallback(() => setMobileMenu(false), []);
 
-  const visibleNav = NAV.filter((n) => {
-    if (n.auth && !user) return false;
-    if (!n.roles) return true;
-    if (!user) return false;
-    return roles.some((r) => n.roles!.includes(r));
-  });
-
-  const bottomItems = useMemo<NavItem[]>(() => {
-    if (!user) return GUEST_BOTTOM;
-    const primary = roles.flatMap((r) => ROLE_PRIMARY[r] ?? []);
-    const base = primary.length ? primary : [
-      { to: "/", label: "Marché", icon: ShoppingBasket },
-      { to: "/dashboard", label: "Espace", icon: LayoutDashboard },
-      { to: "/agribot", label: "AgriBot", icon: Sparkles },
-    ];
-    return dedupe(base).slice(0, 3);
-  }, [user, roles]);
+  const visibleNav = filterNavForUser(NAV, !!user, roles);
+  const bottomItems = useMemo<NavItem[]>(
+    () => bottomNavForUser(!!user, roles),
+    [user, roles],
+  );
 
   return (
     <div className="flex min-h-screen bg-cream">

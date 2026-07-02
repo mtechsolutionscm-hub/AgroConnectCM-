@@ -11,17 +11,21 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TrainingsRouteImport } from './routes/trainings'
 import { Route as ProfilRouteImport } from './routes/profil'
+import { Route as PrixRouteImport } from './routes/prix'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as JobsRouteImport } from './routes/jobs'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as CreditRouteImport } from './routes/credit'
 import { Route as CooperativesRouteImport } from './routes/cooperatives'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AlertsRouteImport } from './routes/alerts'
+import { Route as AgribotRouteImport } from './routes/agribot'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ListingsIdRouteImport } from './routes/listings.$id'
 import { Route as CooperativesIdRouteImport } from './routes/cooperatives.$id'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
 
 const TrainingsRoute = TrainingsRouteImport.update({
   id: '/trainings',
@@ -31,6 +35,11 @@ const TrainingsRoute = TrainingsRouteImport.update({
 const ProfilRoute = ProfilRouteImport.update({
   id: '/profil',
   path: '/profil',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrixRoute = PrixRouteImport.update({
+  id: '/prix',
+  path: '/prix',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrdersRoute = OrdersRouteImport.update({
@@ -53,6 +62,11 @@ const DashboardRoute = DashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CreditRoute = CreditRouteImport.update({
+  id: '/credit',
+  path: '/credit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CooperativesRoute = CooperativesRouteImport.update({
   id: '/cooperatives',
   path: '/cooperatives',
@@ -73,6 +87,11 @@ const AlertsRoute = AlertsRouteImport.update({
   path: '/alerts',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AgribotRoute = AgribotRouteImport.update({
+  id: '/agribot',
+  path: '/agribot',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -88,50 +107,67 @@ const CooperativesIdRoute = CooperativesIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => CooperativesRoute,
 } as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/agribot': typeof AgribotRoute
   '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
   '/cooperatives': typeof CooperativesRouteWithChildren
+  '/credit': typeof CreditRoute
   '/dashboard': typeof DashboardRoute
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRoute
+  '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/trainings': typeof TrainingsRoute
+  '/api/chat': typeof ApiChatRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/agribot': typeof AgribotRoute
   '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
   '/cooperatives': typeof CooperativesRouteWithChildren
+  '/credit': typeof CreditRoute
   '/dashboard': typeof DashboardRoute
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRoute
+  '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/trainings': typeof TrainingsRoute
+  '/api/chat': typeof ApiChatRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/agribot': typeof AgribotRoute
   '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
   '/cooperatives': typeof CooperativesRouteWithChildren
+  '/credit': typeof CreditRoute
   '/dashboard': typeof DashboardRoute
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRoute
+  '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/trainings': typeof TrainingsRoute
+  '/api/chat': typeof ApiChatRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
 }
@@ -139,62 +175,78 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/agribot'
     | '/alerts'
     | '/auth'
     | '/cart'
     | '/cooperatives'
+    | '/credit'
     | '/dashboard'
     | '/jobs'
     | '/notifications'
     | '/orders'
+    | '/prix'
     | '/profil'
     | '/trainings'
+    | '/api/chat'
     | '/cooperatives/$id'
     | '/listings/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/agribot'
     | '/alerts'
     | '/auth'
     | '/cart'
     | '/cooperatives'
+    | '/credit'
     | '/dashboard'
     | '/jobs'
     | '/notifications'
     | '/orders'
+    | '/prix'
     | '/profil'
     | '/trainings'
+    | '/api/chat'
     | '/cooperatives/$id'
     | '/listings/$id'
   id:
     | '__root__'
     | '/'
+    | '/agribot'
     | '/alerts'
     | '/auth'
     | '/cart'
     | '/cooperatives'
+    | '/credit'
     | '/dashboard'
     | '/jobs'
     | '/notifications'
     | '/orders'
+    | '/prix'
     | '/profil'
     | '/trainings'
+    | '/api/chat'
     | '/cooperatives/$id'
     | '/listings/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AgribotRoute: typeof AgribotRoute
   AlertsRoute: typeof AlertsRoute
   AuthRoute: typeof AuthRoute
   CartRoute: typeof CartRoute
   CooperativesRoute: typeof CooperativesRouteWithChildren
+  CreditRoute: typeof CreditRoute
   DashboardRoute: typeof DashboardRoute
   JobsRoute: typeof JobsRoute
   NotificationsRoute: typeof NotificationsRoute
   OrdersRoute: typeof OrdersRoute
+  PrixRoute: typeof PrixRoute
   ProfilRoute: typeof ProfilRoute
   TrainingsRoute: typeof TrainingsRoute
+  ApiChatRoute: typeof ApiChatRoute
   ListingsIdRoute: typeof ListingsIdRoute
 }
 
@@ -212,6 +264,13 @@ declare module '@tanstack/react-router' {
       path: '/profil'
       fullPath: '/profil'
       preLoaderRoute: typeof ProfilRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prix': {
+      id: '/prix'
+      path: '/prix'
+      fullPath: '/prix'
+      preLoaderRoute: typeof PrixRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/orders': {
@@ -242,6 +301,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/credit': {
+      id: '/credit'
+      path: '/credit'
+      fullPath: '/credit'
+      preLoaderRoute: typeof CreditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cooperatives': {
       id: '/cooperatives'
       path: '/cooperatives'
@@ -270,6 +336,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AlertsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/agribot': {
+      id: '/agribot'
+      path: '/agribot'
+      fullPath: '/agribot'
+      preLoaderRoute: typeof AgribotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -291,6 +364,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CooperativesIdRouteImport
       parentRoute: typeof CooperativesRoute
     }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -308,16 +388,20 @@ const CooperativesRouteWithChildren = CooperativesRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AgribotRoute: AgribotRoute,
   AlertsRoute: AlertsRoute,
   AuthRoute: AuthRoute,
   CartRoute: CartRoute,
   CooperativesRoute: CooperativesRouteWithChildren,
+  CreditRoute: CreditRoute,
   DashboardRoute: DashboardRoute,
   JobsRoute: JobsRoute,
   NotificationsRoute: NotificationsRoute,
   OrdersRoute: OrdersRoute,
+  PrixRoute: PrixRoute,
   ProfilRoute: ProfilRoute,
   TrainingsRoute: TrainingsRoute,
+  ApiChatRoute: ApiChatRoute,
   ListingsIdRoute: ListingsIdRoute,
 }
 export const routeTree = rootRouteImport

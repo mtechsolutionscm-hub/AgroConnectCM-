@@ -144,7 +144,6 @@ function DeliveriesPage() {
               </Card>
             );
           })}
-          })}
         </div>
       )}
 

@@ -7,6 +7,8 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import logoAsset from "@/assets/agroconnect-logo.png.asset.json";
+
 
 type NavItem = { to: string; label: string; icon: typeof Leaf; auth?: boolean };
 

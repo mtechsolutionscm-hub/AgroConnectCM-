@@ -124,6 +124,18 @@ function AdminPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const [reviewNote, setReviewNote] = useState<Record<string, string>>({});
+  const reviewMut = useMutation({
+    mutationFn: ({ id, action, note }: { id: string; action: "approve" | "reject"; note?: string }) =>
+      reviewAgencyFn({ data: { id, action, note } }),
+    onSuccess: (_, v) => {
+      toast.success(v.action === "approve" ? "Agence approuvée" : "Agence refusée");
+      setReviewNote((s) => ({ ...s, [v.id]: "" }));
+      qc.invalidateQueries({ queryKey: ["admin-agencies"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   if (!user || adminLoading) return <div className="container-app py-16 text-center text-muted-foreground">Chargement…</div>;
   if (!isAdmin) return (
     <div className="container-app py-16 text-center">

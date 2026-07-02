@@ -22,6 +22,7 @@ export const NAV: NavItem[] = [
   { to: "/jobs", label: "Emplois", icon: Briefcase },
   { to: "/cooperatives", label: "Coopératives", icon: Users },
   { to: "/credit", label: "Crédit", icon: Wallet, auth: true, roles: ["admin", "farmer", "coop", "transformer"] },
+  { to: "/wallet", label: "Portefeuille", icon: PiggyBank, auth: true },
   { to: "/dashboard", label: "Espace", icon: LayoutDashboard, auth: true },
   { to: "/cms", label: "CMS contenu", icon: Pencil, auth: true },
 ];

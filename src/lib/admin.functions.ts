@@ -78,6 +78,9 @@ export const createAgency = createServerFn({ method: "POST" })
       base_fee_fcfa: data.base_fee_fcfa,
       per_km_fee_fcfa: data.per_km_fee_fcfa ?? 100,
       is_active: data.is_active ?? true,
+      approval_status: "approved",
+      reviewed_at: new Date().toISOString(),
+      reviewed_by: context.userId,
     });
     if (error) throw new Error(error.message);
     return { ok: true };

@@ -21,8 +21,12 @@ const ROLE_META: Record<string, { label: string; icon: React.ComponentType<{ cla
   customer: { label: "Client", icon: User, color: "bg-blue-500/15 text-blue-700 dark:text-blue-300" },
   farmer: { label: "Producteur", icon: Sprout, color: "bg-green-500/15 text-green-700 dark:text-green-300" },
   cooperative: { label: "Coopérative", icon: Users, color: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
+  coop: { label: "Coopérative", icon: Users, color: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
+  transformer: { label: "Transformateur", icon: Sprout, color: "bg-purple-500/15 text-purple-700 dark:text-purple-300" },
+  transporter: { label: "Transporteur", icon: User, color: "bg-teal-500/15 text-teal-700 dark:text-teal-300" },
   admin: { label: "Admin", icon: Shield, color: "bg-red-500/15 text-red-700 dark:text-red-300" },
 };
+const FALLBACK_META = { label: "Rôle", icon: User, color: "bg-muted text-muted-foreground" };
 
 function Profil() {
   const { user, roles, loading, refresh } = useAuth();
@@ -102,7 +106,7 @@ function Profil() {
             <div className="flex flex-wrap gap-2">
               {roles.length === 0 ? <p className="text-sm text-muted-foreground">Aucun rôle</p> :
                 roles.map((r) => {
-                  const m = ROLE_META[r]; const Icon = m.icon;
+                  const m = ROLE_META[r] ?? FALLBACK_META; const Icon = m.icon;
                   return <Badge key={r} className={m.color}><Icon className="mr-1 h-3 w-3" />{m.label}</Badge>;
                 })}
             </div>

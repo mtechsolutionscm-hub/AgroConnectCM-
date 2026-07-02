@@ -9,24 +9,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { User, Shield, Sprout, Users } from "lucide-react";
 import { toast } from "sonner";
+import { ROLE_META, getRoleMeta, SELF_ASSIGNABLE_ROLES } from "./profil.roles";
 
 export const Route = createFileRoute("/profil")({
   head: () => ({ meta: [{ title: "Mon profil — AgroConnect" }] }),
   component: Profil,
 });
-
-const ROLE_META: Record<string, { label: string; icon: React.ComponentType<{ className?: string }>; color: string }> = {
-  customer: { label: "Client", icon: User, color: "bg-blue-500/15 text-blue-700 dark:text-blue-300" },
-  farmer: { label: "Producteur", icon: Sprout, color: "bg-green-500/15 text-green-700 dark:text-green-300" },
-  cooperative: { label: "Coopérative", icon: Users, color: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
-  coop: { label: "Coopérative", icon: Users, color: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
-  transformer: { label: "Transformateur", icon: Sprout, color: "bg-purple-500/15 text-purple-700 dark:text-purple-300" },
-  transporter: { label: "Transporteur", icon: User, color: "bg-teal-500/15 text-teal-700 dark:text-teal-300" },
-  admin: { label: "Admin", icon: Shield, color: "bg-red-500/15 text-red-700 dark:text-red-300" },
-};
-const FALLBACK_META = { label: "Rôle", icon: User, color: "bg-muted text-muted-foreground" };
 
 function Profil() {
   const { user, roles, loading, refresh } = useAuth();
@@ -106,16 +95,16 @@ function Profil() {
             <div className="flex flex-wrap gap-2">
               {roles.length === 0 ? <p className="text-sm text-muted-foreground">Aucun rôle</p> :
                 roles.map((r) => {
-                  const m = ROLE_META[r] ?? FALLBACK_META; const Icon = m.icon;
+                  const m = getRoleMeta(r); const Icon = m.icon;
                   return <Badge key={r} className={m.color}><Icon className="mr-1 h-3 w-3" />{m.label}</Badge>;
                 })}
             </div>
 
             <h3 className="mb-2 mt-6 font-semibold">Devenir…</h3>
             <div className="grid gap-2 sm:grid-cols-2">
-              {(["farmer", "cooperative"] as const).map((r) => {
+              {SELF_ASSIGNABLE_ROLES.map((r) => {
                 if (roles.includes(r)) return null;
-                const m = ROLE_META[r]; const Icon = m.icon;
+                const m = getRoleMeta(r); const Icon = m.icon;
                 return (
                   <Button key={r} variant="outline" onClick={() => requestRole(r)} className="justify-start">
                     <Icon className="mr-2 h-4 w-4" /> Devenir {m.label.toLowerCase()}

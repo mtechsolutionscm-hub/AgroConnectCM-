@@ -83,6 +83,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [notifCount, setNotifCount] = useState(0);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [roles, setRoles] = useState<Role[]>([]);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+  const plusBtnRef = useRef<HTMLButtonElement | null>(null);
+  const drawerTitleId = useId();
+  const drawerId = useId();
 
   useEffect(() => {
     if (!user) { setCartCount(0); setNotifCount(0); setRoles([]); return; }

@@ -174,6 +174,40 @@ function OrderDetail() {
               <TraceItem done={order.status === "settled"} label="Règlement vendeur" date={order.settled_at} />
             </ol>
           </Card>
+
+          {order.dispute_status === "open" && (
+            <Card className="border-amber-400/60 bg-amber-50/50 p-5 dark:bg-amber-900/20">
+              <p className="flex items-center gap-2 font-semibold text-amber-700">
+                <AlertTriangle className="h-4 w-4" />Litige en cours
+              </p>
+              {order.dispute_reason && <p className="mt-1 text-sm">{order.dispute_reason}</p>}
+              <p className="mt-1 text-xs text-muted-foreground">Un administrateur va statuer.</p>
+            </Card>
+          )}
+
+          {isBuyer && !order.dispute_status && !["settled","refunded","cancelled"].includes(order.status) && (
+            <Dialog open={disputeOpen} onOpenChange={setDisputeOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm" className="text-amber-700">
+                  <AlertTriangle className="mr-1 h-4 w-4" />Signaler un problème
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader><DialogTitle>Ouvrir un litige</DialogTitle></DialogHeader>
+                <div>
+                  <Label>Décrivez le problème</Label>
+                  <Textarea rows={4} value={disputeReason} onChange={(e) => setDisputeReason(e.target.value)}
+                    placeholder="Ex : produit non conforme, quantité manquante…" />
+                </div>
+                <DialogFooter>
+                  <Button variant="ghost" onClick={() => setDisputeOpen(false)}>Annuler</Button>
+                  <Button onClick={() => dispute.mutate()} disabled={dispute.isPending || disputeReason.length < 5}>
+                    {dispute.isPending ? "…" : "Envoyer"}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          )}
         </div>
 
         <Card className="h-fit p-5">

@@ -24,6 +24,7 @@ function CoopDetail() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [msg, setMsg] = useState("");
+  const updateCommFn = useServerFn(updateCoopCommission);
 
   const { data: coop } = useQuery({
     queryKey: ["coop", id],

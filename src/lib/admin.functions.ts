@@ -2,9 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 
+async function isAdminUser(supabase: any, userId: string) {
+  const { data } = await supabase
+    .from("user_roles").select("user_id").eq("user_id", userId).eq("role", "admin").maybeSingle();
+  return !!data;
+}
 async function assertAdmin(supabase: any, userId: string) {
-  const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-  if (!data) throw new Error("Réservé aux administrateurs");
+  if (!(await isAdminUser(supabase, userId))) throw new Error("Réservé aux administrateurs");
 }
 
 // ---------------- Platform settings ----------------

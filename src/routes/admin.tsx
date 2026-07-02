@@ -181,6 +181,50 @@ function AdminPage() {
         </TabsContent>
 
         <TabsContent value="agencies" className="space-y-4">
+          {/* Pending queue */}
+          {(() => {
+            const pending = (agencies as any[]).filter((a) => a.approval_status === "pending");
+            if (pending.length === 0) return null;
+            return (
+              <Card className="border-amber-400/60 p-4">
+                <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-bold text-amber-700 dark:text-amber-400">
+                  <AlertTriangle className="h-4 w-4" />En attente d'approbation ({pending.length})
+                </h2>
+                <ul className="space-y-3">
+                  {pending.map((a: any) => (
+                    <li key={a.id} className="rounded-lg border border-border p-3">
+                      <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <p className="font-medium">{a.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {[a.region, a.zone].filter(Boolean).join(" · ") || "—"}
+                            {a.phone && ` · ${a.phone}`} — Frais base {fcfa(a.base_fee_fcfa)}
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">Enregistrée {dateShort(a.created_at)}</p>
+                        </div>
+                        <Badge variant="outline" className="border-amber-400 text-amber-700 dark:text-amber-400">En attente</Badge>
+                      </div>
+                      <Textarea rows={2} placeholder="Note à l'utilisateur (motif de refus ou consigne)"
+                        value={reviewNote[a.id] ?? ""}
+                        onChange={(e) => setReviewNote((s) => ({ ...s, [a.id]: e.target.value }))} />
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <Button size="sm"
+                          onClick={() => reviewMut.mutate({ id: a.id, action: "approve", note: reviewNote[a.id]?.trim() || undefined })}
+                          disabled={reviewMut.isPending}>Approuver</Button>
+                        <Button size="sm" variant="destructive"
+                          onClick={() => {
+                            if (!reviewNote[a.id]?.trim()) return toast.error("Ajoutez une note expliquant le refus");
+                            reviewMut.mutate({ id: a.id, action: "reject", note: reviewNote[a.id]!.trim() });
+                          }}
+                          disabled={reviewMut.isPending}>Refuser</Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            );
+          })()}
+
           <Card className="p-6">
             <h2 className="mb-3 font-display text-lg font-bold">Nouvelle agence</h2>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -194,29 +238,40 @@ function AdminPage() {
               {addAgency.isPending ? "…" : "Créer l'agence"}
             </Button>
           </Card>
+
           <Card className="p-4">
+            <h3 className="mb-2 px-2 text-sm font-semibold text-muted-foreground">Toutes les agences</h3>
             {agencies.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">Aucune agence enregistrée.</p>
             ) : (
               <ul className="divide-y">
-                {agencies.map((a: any) => (
-                  <li key={a.id} className="flex items-center justify-between gap-4 py-3">
-                    <div>
-                      <p className="font-medium">{a.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {[a.region, a.zone].filter(Boolean).join(" · ")} — Frais base {fcfa(a.base_fee_fcfa)}
-                        {a.phone && ` · ${a.phone}`}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Badge variant={a.is_active ? "default" : "outline"}>
-                        {a.is_active ? "Active" : "Désactivée"}
-                      </Badge>
-                      <Switch checked={a.is_active}
-                        onCheckedChange={(v) => toggleAgency.mutate({ id: a.id, is_active: v })} />
-                    </div>
-                  </li>
-                ))}
+                {agencies.map((a: any) => {
+                  const status = a.approval_status ?? (a.is_active ? "approved" : "pending");
+                  const statusLabel = status === "approved" ? "Approuvée" : status === "rejected" ? "Refusée" : "En attente";
+                  return (
+                    <li key={a.id} className="flex flex-wrap items-center justify-between gap-4 py-3">
+                      <div className="min-w-0">
+                        <p className="font-medium">{a.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {[a.region, a.zone].filter(Boolean).join(" · ")} — Frais base {fcfa(a.base_fee_fcfa)}
+                          {a.phone && ` · ${a.phone}`}
+                        </p>
+                        {a.admin_note && (
+                          <p className="mt-1 text-xs italic text-muted-foreground">Note : {a.admin_note}</p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <Badge variant={status === "approved" ? "default" : status === "rejected" ? "destructive" : "outline"}>
+                          {statusLabel}
+                        </Badge>
+                        {status === "approved" && (
+                          <Switch checked={a.is_active}
+                            onCheckedChange={(v) => toggleAgency.mutate({ id: a.id, is_active: v })} />
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </Card>

@@ -412,6 +412,9 @@ function TransporterPanel() {
         <StatCard label="Revenus" value={fcfa(mine.reduce((s, sh) => s + ((sh as unknown as { price_cfa: number }).price_cfa ?? 0), 0))} icon={TrendingUp} />
       </div>
 
+      <MyAgencyCard />
+
+
       <Card className="p-5">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-display text-lg font-bold">Demander une livraison</h2>

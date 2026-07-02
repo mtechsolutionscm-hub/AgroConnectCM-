@@ -26,6 +26,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ListingsIdRouteImport } from './routes/listings.$id'
 import { Route as CooperativesIdRouteImport } from './routes/cooperatives.$id'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as AdminFocalPointsRouteImport } from './routes/admin.focal-points'
 
 const TrainingsRoute = TrainingsRouteImport.update({
   id: '/trainings',
@@ -112,6 +113,11 @@ const ApiChatRoute = ApiChatRouteImport.update({
   path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminFocalPointsRoute = AdminFocalPointsRouteImport.update({
+  id: '/admin/focal-points',
+  path: '/admin/focal-points',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -128,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/trainings': typeof TrainingsRoute
+  '/admin/focal-points': typeof AdminFocalPointsRoute
   '/api/chat': typeof ApiChatRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
@@ -147,6 +154,7 @@ export interface FileRoutesByTo {
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/trainings': typeof TrainingsRoute
+  '/admin/focal-points': typeof AdminFocalPointsRoute
   '/api/chat': typeof ApiChatRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
@@ -167,6 +175,7 @@ export interface FileRoutesById {
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/trainings': typeof TrainingsRoute
+  '/admin/focal-points': typeof AdminFocalPointsRoute
   '/api/chat': typeof ApiChatRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
@@ -188,6 +197,7 @@ export interface FileRouteTypes {
     | '/prix'
     | '/profil'
     | '/trainings'
+    | '/admin/focal-points'
     | '/api/chat'
     | '/cooperatives/$id'
     | '/listings/$id'
@@ -207,6 +217,7 @@ export interface FileRouteTypes {
     | '/prix'
     | '/profil'
     | '/trainings'
+    | '/admin/focal-points'
     | '/api/chat'
     | '/cooperatives/$id'
     | '/listings/$id'
@@ -226,6 +237,7 @@ export interface FileRouteTypes {
     | '/prix'
     | '/profil'
     | '/trainings'
+    | '/admin/focal-points'
     | '/api/chat'
     | '/cooperatives/$id'
     | '/listings/$id'
@@ -246,6 +258,7 @@ export interface RootRouteChildren {
   PrixRoute: typeof PrixRoute
   ProfilRoute: typeof ProfilRoute
   TrainingsRoute: typeof TrainingsRoute
+  AdminFocalPointsRoute: typeof AdminFocalPointsRoute
   ApiChatRoute: typeof ApiChatRoute
   ListingsIdRoute: typeof ListingsIdRoute
 }
@@ -371,6 +384,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/focal-points': {
+      id: '/admin/focal-points'
+      path: '/admin/focal-points'
+      fullPath: '/admin/focal-points'
+      preLoaderRoute: typeof AdminFocalPointsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -401,6 +421,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrixRoute: PrixRoute,
   ProfilRoute: ProfilRoute,
   TrainingsRoute: TrainingsRoute,
+  AdminFocalPointsRoute: AdminFocalPointsRoute,
   ApiChatRoute: ApiChatRoute,
   ListingsIdRoute: ListingsIdRoute,
 }

@@ -60,14 +60,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Desktop sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-border/60 bg-forest text-cream lg:flex">
         <div className="border-b border-white/10 px-6 py-5">
-          <Link to="/" className="flex items-center gap-2 font-display text-xl font-black">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-leaf text-forest">
-              <Leaf className="h-5 w-5" />
+          <Link to="/" className="flex items-center gap-3 font-display text-xl font-black">
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-white shadow-sm">
+              <img src={logoAsset.url} alt="AgroConnect" className="h-9 w-9 object-contain" />
             </span>
             AgroConnect
           </Link>
           <p className="mt-1 text-xs text-cream/60">Résilience agricole</p>
         </div>
+
         <nav className="flex-1 space-y-1 overflow-y-auto p-3">
           {visibleNav.map((n) => {
             const active = isActive(location.pathname, n.to);

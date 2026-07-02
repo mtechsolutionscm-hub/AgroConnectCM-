@@ -56,18 +56,25 @@ function Dashboard() {
         </div>
       </div>
 
-      <Tabs defaultValue={first}>
-        <TabsList className="flex-wrap h-auto">
-          {tabs.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}
-        </TabsList>
+      {tabs.length === 0 ? (
+        <Card className="p-10 text-center text-muted-foreground">
+          Aucun rôle assigné à votre compte. Contactez un administrateur.
+        </Card>
+      ) : (
+        <Tabs defaultValue={first}>
+          <TabsList className="flex-wrap h-auto">
+            {tabs.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}
+          </TabsList>
 
-        {tabs.some(t => t.key === "customer") && <TabsContent value="customer" className="mt-6"><CustomerPanel /></TabsContent>}
-        {tabs.some(t => t.key === "farmer") && <TabsContent value="farmer" className="mt-6"><SellerPanel /></TabsContent>}
-        {tabs.some(t => t.key === "transformer") && <TabsContent value="transformer" className="mt-6"><TransformerPanel /></TabsContent>}
-        {tabs.some(t => t.key === "transporter") && <TabsContent value="transporter" className="mt-6"><TransporterPanel /></TabsContent>}
-        {tabs.some(t => t.key === "coop") && <TabsContent value="coop" className="mt-6"><CoopPanel /></TabsContent>}
-        {tabs.some(t => t.key === "admin") && <TabsContent value="admin" className="mt-6"><AdminPanel /></TabsContent>}
-      </Tabs>
+          {tabs.some(t => t.key === "customer") && <TabsContent value="customer" className="mt-6"><CustomerPanel /></TabsContent>}
+          {tabs.some(t => t.key === "farmer") && <TabsContent value="farmer" className="mt-6"><SellerPanel /></TabsContent>}
+          {tabs.some(t => t.key === "transformer") && <TabsContent value="transformer" className="mt-6"><TransformerPanel /></TabsContent>}
+          {tabs.some(t => t.key === "transporter") && <TabsContent value="transporter" className="mt-6"><TransporterPanel /></TabsContent>}
+          {tabs.some(t => t.key === "coop") && <TabsContent value="coop" className="mt-6"><CoopPanel /></TabsContent>}
+          {tabs.some(t => t.key === "admin") && <TabsContent value="admin" className="mt-6"><AdminPanel /></TabsContent>}
+        </Tabs>
+      )}
+
     </div>
   );
 }

@@ -16,12 +16,12 @@ type NavItem = { to: string; label: string; icon: typeof Leaf; auth?: boolean; r
 const NAV: NavItem[] = [
   { to: "/", label: "Marché", icon: ShoppingBasket },
   { to: "/prix", label: "Prix marché", icon: TrendingUp },
-  { to: "/agribot", label: "AgriBot", icon: Sparkles, auth: true },
-  { to: "/alerts", label: "Climat", icon: CloudRain },
+  { to: "/agribot", label: "AgriBot", icon: Sparkles, auth: true, roles: ["admin", "farmer", "transformer", "coop"] },
+  { to: "/alerts", label: "Climat", icon: CloudRain, roles: ["admin", "farmer", "transformer", "transporter", "coop"] },
   { to: "/trainings", label: "Formations", icon: GraduationCap },
   { to: "/jobs", label: "Emplois", icon: Briefcase },
   { to: "/cooperatives", label: "Coopératives", icon: Users },
-  { to: "/credit", label: "Crédit", icon: Wallet, auth: true },
+  { to: "/credit", label: "Crédit", icon: Wallet, auth: true, roles: ["admin", "farmer", "coop", "transformer"] },
   { to: "/dashboard", label: "Espace", icon: LayoutDashboard, auth: true },
   { to: "/cms", label: "CMS contenu", icon: Pencil, auth: true },
 ];

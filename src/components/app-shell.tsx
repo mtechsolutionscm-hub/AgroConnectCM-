@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Leaf, ShoppingBasket, LayoutDashboard, Users, Bell, LogOut, Sparkles,
   TrendingUp, GraduationCap, Briefcase, CloudRain, Wallet, User as UserIcon,

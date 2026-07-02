@@ -167,6 +167,8 @@ function WalletPage() {
         </p>
       </Card>
 
+      {ownerFilter === "me" && <PointsCard userId={user.id} />}
+
       <section className="mb-8 grid gap-4 sm:grid-cols-3">
         {wLoading && Array.from({ length: 3 }).map((_, i) => (
           <Card key={i} className="h-40 animate-pulse bg-muted/30" />

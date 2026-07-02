@@ -1,79 +1,20 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  Leaf, ShoppingBasket, LayoutDashboard, Users, Bell, LogOut, Sparkles,
-  TrendingUp, GraduationCap, Briefcase, CloudRain, Wallet, User as UserIcon,
-  Menu, X, MoreHorizontal, Truck, Factory, Sprout, ShieldCheck, Pencil,
+  Bell, LogOut, User as UserIcon, X, MoreHorizontal, ShoppingBasket,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import logoAsset from "@/assets/agroconnect-logo.png.asset.json";
-
-type Role = "admin" | "customer" | "farmer" | "transformer" | "transporter" | "coop";
-type NavItem = { to: string; label: string; icon: typeof Leaf; auth?: boolean; roles?: Role[] };
-
-const NAV: NavItem[] = [
-  { to: "/", label: "Marché", icon: ShoppingBasket },
-  { to: "/prix", label: "Prix marché", icon: TrendingUp },
-  { to: "/agribot", label: "AgriBot", icon: Sparkles, auth: true, roles: ["admin", "farmer", "transformer", "coop"] },
-  { to: "/alerts", label: "Climat", icon: CloudRain, roles: ["admin", "farmer", "transformer", "transporter", "coop"] },
-  { to: "/trainings", label: "Formations", icon: GraduationCap },
-  { to: "/jobs", label: "Emplois", icon: Briefcase },
-  { to: "/cooperatives", label: "Coopératives", icon: Users },
-  { to: "/credit", label: "Crédit", icon: Wallet, auth: true, roles: ["admin", "farmer", "coop", "transformer"] },
-  { to: "/dashboard", label: "Espace", icon: LayoutDashboard, auth: true },
-  { to: "/cms", label: "CMS contenu", icon: Pencil, auth: true },
-];
-
-// Role-specific quick actions surfaced first in the mobile bottom bar.
-const ROLE_PRIMARY: Record<Role, NavItem[]> = {
-  admin: [
-    { to: "/dashboard", label: "Admin", icon: ShieldCheck },
-    { to: "/admin/focal-points", label: "Focaux", icon: Users },
-    { to: "/prix", label: "Prix", icon: TrendingUp },
-  ],
-  farmer: [
-    { to: "/dashboard", label: "Ferme", icon: Sprout },
-    { to: "/prix", label: "Prix", icon: TrendingUp },
-    { to: "/agribot", label: "AgriBot", icon: Sparkles },
-  ],
-  transformer: [
-    { to: "/dashboard", label: "Atelier", icon: Factory },
-    { to: "/", label: "Marché", icon: ShoppingBasket },
-    { to: "/agribot", label: "AgriBot", icon: Sparkles },
-  ],
-  transporter: [
-    { to: "/dashboard", label: "Courses", icon: Truck },
-    { to: "/", label: "Marché", icon: ShoppingBasket },
-    { to: "/alerts", label: "Climat", icon: CloudRain },
-  ],
-  coop: [
-    { to: "/dashboard", label: "Coop", icon: Users },
-    { to: "/cooperatives", label: "Réseau", icon: Users },
-    { to: "/prix", label: "Prix", icon: TrendingUp },
-  ],
-  customer: [
-    { to: "/", label: "Marché", icon: ShoppingBasket },
-    { to: "/cart", label: "Panier", icon: ShoppingBasket },
-    { to: "/dashboard", label: "Espace", icon: LayoutDashboard },
-  ],
-};
-
-const GUEST_BOTTOM: NavItem[] = [
-  { to: "/", label: "Marché", icon: ShoppingBasket },
-  { to: "/prix", label: "Prix", icon: TrendingUp },
-  { to: "/cooperatives", label: "Coops", icon: Users },
-];
+import {
+  NAV, bottomNavForUser, filterNavForUser,
+  type Role, type NavItem,
+} from "@/components/app-nav";
 
 function isActive(pathname: string, to: string) {
   if (to === "/") return pathname === "/";
   return pathname === to || pathname.startsWith(to + "/");
-}
-
-function dedupe(items: NavItem[]) {
-  const seen = new Set<string>();
-  return items.filter((i) => (seen.has(i.to) ? false : (seen.add(i.to), true)));
 }
 
 export function AppShell({ children }: { children: ReactNode }) {

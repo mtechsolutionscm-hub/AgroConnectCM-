@@ -28,14 +28,19 @@ function Dashboard() {
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
   if (!user) return null;
 
-  const tabs = [
-    { key: "customer", label: "Acheteur", visible: roles.includes("customer") || roles.length === 0 },
-    { key: "farmer", label: "Producteur", visible: roles.includes("farmer") || roles.includes("cooperative") },
-    { key: "transformer", label: "Transformateur", visible: roles.includes("transformer") },
-    { key: "transporter", label: "Transporteur", visible: roles.includes("transporter") },
-    { key: "coop", label: "Coopérative", visible: roles.includes("cooperative") },
-    { key: "admin", label: "Super Admin", visible: roles.includes("admin") },
-  ].filter((t) => t.visible);
+  // Admin sees only the admin dashboard. Other users see strictly the tabs matching their roles.
+  const isAdmin = roles.includes("admin");
+  const tabs = (isAdmin
+    ? [{ key: "admin", label: "Super Admin", visible: true }]
+    : [
+        { key: "customer", label: "Acheteur", visible: roles.includes("customer") },
+        { key: "farmer", label: "Producteur", visible: roles.includes("farmer") },
+        { key: "transformer", label: "Transformateur", visible: roles.includes("transformer") },
+        { key: "transporter", label: "Transporteur", visible: roles.includes("transporter") },
+        { key: "coop", label: "Coopérative", visible: roles.includes("cooperative") },
+      ]
+  ).filter((t) => t.visible);
+
 
   const first = tabs[0]?.key ?? "customer";
 

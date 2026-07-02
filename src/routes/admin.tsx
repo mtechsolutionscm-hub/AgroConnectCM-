@@ -167,7 +167,20 @@ function AdminPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="agencies">
+        <TabsContent value="agencies" className="space-y-4">
+          <Card className="p-6">
+            <h2 className="mb-3 font-display text-lg font-bold">Nouvelle agence</h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div><Label>Nom *</Label><Input value={newAgency.name} onChange={(e) => setNewAgency({ ...newAgency, name: e.target.value })} /></div>
+              <div><Label>Téléphone</Label><Input value={newAgency.phone} onChange={(e) => setNewAgency({ ...newAgency, phone: e.target.value })} /></div>
+              <div><Label>Région</Label><Input value={newAgency.region} onChange={(e) => setNewAgency({ ...newAgency, region: e.target.value })} /></div>
+              <div><Label>Zone</Label><Input value={newAgency.zone} onChange={(e) => setNewAgency({ ...newAgency, zone: e.target.value })} /></div>
+              <div><Label>Frais de base (FCFA) *</Label><Input type="number" min="0" value={newAgency.base_fee_fcfa} onChange={(e) => setNewAgency({ ...newAgency, base_fee_fcfa: e.target.value })} /></div>
+            </div>
+            <Button className="mt-4" onClick={() => addAgency.mutate()} disabled={addAgency.isPending || !newAgency.name.trim()}>
+              {addAgency.isPending ? "…" : "Créer l'agence"}
+            </Button>
+          </Card>
           <Card className="p-4">
             {agencies.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">Aucune agence enregistrée.</p>

@@ -283,6 +283,7 @@ export const signDelivery = createServerFn({ method: "POST" })
       const expected = hashPin(data.pin, userId);
       if (expected !== order.buyer_pin_hash) throw new Error("PIN incorrect");
     } else {
+      if (!order.delivery_agency_id) throw new Error("Aucune agence assignée");
       const { data: agency } = await supabase.from("delivery_agencies")
         .select("owner_id").eq("id", order.delivery_agency_id).single();
       if (!agency || agency.owner_id !== userId) throw new Error("Agent non autorisé");

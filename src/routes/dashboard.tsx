@@ -28,14 +28,19 @@ function Dashboard() {
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
   if (!user) return null;
 
-  const tabs = [
-    { key: "customer", label: "Acheteur", visible: roles.includes("customer") || roles.length === 0 },
-    { key: "farmer", label: "Producteur", visible: roles.includes("farmer") || roles.includes("cooperative") },
-    { key: "transformer", label: "Transformateur", visible: roles.includes("transformer") },
-    { key: "transporter", label: "Transporteur", visible: roles.includes("transporter") },
-    { key: "coop", label: "Coopérative", visible: roles.includes("cooperative") },
-    { key: "admin", label: "Super Admin", visible: roles.includes("admin") },
-  ].filter((t) => t.visible);
+  // Admin sees only the admin dashboard. Other users see strictly the tabs matching their roles.
+  const isAdmin = roles.includes("admin");
+  const tabs = (isAdmin
+    ? [{ key: "admin", label: "Super Admin", visible: true }]
+    : [
+        { key: "customer", label: "Acheteur", visible: roles.includes("customer") },
+        { key: "farmer", label: "Producteur", visible: roles.includes("farmer") },
+        { key: "transformer", label: "Transformateur", visible: roles.includes("transformer") },
+        { key: "transporter", label: "Transporteur", visible: roles.includes("transporter") },
+        { key: "coop", label: "Coopérative", visible: roles.includes("cooperative") },
+      ]
+  ).filter((t) => t.visible);
+
 
   const first = tabs[0]?.key ?? "customer";
 
@@ -51,18 +56,25 @@ function Dashboard() {
         </div>
       </div>
 
-      <Tabs defaultValue={first}>
-        <TabsList className="flex-wrap h-auto">
-          {tabs.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}
-        </TabsList>
+      {tabs.length === 0 ? (
+        <Card className="p-10 text-center text-muted-foreground">
+          Aucun rôle assigné à votre compte. Contactez un administrateur.
+        </Card>
+      ) : (
+        <Tabs defaultValue={first}>
+          <TabsList className="flex-wrap h-auto">
+            {tabs.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}
+          </TabsList>
 
-        {tabs.some(t => t.key === "customer") && <TabsContent value="customer" className="mt-6"><CustomerPanel /></TabsContent>}
-        {tabs.some(t => t.key === "farmer") && <TabsContent value="farmer" className="mt-6"><SellerPanel /></TabsContent>}
-        {tabs.some(t => t.key === "transformer") && <TabsContent value="transformer" className="mt-6"><TransformerPanel /></TabsContent>}
-        {tabs.some(t => t.key === "transporter") && <TabsContent value="transporter" className="mt-6"><TransporterPanel /></TabsContent>}
-        {tabs.some(t => t.key === "coop") && <TabsContent value="coop" className="mt-6"><CoopPanel /></TabsContent>}
-        {tabs.some(t => t.key === "admin") && <TabsContent value="admin" className="mt-6"><AdminPanel /></TabsContent>}
-      </Tabs>
+          {tabs.some(t => t.key === "customer") && <TabsContent value="customer" className="mt-6"><CustomerPanel /></TabsContent>}
+          {tabs.some(t => t.key === "farmer") && <TabsContent value="farmer" className="mt-6"><SellerPanel /></TabsContent>}
+          {tabs.some(t => t.key === "transformer") && <TabsContent value="transformer" className="mt-6"><TransformerPanel /></TabsContent>}
+          {tabs.some(t => t.key === "transporter") && <TabsContent value="transporter" className="mt-6"><TransporterPanel /></TabsContent>}
+          {tabs.some(t => t.key === "coop") && <TabsContent value="coop" className="mt-6"><CoopPanel /></TabsContent>}
+          {tabs.some(t => t.key === "admin") && <TabsContent value="admin" className="mt-6"><AdminPanel /></TabsContent>}
+        </Tabs>
+      )}
+
     </div>
   );
 }

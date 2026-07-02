@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { fcfa, dateShort } from "@/lib/format";
-import { MapPin, Star, ShoppingBasket } from "lucide-react";
+import { MapPin, Star, ShoppingBasket, Zap, Minus, Plus, Truck, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/listings/$id")({
@@ -18,15 +18,28 @@ export const Route = createFileRoute("/listings/$id")({
 function ListingDetail() {
   const { id } = Route.useParams();
   const { user } = useAuth();
+  const nav = useNavigate();
   const qc = useQueryClient();
+  const [qty, setQty] = useState(1);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const { data: l } = useQuery({
     queryKey: ["listing", id],
     queryFn: async () => {
       const { data, error } = await supabase.from("listings").select("*").eq("id", id).maybeSingle();
       if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: seller } = useQuery({
+    queryKey: ["listing-seller", l?.seller_id],
+    enabled: !!l?.seller_id,
+    queryFn: async () => {
+      const { data } = await supabase.from("profiles").select("full_name, region")
+        .eq("id", l!.seller_id).maybeSingle();
       return data;
     },
   });
@@ -40,17 +53,35 @@ function ListingDetail() {
   });
 
   const avg = reviews.length ? reviews.reduce((s: number, r: { rating: number }) => s + r.rating, 0) / reviews.length : 0;
+  const max = l?.stock ?? 0;
+  const inc = () => setQty((q) => Math.min(max || 999, q + 1));
+  const dec = () => setQty((q) => Math.max(1, q - 1));
 
-  const addToCart = async () => {
-    if (!user) return toast.info("Connectez-vous pour commander");
+  const addToCart = async (): Promise<boolean> => {
+    if (!user) { toast.info("Connectez-vous pour commander"); nav({ to: "/auth" }); return false; }
+    if (!l || l.stock === 0) return false;
     const { data: existing } = await supabase.from("cart_items").select("id,quantity")
       .eq("user_id", user.id).eq("listing_id", id).maybeSingle();
     if (existing) {
-      await supabase.from("cart_items").update({ quantity: existing.quantity + 1 }).eq("id", existing.id);
+      await supabase.from("cart_items").update({ quantity: existing.quantity + qty }).eq("id", existing.id);
     } else {
-      await supabase.from("cart_items").insert({ user_id: user.id, listing_id: id, quantity: 1 });
+      await supabase.from("cart_items").insert({ user_id: user.id, listing_id: id, quantity: qty });
     }
-    toast.success("Ajouté au panier");
+    qc.invalidateQueries({ queryKey: ["cart"] });
+    return true;
+  };
+
+  const handleAdd = async () => {
+    setBusy(true);
+    const ok = await addToCart();
+    setBusy(false);
+    if (ok) toast.success(`${qty} × ${l?.title} ajouté au panier`);
+  };
+  const handleBuyNow = async () => {
+    setBusy(true);
+    const ok = await addToCart();
+    setBusy(false);
+    if (ok) nav({ to: "/checkout" });
   };
 
   const submitReview = async () => {
@@ -64,37 +95,82 @@ function ListingDetail() {
 
   if (!l) return <div className="container-app py-16 text-center text-muted-foreground">Chargement…</div>;
 
+  const total = qty * l.price_cfa;
+  const outOfStock = l.stock === 0;
+
   return (
     <div className="container-app py-10">
       <Link to="/" className="text-sm text-muted-foreground hover:text-primary">← Retour au marché</Link>
-      <div className="mt-4 grid gap-6 md:grid-cols-2">
-        <div className="aspect-square overflow-hidden rounded-2xl bg-accent">
+      <div className="mt-4 grid gap-8 md:grid-cols-2">
+        <div className="aspect-square overflow-hidden rounded-2xl bg-accent shadow-lg">
           {l.image_url ? (
             <img src={l.image_url} alt={l.title} className="h-full w-full object-cover" />
           ) : (
             <div className="grid h-full place-items-center bg-gradient-to-br from-leaf/20 to-primary/20 text-8xl">🌾</div>
           )}
         </div>
-        <div>
-          <Badge variant="outline" className="border-primary/30 text-primary">{l.category}</Badge>
-          <h1 className="mt-2 font-display text-3xl font-black">{l.title}</h1>
+
+        <div className="flex flex-col">
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="border-primary/30 text-primary">{l.category}</Badge>
+            {outOfStock && <Badge variant="destructive">Rupture</Badge>}
+          </div>
+          <h1 className="mt-2 font-display text-3xl font-black leading-tight">{l.title}</h1>
           {l.region && (
             <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
               <MapPin className="h-4 w-4" /> {l.region}
+              {seller?.full_name && <span className="ml-2">· Vendeur : {seller.full_name}</span>}
             </p>
           )}
-          <div className="mt-4 flex items-center gap-1 text-gold">
+
+          <div className="mt-3 flex items-center gap-1 text-gold">
             {Array.from({ length: 5 }).map((_, i) => (
               <Star key={i} className={`h-4 w-4 ${i < Math.round(avg) ? "fill-current" : ""}`} />
             ))}
-            <span className="ml-1 text-sm text-muted-foreground">({reviews.length})</span>
+            <span className="ml-1 text-sm text-muted-foreground">({reviews.length} avis)</span>
           </div>
-          <p className="mt-4 font-display text-4xl font-black text-primary">{fcfa(l.price_cfa)} <span className="text-lg text-muted-foreground">/ {l.unit}</span></p>
-          <p className="mt-2 text-sm text-muted-foreground">{l.stock} unités disponibles</p>
+
+          <p className="mt-5 font-display text-4xl font-black text-primary">
+            {fcfa(l.price_cfa)} <span className="text-lg text-muted-foreground">/ {l.unit}</span>
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{l.stock} {l.unit} disponibles</p>
           <p className="mt-4 whitespace-pre-line text-foreground/80">{l.description ?? "Pas de description."}</p>
-          <Button size="lg" className="mt-6" onClick={addToCart} disabled={l.stock === 0}>
-            <ShoppingBasket className="mr-2 h-4 w-4" /> Ajouter au panier
-          </Button>
+
+          {/* Quantity + actions */}
+          <Card className="mt-6 space-y-4 p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium">Quantité</span>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="icon" onClick={dec} disabled={qty <= 1 || outOfStock}>
+                  <Minus className="h-4 w-4" />
+                </Button>
+                <span className="w-10 text-center font-semibold">{qty}</span>
+                <Button variant="outline" size="icon" onClick={inc} disabled={qty >= max || outOfStock}>
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+            <div className="flex items-center justify-between border-t pt-3">
+              <span className="text-sm text-muted-foreground">Total articles</span>
+              <span className="font-display text-2xl font-bold">{fcfa(total)}</span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Livraison calculée à l'étape suivante selon l'agence choisie.
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button size="lg" variant="outline" onClick={handleAdd} disabled={busy || outOfStock}>
+                <ShoppingBasket className="mr-2 h-4 w-4" />Ajouter au panier
+              </Button>
+              <Button size="lg" onClick={handleBuyNow} disabled={busy || outOfStock}>
+                <Zap className="mr-2 h-4 w-4" />Acheter maintenant
+              </Button>
+            </div>
+          </Card>
+
+          <div className="mt-4 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+            <div className="flex items-center gap-2"><Truck className="h-4 w-4 text-primary" />Livraison via agences partenaires</div>
+            <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" />Paiement sécurisé (escrow)</div>
+          </div>
         </div>
       </div>
 

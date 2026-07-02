@@ -35,6 +35,7 @@ function AdminPage() {
   const updateSettingsFn = useServerFn(updatePlatformSettings);
   const setActiveFn = useServerFn(setAgencyActive);
   const resolveFn = useServerFn(resolveDispute);
+  const createAgencyFn = useServerFn(createAgency);
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
 

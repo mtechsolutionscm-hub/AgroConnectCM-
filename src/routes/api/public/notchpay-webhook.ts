@@ -44,7 +44,7 @@ export const Route = createFileRoute("/api/public/notchpay-webhook")({
         if (success) {
           await supabaseAdmin
             .from("wallet_transactions")
-            .update({ status: "completed", metadata: { ...(pendingTx?.metadata ?? {}), webhook: data } })
+            .update({ status: "completed", metadata: { ...((pendingTx?.metadata ?? {}) as Record<string,unknown>), webhook: data } })
             .eq("provider", "notchpay")
             .eq("provider_ref", reference)
             .neq("status", "completed");
@@ -77,7 +77,7 @@ export const Route = createFileRoute("/api/public/notchpay-webhook")({
         } else if (failure) {
           await supabaseAdmin
             .from("wallet_transactions")
-            .update({ status: "failed", metadata: { ...(pendingTx?.metadata ?? {}), webhook: data } })
+            .update({ status: "failed", metadata: { ...((pendingTx?.metadata ?? {}) as Record<string,unknown>), webhook: data } })
             .eq("provider", "notchpay")
             .eq("provider_ref", reference)
             .neq("status", "completed");

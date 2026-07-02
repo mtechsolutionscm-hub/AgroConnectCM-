@@ -100,6 +100,56 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => { setMobileMenu(false); }, [location.pathname]);
 
+  // Focus management + Esc + focus trap for mobile drawer
+  useEffect(() => {
+    if (!mobileMenu) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const root = drawerRef.current;
+    const focusables = () =>
+      root
+        ? Array.from(
+            root.querySelectorAll<HTMLElement>(
+              'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+            ),
+          ).filter((el) => !el.hasAttribute("aria-hidden"))
+        : [];
+    // Move focus into the drawer
+    const first = focusables()[0];
+    first?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setMobileMenu(false);
+        return;
+      }
+      if (e.key === "Tab") {
+        const items = focusables();
+        if (items.length === 0) return;
+        const firstEl = items[0];
+        const lastEl = items[items.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (e.shiftKey && active === firstEl) {
+          e.preventDefault();
+          lastEl.focus();
+        } else if (!e.shiftKey && active === lastEl) {
+          e.preventDefault();
+          firstEl.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+      // Return focus to the trigger
+      (previouslyFocused ?? plusBtnRef.current)?.focus?.();
+    };
+  }, [mobileMenu]);
+
+  const closeMenu = useCallback(() => setMobileMenu(false), []);
+
   const visibleNav = NAV.filter((n) => !n.auth || user);
 
   const bottomItems = useMemo<NavItem[]>(() => {

@@ -1,0 +1,187 @@
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/use-auth";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { fcfa, dateShort } from "@/lib/format";
+import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { signDelivery, upsertMyDeliveryAgency } from "@/lib/checkout.functions";
+import { Truck, Building2, CheckCircle2 } from "lucide-react";
+
+export const Route = createFileRoute("/deliveries")({
+  head: () => ({ meta: [{ title: "Livraisons — AgroConnect" }] }),
+  component: DeliveriesPage,
+});
+
+function DeliveriesPage() {
+  const { user, loading } = useAuth();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const signFn = useServerFn(signDelivery);
+  const upsertFn = useServerFn(upsertMyDeliveryAgency);
+
+  useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
+
+  const { data: agency, refetch: refetchAgency } = useQuery({
+    queryKey: ["my-agency", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data } = await supabase.from("delivery_agencies")
+        .select("*").eq("owner_id", user!.id).maybeSingle();
+      return data;
+    },
+  });
+
+  const { data: orders = [] } = useQuery({
+    queryKey: ["agent-orders", agency?.id],
+    enabled: !!agency,
+    refetchInterval: 8000,
+    queryFn: async () => {
+      const { data } = await supabase.from("orders")
+        .select("id, created_at, status, delivery_address, total_cfa, delivery_fee_fcfa, order_signatures(role)")
+        .eq("delivery_agency_id", agency!.id)
+        .in("status", ["paid","shipped","delivered_by_agent"])
+        .order("created_at", { ascending: false });
+      return data ?? [];
+    },
+  });
+
+  const [signOrderId, setSignOrderId] = useState<string | null>(null);
+  const [pin, setPin] = useState("");
+  const sig = useMutation({
+    mutationFn: async () => signFn({ data: { order_id: signOrderId!, role: "agent", pin } }),
+    onSuccess: () => {
+      toast.success("Livraison confirmée. En attente de la confirmation client.");
+      setSignOrderId(null); setPin("");
+      qc.invalidateQueries({ queryKey: ["agent-orders"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (!user) return null;
+
+  if (!agency) return <AgencySetup onSaved={() => refetchAgency()} upsertFn={upsertFn} />;
+
+  return (
+    <div className="container-app py-8">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-bold">Mes livraisons</h1>
+          <p className="text-sm text-muted-foreground">
+            {agency.name} · Frais de base : {fcfa(agency.base_fee_fcfa)}
+          </p>
+        </div>
+        <Badge className={agency.is_active ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-700"}>
+          {agency.is_active ? "Active" : "En attente d'activation admin"}
+        </Badge>
+      </header>
+
+      {!agency.is_active && (
+        <Card className="mb-6 border-amber-500/30 bg-amber-50/50 p-4 text-sm">
+          Votre agence est en attente d'activation par un administrateur.
+          Une fois activée, elle apparaîtra dans la liste des agences que les acheteurs peuvent choisir.
+        </Card>
+      )}
+
+      {orders.length === 0 ? (
+        <Card className="p-8 text-center text-muted-foreground">Aucune livraison en cours.</Card>
+      ) : (
+        <div className="grid gap-3">
+          {orders.map((o: any) => {
+            const agentSigned = (o.order_signatures ?? []).some((s: any) => s.role === "agent");
+            return (
+              <Card key={o.id} className="p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">
+                      <Link to="/orders/$id" params={{ id: o.id }} className="hover:underline">
+                        Commande #{o.id.slice(0, 8)}
+                      </Link>
+                    </p>
+                    <p className="text-xs text-muted-foreground">{dateShort(o.created_at)}</p>
+                    <p className="mt-1 text-sm">{o.delivery_address}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-muted-foreground">Livraison</p>
+                    <p className="font-display text-lg font-bold">{fcfa(o.delivery_fee_fcfa)}</p>
+                  </div>
+                  {!agentSigned && (
+                    <Button onClick={() => setSignOrderId(o.id)}>
+                      <CheckCircle2 className="mr-2 h-4 w-4" />Marquer livré
+                    </Button>
+                  )}
+                  {agentSigned && <Badge className="bg-blue-500/15 text-blue-700">En attente client</Badge>}
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      <Dialog open={!!signOrderId} onOpenChange={(v) => { if (!v) { setSignOrderId(null); setPin(""); } }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Confirmer la livraison</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Entrez votre PIN à 4 chiffres (défini à la première utilisation).
+            Le client devra ensuite entrer son propre code pour libérer les fonds.
+          </p>
+          <div>
+            <Label>PIN</Label>
+            <Input inputMode="numeric" maxLength={4} value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g,""))} />
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setSignOrderId(null)}>Annuler</Button>
+            <Button onClick={() => sig.mutate()} disabled={sig.isPending || pin.length !== 4}>
+              {sig.isPending ? "…" : "Confirmer"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function AgencySetup({ onSaved, upsertFn }: { onSaved: () => void; upsertFn: any }) {
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [region, setRegion] = useState("");
+  const [fee, setFee] = useState("1000");
+  const mut = useMutation({
+    mutationFn: async () => upsertFn({ data: {
+      name, phone: phone || undefined, region: region || undefined,
+      base_fee_fcfa: Math.round(Number(fee) || 0),
+    }}),
+    onSuccess: () => { toast.success("Agence créée. En attente d'activation."); onSaved(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <div className="container-app py-10">
+      <Card className="mx-auto max-w-lg p-6">
+        <div className="mb-4 flex items-center gap-2 text-primary">
+          <Building2 className="h-5 w-5" /><h1 className="font-display text-2xl font-bold">Créer mon agence</h1>
+        </div>
+        <p className="mb-4 text-sm text-muted-foreground">
+          Renseignez votre agence de livraison. Elle sera visible pour les acheteurs après activation par l'admin.
+        </p>
+        <div className="space-y-3">
+          <div><Label>Nom de l'agence *</Label><Input value={name} onChange={(e)=>setName(e.target.value)} /></div>
+          <div><Label>Téléphone</Label><Input value={phone} onChange={(e)=>setPhone(e.target.value)} /></div>
+          <div><Label>Région</Label><Input value={region} onChange={(e)=>setRegion(e.target.value)} placeholder="Centre, Littoral, …" /></div>
+          <div><Label>Frais de base (FCFA)</Label><Input type="number" value={fee} onChange={(e)=>setFee(e.target.value)} /></div>
+          <Button className="w-full" onClick={() => mut.mutate()} disabled={mut.isPending || !name}>
+            {mut.isPending ? "…" : <><Truck className="mr-2 h-4 w-4" />Créer l'agence</>}
+          </Button>
+        </div>
+      </Card>
+    </div>
+  );
+}

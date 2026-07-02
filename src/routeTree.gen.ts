@@ -16,15 +16,18 @@ import { Route as PrixRouteImport } from './routes/prix'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as JobsRouteImport } from './routes/jobs'
+import { Route as DeliveriesRouteImport } from './routes/deliveries'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as CreditRouteImport } from './routes/credit'
 import { Route as CooperativesRouteImport } from './routes/cooperatives'
 import { Route as CmsRouteImport } from './routes/cms'
+import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AlertsRouteImport } from './routes/alerts'
 import { Route as AgribotRouteImport } from './routes/agribot'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as OrdersIdRouteImport } from './routes/orders.$id'
 import { Route as ListingsIdRouteImport } from './routes/listings.$id'
 import { Route as CooperativesIdRouteImport } from './routes/cooperatives.$id'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
@@ -66,6 +69,11 @@ const JobsRoute = JobsRouteImport.update({
   path: '/jobs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DeliveriesRoute = DeliveriesRouteImport.update({
+  id: '/deliveries',
+  path: '/deliveries',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -84,6 +92,11 @@ const CooperativesRoute = CooperativesRouteImport.update({
 const CmsRoute = CmsRouteImport.update({
   id: '/cms',
   path: '/cms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CartRoute = CartRouteImport.update({
@@ -110,6 +123,11 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const OrdersIdRoute = OrdersIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => OrdersRoute,
 } as any)
 const ListingsIdRoute = ListingsIdRouteImport.update({
   id: '/listings/$id',
@@ -144,13 +162,15 @@ export interface FileRoutesByFullPath {
   '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
+  '/checkout': typeof CheckoutRoute
   '/cms': typeof CmsRoute
   '/cooperatives': typeof CooperativesRouteWithChildren
   '/credit': typeof CreditRoute
   '/dashboard': typeof DashboardRoute
+  '/deliveries': typeof DeliveriesRoute
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
-  '/orders': typeof OrdersRoute
+  '/orders': typeof OrdersRouteWithChildren
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/trainings': typeof TrainingsRoute
@@ -159,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
+  '/orders/$id': typeof OrdersIdRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -167,13 +188,15 @@ export interface FileRoutesByTo {
   '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
+  '/checkout': typeof CheckoutRoute
   '/cms': typeof CmsRoute
   '/cooperatives': typeof CooperativesRouteWithChildren
   '/credit': typeof CreditRoute
   '/dashboard': typeof DashboardRoute
+  '/deliveries': typeof DeliveriesRoute
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
-  '/orders': typeof OrdersRoute
+  '/orders': typeof OrdersRouteWithChildren
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/trainings': typeof TrainingsRoute
@@ -182,6 +205,7 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
+  '/orders/$id': typeof OrdersIdRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
 }
 export interface FileRoutesById {
@@ -191,13 +215,15 @@ export interface FileRoutesById {
   '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
+  '/checkout': typeof CheckoutRoute
   '/cms': typeof CmsRoute
   '/cooperatives': typeof CooperativesRouteWithChildren
   '/credit': typeof CreditRoute
   '/dashboard': typeof DashboardRoute
+  '/deliveries': typeof DeliveriesRoute
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
-  '/orders': typeof OrdersRoute
+  '/orders': typeof OrdersRouteWithChildren
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/trainings': typeof TrainingsRoute
@@ -206,6 +232,7 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
+  '/orders/$id': typeof OrdersIdRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
 }
 export interface FileRouteTypes {
@@ -216,10 +243,12 @@ export interface FileRouteTypes {
     | '/alerts'
     | '/auth'
     | '/cart'
+    | '/checkout'
     | '/cms'
     | '/cooperatives'
     | '/credit'
     | '/dashboard'
+    | '/deliveries'
     | '/jobs'
     | '/notifications'
     | '/orders'
@@ -231,6 +260,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/cooperatives/$id'
     | '/listings/$id'
+    | '/orders/$id'
     | '/api/public/notchpay-webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -239,10 +269,12 @@ export interface FileRouteTypes {
     | '/alerts'
     | '/auth'
     | '/cart'
+    | '/checkout'
     | '/cms'
     | '/cooperatives'
     | '/credit'
     | '/dashboard'
+    | '/deliveries'
     | '/jobs'
     | '/notifications'
     | '/orders'
@@ -254,6 +286,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/cooperatives/$id'
     | '/listings/$id'
+    | '/orders/$id'
     | '/api/public/notchpay-webhook'
   id:
     | '__root__'
@@ -262,10 +295,12 @@ export interface FileRouteTypes {
     | '/alerts'
     | '/auth'
     | '/cart'
+    | '/checkout'
     | '/cms'
     | '/cooperatives'
     | '/credit'
     | '/dashboard'
+    | '/deliveries'
     | '/jobs'
     | '/notifications'
     | '/orders'
@@ -277,6 +312,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/cooperatives/$id'
     | '/listings/$id'
+    | '/orders/$id'
     | '/api/public/notchpay-webhook'
   fileRoutesById: FileRoutesById
 }
@@ -286,13 +322,15 @@ export interface RootRouteChildren {
   AlertsRoute: typeof AlertsRoute
   AuthRoute: typeof AuthRoute
   CartRoute: typeof CartRoute
+  CheckoutRoute: typeof CheckoutRoute
   CmsRoute: typeof CmsRoute
   CooperativesRoute: typeof CooperativesRouteWithChildren
   CreditRoute: typeof CreditRoute
   DashboardRoute: typeof DashboardRoute
+  DeliveriesRoute: typeof DeliveriesRoute
   JobsRoute: typeof JobsRoute
   NotificationsRoute: typeof NotificationsRoute
-  OrdersRoute: typeof OrdersRoute
+  OrdersRoute: typeof OrdersRouteWithChildren
   PrixRoute: typeof PrixRoute
   ProfilRoute: typeof ProfilRoute
   TrainingsRoute: typeof TrainingsRoute
@@ -354,6 +392,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JobsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/deliveries': {
+      id: '/deliveries'
+      path: '/deliveries'
+      fullPath: '/deliveries'
+      preLoaderRoute: typeof DeliveriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard': {
       id: '/dashboard'
       path: '/dashboard'
@@ -380,6 +425,13 @@ declare module '@tanstack/react-router' {
       path: '/cms'
       fullPath: '/cms'
       preLoaderRoute: typeof CmsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cart': {
@@ -416,6 +468,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/orders/$id': {
+      id: '/orders/$id'
+      path: '/$id'
+      fullPath: '/orders/$id'
+      preLoaderRoute: typeof OrdersIdRouteImport
+      parentRoute: typeof OrdersRoute
     }
     '/listings/$id': {
       id: '/listings/$id'
@@ -467,19 +526,32 @@ const CooperativesRouteWithChildren = CooperativesRoute._addFileChildren(
   CooperativesRouteChildren,
 )
 
+interface OrdersRouteChildren {
+  OrdersIdRoute: typeof OrdersIdRoute
+}
+
+const OrdersRouteChildren: OrdersRouteChildren = {
+  OrdersIdRoute: OrdersIdRoute,
+}
+
+const OrdersRouteWithChildren =
+  OrdersRoute._addFileChildren(OrdersRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AgribotRoute: AgribotRoute,
   AlertsRoute: AlertsRoute,
   AuthRoute: AuthRoute,
   CartRoute: CartRoute,
+  CheckoutRoute: CheckoutRoute,
   CmsRoute: CmsRoute,
   CooperativesRoute: CooperativesRouteWithChildren,
   CreditRoute: CreditRoute,
   DashboardRoute: DashboardRoute,
+  DeliveriesRoute: DeliveriesRoute,
   JobsRoute: JobsRoute,
   NotificationsRoute: NotificationsRoute,
-  OrdersRoute: OrdersRoute,
+  OrdersRoute: OrdersRouteWithChildren,
   PrixRoute: PrixRoute,
   ProfilRoute: ProfilRoute,
   TrainingsRoute: TrainingsRoute,

@@ -1,15 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { fcfa } from "@/lib/format";
 import { Trash2, ShoppingBasket } from "lucide-react";
-import { toast } from "sonner";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({ meta: [{ title: "Panier — AgroConnect" }] }),
@@ -25,8 +22,6 @@ function CartPage() {
   const { user, loading } = useAuth();
   const nav = useNavigate();
   const qc = useQueryClient();
-  const [address, setAddress] = useState("");
-  const [notes, setNotes] = useState("");
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
 
@@ -54,21 +49,9 @@ function CartPage() {
     qc.invalidateQueries({ queryKey: ["cart"] });
   };
 
-  const checkout = async () => {
+  const goCheckout = () => {
     if (!user || items.length === 0) return;
-    const { data: order, error } = await supabase.from("orders")
-      .insert({ buyer_id: user.id, total_cfa: total, delivery_address: address, notes, status: "pending" })
-      .select("id").single();
-    if (error || !order) return toast.error(error?.message ?? "Erreur");
-    const rows = items.filter((i) => i.listings).map((i) => ({
-      order_id: order.id, listing_id: i.listing_id, quantity: i.quantity,
-      unit_price_cfa: i.listings!.price_cfa, title_snapshot: i.listings!.title,
-    }));
-    const { error: e2 } = await supabase.from("order_items").insert(rows);
-    if (e2) return toast.error(e2.message);
-    await supabase.from("cart_items").delete().eq("user_id", user.id);
-    toast.success("Commande confirmée !");
-    nav({ to: "/orders" });
+    nav({ to: "/checkout" });
   };
 
   if (!user) return null;
@@ -111,11 +94,10 @@ function CartPage() {
             <div className="mt-3 flex justify-between border-b pb-3">
               <span>Sous-total</span><span className="font-bold">{fcfa(total)}</span>
             </div>
-            <div className="mt-3 space-y-3">
-              <Input placeholder="Adresse de livraison" value={address} onChange={(e) => setAddress(e.target.value)} />
-              <Textarea placeholder="Notes (optionnel)" value={notes} onChange={(e) => setNotes(e.target.value)} />
-            </div>
-            <Button className="mt-4 w-full" size="lg" onClick={checkout}>Passer la commande</Button>
+            <p className="mt-3 text-xs text-muted-foreground">
+              L'adresse, l'agence de livraison et le paiement se règlent à l'étape suivante.
+            </p>
+            <Button className="mt-4 w-full" size="lg" onClick={goCheckout}>Passer au paiement</Button>
           </Card>
         </div>
       )}

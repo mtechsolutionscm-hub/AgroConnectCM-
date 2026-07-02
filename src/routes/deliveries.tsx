@@ -13,7 +13,9 @@ import { fcfa, dateShort } from "@/lib/format";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { signDelivery, upsertMyDeliveryAgency } from "@/lib/checkout.functions";
-import { Truck, Building2, CheckCircle2 } from "lucide-react";
+import { Truck, Building2, CheckCircle2, Radio } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { useAgentTracker } from "@/hooks/use-agent-tracker";
 
 export const Route = createFileRoute("/deliveries")({
   head: () => ({ meta: [{ title: "Livraisons — AgroConnect" }] }),

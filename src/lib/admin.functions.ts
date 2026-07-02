@@ -83,6 +83,46 @@ export const createAgency = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+// ---------------- Agency approval ----------------
+const agencyReviewSchema = z.object({
+  id: z.string().uuid(),
+  action: z.enum(["approve", "reject"]),
+  note: z.string().max(1000).optional(),
+});
+
+export const reviewAgency = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => agencyReviewSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const approve = data.action === "approve";
+    const { data: agency, error: readErr } = await context.supabase
+      .from("delivery_agencies").select("owner_id, name").eq("id", data.id).single();
+    if (readErr || !agency) throw new Error("Agence introuvable");
+
+    const { error } = await context.supabase
+      .from("delivery_agencies")
+      .update({
+        approval_status: approve ? "approved" : "rejected",
+        is_active: approve,
+        admin_note: data.note ?? null,
+        reviewed_at: new Date().toISOString(),
+        reviewed_by: context.userId,
+      })
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+
+    await context.supabase.from("notifications").insert({
+      user_id: agency.owner_id,
+      title: approve ? "Agence approuvée" : "Agence refusée",
+      body: approve
+        ? `Votre agence "${agency.name}" est active.` + (data.note ? ` Note admin : ${data.note}` : "")
+        : `Votre agence "${agency.name}" a été refusée.` + (data.note ? ` Motif : ${data.note}` : ""),
+      link: "/dashboard",
+    });
+    return { ok: true };
+  });
+
 // ---------------- Coop commission ----------------
 const coopCommSchema = z.object({
   coop_id: z.string().uuid(),

@@ -3,8 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
-import { Upload, X, Loader2, Star } from "lucide-react";
+import { Upload, X, Loader2, Star, AlertCircle, CheckCircle2 } from "lucide-react";
 
 const BUCKET = "listing-images";
 const MIN_IMAGES = 5;
@@ -20,6 +21,11 @@ export function validateImageFile(f: { size: number; type: string }): string | n
   return null;
 }
 
+const formatMB = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} Mo`;
+
+type Rejection = { name: string; reason: string };
+type ProgressState = { name: string; index: number; total: number };
+
 type Props = {
   value: string[];
   onChange: (urls: string[]) => void;
@@ -32,6 +38,9 @@ export function ListingImageUploader({ value, onChange, listingId }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [progress, setProgress] = useState<ProgressState | null>(null);
+  const [rejections, setRejections] = useState<Rejection[]>([]);
+  const [lastSuccess, setLastSuccess] = useState<number>(0);
   const draftKey = listingId ?? `draft-${Date.now()}`;
 
   const remaining = MAX_IMAGES - value.length;
@@ -41,16 +50,40 @@ export function ListingImageUploader({ value, onChange, listingId }: Props) {
     if (!user) return toast.error("Connectez-vous d'abord");
     const arr = Array.from(files);
     if (arr.length === 0) return;
-    if (value.length + arr.length > MAX_IMAGES) {
-      toast.error(`Maximum ${MAX_IMAGES} photos par annonce`);
-      return;
+
+    setRejections([]);
+    setLastSuccess(0);
+
+    // Enforce max count up front so users see why extras were dropped.
+    let accepted = arr;
+    const overflowCount = Math.max(0, value.length + arr.length - MAX_IMAGES);
+    if (overflowCount > 0) {
+      const keep = Math.max(0, MAX_IMAGES - value.length);
+      const dropped = arr.slice(keep);
+      accepted = arr.slice(0, keep);
+      const overflow: Rejection[] = dropped.map((f) => ({
+        name: f.name,
+        reason: `Limite de ${MAX_IMAGES} photos atteinte`,
+      }));
+      setRejections((r) => [...r, ...overflow]);
+      toast.error(`${overflowCount} photo${overflowCount > 1 ? "s" : ""} ignorée${overflowCount > 1 ? "s" : ""} — max ${MAX_IMAGES}`);
+      if (accepted.length === 0) {
+        if (inputRef.current) inputRef.current.value = "";
+        return;
+      }
     }
 
     setBusy(true);
     const added: string[] = [];
-    for (const f of arr) {
+    const localRejections: Rejection[] = [];
+    for (let i = 0; i < accepted.length; i++) {
+      const f = accepted[i];
+      setProgress({ name: f.name, index: i + 1, total: accepted.length });
       const err = validateImageFile(f);
-      if (err) { toast.error(`${f.name}: ${err}`); continue; }
+      if (err) {
+        localRejections.push({ name: f.name, reason: `${err} (${formatMB(f.size)})` });
+        continue;
+      }
       const ext = f.name.split(".").pop()?.toLowerCase() || "jpg";
       const path = `${user.id}/${draftKey}/${crypto.randomUUID()}.${ext}`;
       const { error } = await supabase.storage.from(BUCKET).upload(path, f, {
@@ -58,22 +91,31 @@ export function ListingImageUploader({ value, onChange, listingId }: Props) {
         cacheControl: "3600",
         upsert: false,
       });
-      if (error) { toast.error(`${f.name}: ${error.message}`); continue; }
+      if (error) {
+        localRejections.push({ name: f.name, reason: `Échec de l'envoi — ${error.message}` });
+        continue;
+      }
       // Bucket is private (workspace blocks public buckets), use a long-lived signed URL
       const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
       if (signed?.signedUrl) added.push(signed.signedUrl);
+      else localRejections.push({ name: f.name, reason: "URL signée introuvable" });
     }
     if (added.length) {
       onChange([...value, ...added]);
+      setLastSuccess(added.length);
       toast.success(`${added.length} photo${added.length > 1 ? "s" : ""} ajoutée${added.length > 1 ? "s" : ""}`);
     }
+    if (localRejections.length) {
+      setRejections((r) => [...r, ...localRejections]);
+      toast.error(`${localRejections.length} fichier${localRejections.length > 1 ? "s" : ""} rejeté${localRejections.length > 1 ? "s" : ""}`);
+    }
     setBusy(false);
+    setProgress(null);
     if (inputRef.current) inputRef.current.value = "";
   };
 
   const removeAt = async (idx: number) => {
     const url = value[idx];
-    // Best-effort delete from storage; ignore errors. Path is between /listing-images/ and ? (signed) or end
     try {
       const marker = `/${BUCKET}/`;
       const i = url.indexOf(marker);
@@ -95,6 +137,8 @@ export function ListingImageUploader({ value, onChange, listingId }: Props) {
     onChange(next);
   };
 
+  const pct = progress ? Math.round(((progress.index - 1) / progress.total) * 100) : 0;
+
   return (
     <div className="space-y-3">
       <div
@@ -105,17 +149,25 @@ export function ListingImageUploader({ value, onChange, listingId }: Props) {
           if (e.dataTransfer.files) uploadFiles(e.dataTransfer.files);
         }}
         className={`rounded-lg border-2 border-dashed p-6 text-center transition ${
-          dragOver ? "border-primary bg-primary/5" : "border-border"
+          dragOver ? "border-primary bg-primary/5" : remaining <= 0 ? "border-amber-400 bg-amber-50/40" : "border-border"
         }`}
       >
         {busy ? (
-          <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-6 w-6 animate-spin" /> Envoi en cours…
+          <div className="space-y-2 text-sm text-muted-foreground">
+            <div className="flex items-center justify-center gap-2">
+              <Loader2 className="h-5 w-5 animate-spin" />
+              <span>
+                Envoi {progress?.index}/{progress?.total} — {progress?.name}
+              </span>
+            </div>
+            <Progress value={pct} className="h-2" />
           </div>
         ) : (
           <>
             <Upload className="mx-auto mb-2 h-6 w-6 text-muted-foreground" />
-            <p className="text-sm font-medium">Glissez vos photos ici, ou</p>
+            <p className="text-sm font-medium">
+              {remaining <= 0 ? "Limite atteinte — retirez une photo pour en ajouter" : "Glissez vos photos ici, ou"}
+            </p>
             <Button
               type="button" variant="outline" size="sm" className="mt-2"
               disabled={remaining <= 0}
@@ -134,6 +186,32 @@ export function ListingImageUploader({ value, onChange, listingId }: Props) {
           </>
         )}
       </div>
+
+      {rejections.length > 0 && (
+        <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs">
+          <div className="mb-1 flex items-center gap-1 font-medium text-destructive">
+            <AlertCircle className="h-3.5 w-3.5" />
+            {rejections.length} fichier{rejections.length > 1 ? "s" : ""} non ajouté{rejections.length > 1 ? "s" : ""}
+          </div>
+          <ul className="space-y-0.5 text-destructive/90">
+            {rejections.slice(0, 5).map((r, i) => (
+              <li key={i}><span className="font-medium">{r.name}</span> — {r.reason}</li>
+            ))}
+            {rejections.length > 5 && <li>… et {rejections.length - 5} de plus</li>}
+          </ul>
+          <button
+            type="button" onClick={() => setRejections([])}
+            className="mt-2 text-[11px] font-medium text-destructive/80 underline hover:text-destructive"
+          >Masquer</button>
+        </div>
+      )}
+
+      {!busy && lastSuccess > 0 && rejections.length === 0 && (
+        <div className="flex items-center gap-1.5 text-xs text-emerald-600">
+          <CheckCircle2 className="h-3.5 w-3.5" />
+          {lastSuccess} photo{lastSuccess > 1 ? "s" : ""} envoyée{lastSuccess > 1 ? "s" : ""} avec succès
+        </div>
+      )}
 
       {value.length > 0 && (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -168,14 +246,18 @@ export function ListingImageUploader({ value, onChange, listingId }: Props) {
       )}
 
       <div className="flex items-center justify-between text-xs">
-        <span className={needed > 0 ? "text-amber-600" : "text-emerald-600"}>
+        <span className={
+          value.length > MAX_IMAGES ? "text-destructive"
+            : needed > 0 ? "text-amber-600"
+            : "text-emerald-600"
+        }>
           {value.length}/{MAX_IMAGES} photos
           {needed > 0 && ` — encore ${needed} pour publier`}
+          {needed === 0 && value.length <= MAX_IMAGES && " — minimum atteint"}
         </span>
-        {value.length > MAX_IMAGES && (
-          <span className="text-destructive">Trop de photos ({value.length})</span>
-        )}
+        <span className="text-muted-foreground">Cliquez « Principale » pour définir la photo mise en avant</span>
       </div>
     </div>
   );
 }
+

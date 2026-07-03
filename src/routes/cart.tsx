@@ -40,6 +40,9 @@ function CartPage() {
   });
 
   const total = items.reduce((s, i) => s + i.quantity * (i.listings?.price_cfa ?? 0), 0);
+  const MIN_ORDER = 10_000; // Montant minimum de commande en FCFA
+  const belowMin = total < MIN_ORDER;
+  const missing = Math.max(0, MIN_ORDER - total);
 
   const setQty = async (id: string, q: number) => {
     if (q <= 0) return remove(id);
@@ -53,6 +56,10 @@ function CartPage() {
 
   const goCheckout = () => {
     if (!user || items.length === 0) return;
+    if (belowMin) {
+      toast.error(`Montant minimum de commande : ${fcfa(MIN_ORDER)}. Il manque ${fcfa(missing)}.`);
+      return;
+    }
     nav({ to: "/checkout" });
   };
 

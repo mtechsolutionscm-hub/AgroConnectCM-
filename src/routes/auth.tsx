@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
-import { Leaf } from "lucide-react";
+import { AlertCircle, Leaf } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({ meta: [{ title: "Connexion — AgroConnect" }, { name: "description", content: "Rejoignez AgroConnect pour vendre, acheter et gérer votre coopérative agricole." }] }),
@@ -21,6 +21,8 @@ function AuthPage() {
   const [pw, setPw] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { if (data.session) nav({ to: "/" }); });
@@ -29,23 +31,57 @@ function AuthPage() {
   const handle = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    setAuthError(null);
+    setNeedsConfirmation(false);
     try {
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email, password: pw,
           options: { data: { full_name: name }, emailRedirectTo: window.location.origin },
         });
         if (error) throw error;
+        if (!data.session) {
+          setNeedsConfirmation(true);
+          toast.success("Compte créé — vérifiez votre email pour l'activer.");
+          return;
+        }
         toast.success("Compte créé — vous êtes connecté.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password: pw });
         if (error) throw error;
+        const { error: userError } = await supabase.auth.getUser();
+        if (userError) throw userError;
         toast.success("Bienvenue !");
       }
       nav({ to: "/" });
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : "Erreur d'authentification");
+      const message = e instanceof Error ? e.message : "Erreur d'authentification";
+      const isUnconfirmed = /email not confirmed/i.test(message);
+      setNeedsConfirmation(isUnconfirmed);
+      setAuthError(isUnconfirmed ? "Votre email n'est pas encore confirmé." : message);
+      toast.error(isUnconfirmed ? "Email non confirmé" : message);
     } finally { setBusy(false); }
+  };
+
+  const resendConfirmation = async () => {
+    if (!email) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: window.location.origin },
+      });
+      if (error) throw error;
+      toast.success("Email de confirmation renvoyé.");
+      setAuthError("Vérifiez votre boîte mail, puis revenez vous connecter.");
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : "Impossible de renvoyer l'email";
+      setAuthError(message);
+      toast.error(message);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const google = async () => {
@@ -67,6 +103,20 @@ function AuthPage() {
           </p>
         </div>
 
+        {authError && (
+          <div className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive" role="alert">
+            <div className="flex gap-2">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <div className="space-y-2">
+                <p className="font-semibold">{authError}</p>
+                {needsConfirmation && (
+                  <p className="text-xs text-destructive/80">Confirmez votre adresse email ou renvoyez le lien de confirmation.</p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         <Button type="button" variant="outline" className="w-full" onClick={google} disabled={busy}>
           Continuer avec Google
         </Button>
@@ -86,6 +136,11 @@ function AuthPage() {
           <Button type="submit" className="w-full" disabled={busy}>
             {busy ? "..." : mode === "signin" ? "Se connecter" : "Créer mon compte"}
           </Button>
+          {needsConfirmation && (
+            <Button type="button" variant="outline" className="w-full" disabled={busy || !email} onClick={resendConfirmation}>
+              Renvoyer l'email de confirmation
+            </Button>
+          )}
         </form>
 
         <p className="mt-5 text-center text-sm text-muted-foreground">

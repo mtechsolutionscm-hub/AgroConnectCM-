@@ -127,7 +127,7 @@ export const checkoutOrder = createServerFn({ method: "POST" })
     }));
     await supabase.from("order_items").insert(items);
 
-    // 6. Escrow row — via admin client to bypass insert policies (server-controlled)
+    // 6. Escrow row + plaintext delivery code (only buyer can SELECT via RLS)
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.from("order_escrow").insert({
       order_id: order.id,
@@ -140,6 +140,11 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       agency_id: data.agency_id,
       status: "held",
     });
+    await supabaseAdmin.from("order_delivery_codes").insert({
+      order_id: order.id,
+      code: deliveryCode,
+    });
+
 
     // 7. Pending points
     const points = Math.round((grandTotal * pointsRate) / 100);

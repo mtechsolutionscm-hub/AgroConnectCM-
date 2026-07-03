@@ -185,6 +185,8 @@ function AdminPage() {
           <TabsTrigger value="settings"><Settings2 className="mr-1 h-4 w-4" />Paramètres</TabsTrigger>
           <TabsTrigger value="agencies"><Truck className="mr-1 h-4 w-4" />Agences ({agencies.length})</TabsTrigger>
           <TabsTrigger value="disputes"><AlertTriangle className="mr-1 h-4 w-4" />Litiges ({disputes.length})</TabsTrigger>
+          <TabsTrigger value="coops"><Building2 className="mr-1 h-4 w-4" />Coopératives ({coops.length})</TabsTrigger>
+
         </TabsList>
 
         <TabsContent value="settings">

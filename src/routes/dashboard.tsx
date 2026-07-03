@@ -248,10 +248,11 @@ function SellerPanel() {
 }
 
 function SellerOrdersPanel() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
+  const allowed = !!user && (roles.includes("farmer") || roles.includes("cooperative") || roles.includes("transformer"));
   const qc = useQueryClient();
   const { data: items = [] } = useQuery({
-    queryKey: ["seller-order-items", user?.id], enabled: !!user,
+    queryKey: ["seller-order-items", user?.id], enabled: allowed,
     queryFn: async () => {
       const { data } = await supabase.from("order_items")
         .select("id, quantity, unit_price_cfa, title_snapshot, order_id, listings!inner(seller_id), orders(id, status, created_at, buyer_id)")

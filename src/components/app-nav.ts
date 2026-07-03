@@ -1,45 +1,36 @@
 import {
   Leaf, ShoppingBasket, LayoutDashboard, Users, Sparkles,
-  TrendingUp, GraduationCap, Briefcase, CloudRain, Wallet, Pencil,
-  Truck, Factory, Sprout, ShieldCheck, PiggyBank, Package, Bell,
-  User,
+  TrendingUp, Wallet, Truck, Factory, Sprout, ShieldCheck,
+  PiggyBank, Package, Bell, Pencil, User,
 } from "lucide-react";
+import {
+  MODULES, isModuleAllowed as isAllowedModule,
+  BUYER_ROLES, type Role, type ModuleDef,
+} from "@/lib/modules";
 
-// Aligned with DB app_role enum (+ "coop" alias for backwards-compat with legacy code)
-export type Role = "admin" | "customer" | "farmer" | "transformer" | "transporter" | "cooperative" | "coop";
+// Ré-exports pour compatibilité ascendante.
+export type { Role } from "@/lib/modules";
 export type NavItem = {
   to: string;
   label: string;
   icon: typeof Leaf;
   auth?: boolean;
   roles?: Role[];
-  hideForRoles?: Role[]; // NEW: explicit deny-list, e.g. hide cart from admin/transporter
+  hideForRoles?: Role[];
 };
 
-// Normalize "coop" (legacy) → "cooperative" (DB)
 const normalize = (r: Role): Role => (r === "coop" ? "cooperative" : r);
 const eq = (a: Role, b: Role) => normalize(a) === normalize(b);
+const hasAny = (roles: Role[], allowed: Role[]) =>
+  roles.some((r) => allowed.some((a) => eq(r, a)));
 
-const BUYER_ROLES: Role[] = ["customer", "farmer", "transformer", "cooperative"];
-const SELLER_ROLES: Role[] = ["farmer", "transformer", "cooperative"];
+const modToItem = (m: ModuleDef): NavItem => ({
+  to: m.path, label: m.label, icon: m.icon,
+  auth: m.auth, roles: m.roles, hideForRoles: m.hideForRoles,
+});
 
-export const NAV: NavItem[] = [
-  { to: "/", label: "Marché", icon: ShoppingBasket, hideForRoles: ["admin", "transporter"] },
-  { to: "/prix", label: "Prix marché", icon: TrendingUp },
-  { to: "/agribot", label: "AgriBot", icon: Sparkles, auth: true, roles: ["farmer", "transformer", "cooperative"] },
-  { to: "/alerts", label: "Climat", icon: CloudRain, roles: ["admin", "farmer", "transformer", "transporter", "cooperative"] },
-  { to: "/trainings", label: "Formations", icon: GraduationCap, hideForRoles: ["admin"] },
-  { to: "/jobs", label: "Emplois", icon: Briefcase, hideForRoles: ["admin"] },
-  { to: "/cooperatives", label: "Coopératives", icon: Users, hideForRoles: ["admin", "transporter"] },
-  { to: "/credit", label: "Crédit", icon: Wallet, auth: true, roles: ["farmer", "cooperative", "transformer"] },
-  { to: "/wallet", label: "Portefeuille", icon: PiggyBank, auth: true, hideForRoles: ["admin"] },
-  { to: "/orders", label: "Commandes", icon: Package, auth: true, roles: BUYER_ROLES },
-  { to: "/deliveries", label: "Livraisons", icon: Truck, auth: true, roles: ["admin", "transporter"] },
-  { to: "/dashboard", label: "Espace", icon: LayoutDashboard, auth: true, hideForRoles: ["admin"] },
-  { to: "/notifications", label: "Notifications", icon: Bell, auth: true },
-  { to: "/cms", label: "CMS contenu", icon: Pencil, auth: true, roles: ["admin"] },
-  { to: "/admin", label: "Administration", icon: ShieldCheck, auth: true, roles: ["admin"] },
-];
+/** Dérivé du registre : liste des modules affichés dans la navigation. */
+export const NAV: NavItem[] = MODULES.filter((m) => m.showInNav).map(modToItem);
 
 export const ROLE_PRIMARY: Record<Role, NavItem[]> = {
   admin: [
@@ -98,53 +89,34 @@ export function dedupe(items: NavItem[]): NavItem[] {
   return items.filter((i) => (seen.has(i.to) ? false : (seen.add(i.to), true)));
 }
 
-const hasAny = (roles: Role[], allowed: Role[]) =>
-  roles.some((r) => allowed.some((a) => eq(r, a)));
-
-/** Should the cart/checkout affordance appear for this user? */
 export function canShop(roles: Role[]): boolean {
-  // Anyone signed in with no role, or with a buyer role. Admins & pure transporters: no.
   if (roles.length === 0) return true;
   if (hasAny(roles, ["admin"]) && !hasAny(roles, BUYER_ROLES)) return false;
   if (hasAny(roles, ["transporter"]) && !hasAny(roles, BUYER_ROLES)) return false;
   return hasAny(roles, BUYER_ROLES);
 }
 
-/** True if user is allowed to view a given nav item.
- *  Multi-role users see a module as soon as ANY of their roles qualifies it.
- */
+/** Autorisation d'un item de navigation — délègue au registre des modules. */
 export function isAllowed(item: NavItem, isAuthenticated: boolean, roles: Role[]): boolean {
+  const mod = MODULES.find((m) => m.path === item.to);
+  if (mod) return isAllowedModule(mod, isAuthenticated, roles);
+  // Item hors registre : logique locale de secours.
   if (item.auth && !isAuthenticated) return false;
-  // Explicit allow-list wins: any matching role shows the item.
-  if (item.roles && item.roles.length) {
-    if (!isAuthenticated) return false;
-    return hasAny(roles, item.roles);
-  }
-  // No allow-list: hide only when EVERY role the user holds is in hideForRoles.
+  if (item.roles?.length) return isAuthenticated && hasAny(roles, item.roles);
   if (item.hideForRoles && roles.length) {
-    const allHidden = roles.every((r) => item.hideForRoles!.some((h) => eq(r, h)));
-    if (allHidden) return false;
+    if (roles.every((r) => item.hideForRoles!.some((h) => eq(r, h)))) return false;
   }
   return true;
 }
 
-/**
- * Filter NAV entries visible in sidebar + drawer for the given user/roles.
- */
 export function filterNavForUser(
-  nav: NavItem[],
-  isAuthenticated: boolean,
-  roles: Role[],
+  nav: NavItem[], isAuthenticated: boolean, roles: Role[],
 ): NavItem[] {
   return nav.filter((n) => isAllowed(n, isAuthenticated, roles));
 }
 
-/**
- * Compute the 4 role-aware quick-access items for the mobile bottom bar.
- */
 export function bottomNavForUser(
-  isAuthenticated: boolean,
-  roles: Role[],
+  isAuthenticated: boolean, roles: Role[],
 ): NavItem[] {
   if (!isAuthenticated) return GUEST_BOTTOM;
   const primary = roles.flatMap((r) => ROLE_PRIMARY[normalize(r)] ?? []);

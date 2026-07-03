@@ -11,6 +11,7 @@ import {
   NAV, bottomNavForUser, filterNavForUser, canShop,
   type Role, type NavItem,
 } from "@/components/app-nav";
+import { ModuleGate } from "@/components/module-gate";
 
 function isActive(pathname: string, to: string) {
   if (to === "/") return pathname === "/";
@@ -255,7 +256,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
 
-        <main className="flex-1 pb-20 lg:pb-0">{children}</main>
+        <main className="flex-1 pb-20 lg:pb-0"><ModuleGate>{children}</ModuleGate></main>
 
         {/* Mobile bottom nav — role-aware + More button */}
         <nav

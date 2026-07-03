@@ -110,16 +110,22 @@ export function canShop(roles: Role[]): boolean {
   return hasAny(roles, BUYER_ROLES);
 }
 
-/** True if user is allowed to view a given nav item. */
+/** True if user is allowed to view a given nav item.
+ *  Multi-role users see a module as soon as ANY of their roles qualifies it.
+ */
 export function isAllowed(item: NavItem, isAuthenticated: boolean, roles: Role[]): boolean {
   if (item.auth && !isAuthenticated) return false;
-  if (item.hideForRoles && roles.length && hasAny(roles, item.hideForRoles)) {
-    // hide unless user also holds a role explicitly on the allow-list
-    if (!item.roles || !hasAny(roles, item.roles)) return false;
+  // Explicit allow-list wins: any matching role shows the item.
+  if (item.roles && item.roles.length) {
+    if (!isAuthenticated) return false;
+    return hasAny(roles, item.roles);
   }
-  if (!item.roles) return true;
-  if (!isAuthenticated) return false;
-  return hasAny(roles, item.roles);
+  // No allow-list: hide only when EVERY role the user holds is in hideForRoles.
+  if (item.hideForRoles && roles.length) {
+    const allHidden = roles.every((r) => item.hideForRoles!.some((h) => eq(r, h)));
+    if (allHidden) return false;
+  }
+  return true;
 }
 
 /**

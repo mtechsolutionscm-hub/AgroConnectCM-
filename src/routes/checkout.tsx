@@ -60,7 +60,18 @@ function CheckoutPage() {
     queryFn: async () => {
       const { data } = await supabase.from("delivery_agencies")
         .select("*").eq("is_active", true).order("base_fee_fcfa");
-      return (data ?? []).filter((a: any) => !region || !a.region || a.region === region);
+      const all = (data ?? []) as any[];
+      if (!region) return all;
+      const norm = (s: string) => (s ?? "").toString().toLowerCase();
+      const match = all.filter((a: any) =>
+        !a.region ||
+        norm(a.region) === "national" ||
+        norm(a.region) === norm(region) ||
+        norm(a.zone) === norm(region) ||
+        norm(region).includes(norm(a.zone)) ||
+        norm(region).includes(norm(a.region)),
+      );
+      return match.length > 0 ? match : all;
     },
   });
   const agency = agencies.find((a: any) => a.id === agencyId);

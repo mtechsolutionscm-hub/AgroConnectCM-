@@ -126,7 +126,8 @@ function CustomerPanel() {
 
 /* ============= FARMER / SELLER ============= */
 function SellerPanel() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
+  const allowed = !!user && (roles.includes("farmer") || roles.includes("cooperative") || roles.includes("transformer"));
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
@@ -135,7 +136,7 @@ function SellerPanel() {
   });
 
   const { data: listings = [] } = useQuery({
-    queryKey: ["my-listings", user?.id], enabled: !!user,
+    queryKey: ["my-listings", user?.id], enabled: allowed,
     queryFn: async () => {
       const { data } = await supabase.from("listings").select("*").eq("seller_id", user!.id).order("created_at", { ascending: false });
       return data ?? [];
@@ -143,7 +144,7 @@ function SellerPanel() {
   });
 
   const { data: myCoops = [] } = useQuery({
-    queryKey: ["my-coops", user?.id], enabled: !!user,
+    queryKey: ["my-coops", user?.id], enabled: allowed,
     queryFn: async () => {
       const { data } = await supabase.from("cooperatives").select("id,name").eq("owner_id", user!.id);
       return data ?? [];
@@ -151,7 +152,7 @@ function SellerPanel() {
   });
 
   const { data: sales = [] } = useQuery({
-    queryKey: ["seller-sales", user?.id], enabled: !!user,
+    queryKey: ["seller-sales", user?.id], enabled: allowed,
     queryFn: async () => {
       const { data } = await supabase.from("order_items")
         .select("id, quantity, unit_price_cfa, listing_id, listings!inner(seller_id)")

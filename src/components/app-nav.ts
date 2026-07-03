@@ -1,38 +1,49 @@
 import {
   Leaf, ShoppingBasket, LayoutDashboard, Users, Sparkles,
   TrendingUp, GraduationCap, Briefcase, CloudRain, Wallet, Pencil,
-  Truck, Factory, Sprout, ShieldCheck, PiggyBank,
+  Truck, Factory, Sprout, ShieldCheck, PiggyBank, Package, Bell,
 } from "lucide-react";
 
-export type Role = "admin" | "customer" | "farmer" | "transformer" | "transporter" | "coop";
+// Aligned with DB app_role enum (+ "coop" alias for backwards-compat with legacy code)
+export type Role = "admin" | "customer" | "farmer" | "transformer" | "transporter" | "cooperative" | "coop";
 export type NavItem = {
   to: string;
   label: string;
   icon: typeof Leaf;
   auth?: boolean;
   roles?: Role[];
+  hideForRoles?: Role[]; // NEW: explicit deny-list, e.g. hide cart from admin/transporter
 };
 
+// Normalize "coop" (legacy) → "cooperative" (DB)
+const normalize = (r: Role): Role => (r === "coop" ? "cooperative" : r);
+const eq = (a: Role, b: Role) => normalize(a) === normalize(b);
+
+const BUYER_ROLES: Role[] = ["customer", "farmer", "transformer", "cooperative"];
+const SELLER_ROLES: Role[] = ["farmer", "transformer", "cooperative"];
+
 export const NAV: NavItem[] = [
-  { to: "/", label: "Marché", icon: ShoppingBasket },
+  { to: "/", label: "Marché", icon: ShoppingBasket, hideForRoles: ["admin", "transporter"] },
   { to: "/prix", label: "Prix marché", icon: TrendingUp },
-  { to: "/agribot", label: "AgriBot", icon: Sparkles, auth: true, roles: ["admin", "farmer", "transformer", "coop"] },
-  { to: "/alerts", label: "Climat", icon: CloudRain, roles: ["admin", "farmer", "transformer", "transporter", "coop"] },
+  { to: "/agribot", label: "AgriBot", icon: Sparkles, auth: true, roles: ["admin", "farmer", "transformer", "cooperative"] },
+  { to: "/alerts", label: "Climat", icon: CloudRain, roles: ["admin", "farmer", "transformer", "transporter", "cooperative"] },
   { to: "/trainings", label: "Formations", icon: GraduationCap },
   { to: "/jobs", label: "Emplois", icon: Briefcase },
-  { to: "/cooperatives", label: "Coopératives", icon: Users },
-  { to: "/credit", label: "Crédit", icon: Wallet, auth: true, roles: ["admin", "farmer", "coop", "transformer"] },
+  { to: "/cooperatives", label: "Coopératives", icon: Users, hideForRoles: ["admin", "transporter"] },
+  { to: "/credit", label: "Crédit", icon: Wallet, auth: true, roles: ["farmer", "cooperative", "transformer"] },
   { to: "/wallet", label: "Portefeuille", icon: PiggyBank, auth: true },
-  { to: "/orders", label: "Commandes", icon: ShoppingBasket, auth: true },
+  { to: "/orders", label: "Commandes", icon: Package, auth: true, roles: BUYER_ROLES },
   { to: "/deliveries", label: "Livraisons", icon: Truck, auth: true, roles: ["admin", "transporter"] },
-  { to: "/dashboard", label: "Espace", icon: LayoutDashboard, auth: true },
-  { to: "/cms", label: "CMS contenu", icon: Pencil, auth: true },
+  { to: "/dashboard", label: "Espace", icon: LayoutDashboard, auth: true, hideForRoles: ["admin"] },
+  { to: "/notifications", label: "Notifications", icon: Bell, auth: true },
+  { to: "/cms", label: "CMS contenu", icon: Pencil, auth: true, roles: ["admin"] },
+  { to: "/admin", label: "Administration", icon: ShieldCheck, auth: true, roles: ["admin"] },
 ];
 
 export const ROLE_PRIMARY: Record<Role, NavItem[]> = {
   admin: [
-    { to: "/dashboard", label: "Admin", icon: ShieldCheck },
-    { to: "/admin/focal-points", label: "Focaux", icon: Users },
+    { to: "/admin", label: "Admin", icon: ShieldCheck },
+    { to: "/notifications", label: "Alertes", icon: Bell },
     { to: "/prix", label: "Prix", icon: TrendingUp },
   ],
   farmer: [
@@ -46,9 +57,14 @@ export const ROLE_PRIMARY: Record<Role, NavItem[]> = {
     { to: "/agribot", label: "AgriBot", icon: Sparkles },
   ],
   transporter: [
-    { to: "/dashboard", label: "Courses", icon: Truck },
-    { to: "/", label: "Marché", icon: ShoppingBasket },
-    { to: "/alerts", label: "Climat", icon: CloudRain },
+    { to: "/deliveries", label: "Livraisons", icon: Truck },
+    { to: "/notifications", label: "Alertes", icon: Bell },
+    { to: "/wallet", label: "Solde", icon: PiggyBank },
+  ],
+  cooperative: [
+    { to: "/dashboard", label: "Coop", icon: Users },
+    { to: "/cooperatives", label: "Réseau", icon: Users },
+    { to: "/prix", label: "Prix", icon: TrendingUp },
   ],
   coop: [
     { to: "/dashboard", label: "Coop", icon: Users },
@@ -58,7 +74,7 @@ export const ROLE_PRIMARY: Record<Role, NavItem[]> = {
   customer: [
     { to: "/", label: "Marché", icon: ShoppingBasket },
     { to: "/cart", label: "Panier", icon: ShoppingBasket },
-    { to: "/dashboard", label: "Espace", icon: LayoutDashboard },
+    { to: "/orders", label: "Commandes", icon: Package },
   ],
 };
 
@@ -73,23 +89,39 @@ export function dedupe(items: NavItem[]): NavItem[] {
   return items.filter((i) => (seen.has(i.to) ? false : (seen.add(i.to), true)));
 }
 
+const hasAny = (roles: Role[], allowed: Role[]) =>
+  roles.some((r) => allowed.some((a) => eq(r, a)));
+
+/** Should the cart/checkout affordance appear for this user? */
+export function canShop(roles: Role[]): boolean {
+  // Anyone signed in with no role, or with a buyer role. Admins & pure transporters: no.
+  if (roles.length === 0) return true;
+  if (hasAny(roles, ["admin"]) && !hasAny(roles, BUYER_ROLES)) return false;
+  if (hasAny(roles, ["transporter"]) && !hasAny(roles, BUYER_ROLES)) return false;
+  return hasAny(roles, BUYER_ROLES);
+}
+
+/** True if user is allowed to view a given nav item. */
+export function isAllowed(item: NavItem, isAuthenticated: boolean, roles: Role[]): boolean {
+  if (item.auth && !isAuthenticated) return false;
+  if (item.hideForRoles && roles.length && hasAny(roles, item.hideForRoles)) {
+    // hide unless user also holds a role explicitly on the allow-list
+    if (!item.roles || !hasAny(roles, item.roles)) return false;
+  }
+  if (!item.roles) return true;
+  if (!isAuthenticated) return false;
+  return hasAny(roles, item.roles);
+}
+
 /**
  * Filter NAV entries visible in sidebar + drawer for the given user/roles.
- * - `auth: true` items require a signed-in user.
- * - `roles: [...]` items require the user to hold at least one listed role.
- * - Items without `roles` are visible to everyone (respecting `auth`).
  */
 export function filterNavForUser(
   nav: NavItem[],
   isAuthenticated: boolean,
   roles: Role[],
 ): NavItem[] {
-  return nav.filter((n) => {
-    if (n.auth && !isAuthenticated) return false;
-    if (!n.roles) return true;
-    if (!isAuthenticated) return false;
-    return roles.some((r) => n.roles!.includes(r));
-  });
+  return nav.filter((n) => isAllowed(n, isAuthenticated, roles));
 }
 
 /**
@@ -100,7 +132,7 @@ export function bottomNavForUser(
   roles: Role[],
 ): NavItem[] {
   if (!isAuthenticated) return GUEST_BOTTOM;
-  const primary = roles.flatMap((r) => ROLE_PRIMARY[r] ?? []);
+  const primary = roles.flatMap((r) => ROLE_PRIMARY[normalize(r)] ?? []);
   const base: NavItem[] = primary.length
     ? primary
     : [

@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { usePrefetchModules } from "@/hooks/use-prefetch-modules";
 import type { User, Session } from "@supabase/supabase-js";
 
 export type AppRole = "customer" | "farmer" | "cooperative" | "admin" | "transformer" | "transporter";
@@ -85,6 +86,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return () => sub.subscription.unsubscribe();
   }, [loadRoles, restoreSession]);
+
+  usePrefetchModules(user?.id, roles);
 
   const refresh = async () => loadRoles(user?.id);
   const signOut = async () => {

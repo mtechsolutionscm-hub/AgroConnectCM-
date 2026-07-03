@@ -151,22 +151,25 @@ function DeliveriesPage() {
         <DialogContent>
           <DialogHeader><DialogTitle>Confirmer la livraison</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Entrez votre PIN à 4 chiffres (défini à la première utilisation).
-            Le client devra ensuite entrer son propre code pour libérer les fonds.
+            Demandez au client son <strong>code de livraison à 8 chiffres</strong> et saisissez-le
+            ci-dessous. La saisie du bon code débloque immédiatement le paiement au vendeur.
           </p>
           <div>
-            <Label>PIN</Label>
-            <Input inputMode="numeric" maxLength={4} value={pin}
+            <Label>Code de livraison (8 chiffres)</Label>
+            <Input inputMode="numeric" maxLength={8} value={pin}
+              placeholder="12345678"
+              className="text-center font-mono text-xl tracking-widest"
               onChange={(e) => setPin(e.target.value.replace(/\D/g,""))} />
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setSignOrderId(null)}>Annuler</Button>
-            <Button onClick={() => sig.mutate()} disabled={sig.isPending || pin.length !== 4}>
+            <Button onClick={() => sig.mutate()} disabled={sig.isPending || pin.length !== 8}>
               {sig.isPending ? "…" : "Confirmer"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
     </div>
   );
 }

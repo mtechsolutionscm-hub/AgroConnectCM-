@@ -156,6 +156,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar */}
         <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-border/60 bg-forest px-4 text-cream lg:h-16">
+          {canGoBack && (
+            <button
+              type="button"
+              onClick={goBack}
+              aria-label="Retour"
+              className="grid h-9 w-9 place-items-center rounded-lg hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf"
+            >
+              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
           <Link to="/" className="flex min-w-0 items-center gap-2 font-display text-lg font-black lg:hidden">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white">
               <img src={logoAsset.url} alt="AgroConnect" className="h-7 w-7 object-contain" />

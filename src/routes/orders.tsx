@@ -89,6 +89,13 @@ function OrdersPage() {
                 {o.delivery_address && (
                   <p className="mt-3 text-xs text-muted-foreground">📍 {o.delivery_address}</p>
                 )}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button asChild size="sm" variant="outline">
+                    <Link to="/orders/$id" params={{ id: o.id }}>
+                      <MapPin className="mr-1 h-3.5 w-3.5" />Suivre la commande
+                    </Link>
+                  </Button>
+                </div>
               </Card>
             );
           })}

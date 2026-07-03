@@ -243,8 +243,14 @@ function CheckoutPage() {
             <Truck className="h-3 w-3" /> Escrow : le vendeur est payé après votre confirmation
           </Badge>
 
+          {subtotal < 5000 && (
+            <p className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-800">
+              Montant minimum de commande : <strong>5 000 FCFA</strong>. Ajoutez plus d'articles pour continuer.
+            </p>
+          )}
+
           <Button className="mt-4 w-full" size="lg"
-            onClick={() => mut.mutate()} disabled={mut.isPending}>
+            onClick={() => mut.mutate()} disabled={mut.isPending || subtotal < 5000}>
             {mut.isPending ? "Traitement…" : "Confirmer et payer"}
           </Button>
         </Card>

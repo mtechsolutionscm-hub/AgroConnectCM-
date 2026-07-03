@@ -19,8 +19,9 @@ import {
   listAdminOrders, listAdminUsers, setUserRole, listAdminTransactions,
 } from "@/lib/admin.functions";
 import { generateCoopCredentials } from "@/lib/coop-auth.functions";
+import { seedDemoData } from "@/lib/demo-seed.functions";
 import { fcfa, dateShort } from "@/lib/format";
-import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet } from "lucide-react";
+import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet, Database } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 
@@ -46,6 +47,16 @@ function AdminPage() {
   const listUsersFn = useServerFn(listAdminUsers);
   const listTxFn = useServerFn(listAdminTransactions);
   const setRoleFn = useServerFn(setUserRole);
+  const seedDemoFn = useServerFn(seedDemoData);
+  const seedMut = useMutation({
+    mutationFn: () => seedDemoFn(),
+    onSuccess: (res: any) => {
+      const s = res?.summary ?? {};
+      toast.success(`Données de démo chargées — ${s.cooperatives ?? 0} coops, ${s.market_prices ?? 0} prix, ${s.trainings ?? 0} formations, ${s.alerts ?? 0} alertes, ${s.jobs ?? 0} emplois, ${s.delivery_agencies ?? 0} transporteurs, ${s.listings ?? 0} produits.`);
+      qc.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
 
 
@@ -217,6 +228,7 @@ function AdminPage() {
           <TabsTrigger value="orders"><Package className="mr-1 h-4 w-4" />Commandes ({adminOrders.length})</TabsTrigger>
           <TabsTrigger value="users"><Users className="mr-1 h-4 w-4" />Utilisateurs ({adminUsers.length})</TabsTrigger>
           <TabsTrigger value="transactions"><Wallet className="mr-1 h-4 w-4" />Transactions</TabsTrigger>
+          <TabsTrigger value="demo"><Database className="mr-1 h-4 w-4" />Démo</TabsTrigger>
         </TabsList>
 
         <TabsContent value="settings">
@@ -510,6 +522,29 @@ function AdminPage() {
                 ))}
               </ul>
             )}
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="demo">
+          <Card className="max-w-2xl p-6">
+            <div className="mb-4 flex items-center gap-2">
+              <Database className="h-5 w-5 text-primary" />
+              <h2 className="font-display text-lg font-bold">Données de démonstration</h2>
+            </div>
+            <p className="mb-4 text-sm text-muted-foreground">
+              Injecte un jeu de données réaliste pour les démos utilisateurs&nbsp;:
+              5 coopératives (Adamaoua, Ouest, Centre, Nord, Littoral), 9 prix indicatifs,
+              5 formations, 5 alertes climatiques, 5 offres d'emploi, 5 transporteurs
+              (moto → camion) et 5 produits au marché. Idempotent&nbsp;: relancer met à jour les entrées existantes.
+            </p>
+            <ul className="mb-4 space-y-1 text-xs text-muted-foreground">
+              <li>• Coopératives, prix, formations, alertes, emplois, transporteurs, produits</li>
+              <li>• Montant minimum de commande&nbsp;: 5 000 FCFA (déjà appliqué au checkout)</li>
+              <li>• Les nouveaux enregistrements sont attribués à votre compte administrateur</li>
+            </ul>
+            <Button onClick={() => seedMut.mutate()} disabled={seedMut.isPending}>
+              {seedMut.isPending ? "Chargement…" : "Charger les données de démo"}
+            </Button>
           </Card>
         </TabsContent>
       </Tabs>

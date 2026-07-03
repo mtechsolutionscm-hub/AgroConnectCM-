@@ -9,7 +9,8 @@ const COOKIE = "coop_session";
 const SESSION_TTL_DAYS = 7;
 
 // --- helpers -----------------------------------------------------
-const generatePassword = () => {
+const generatePassword = async () => {
+  const { randomBytes } = await import("node:crypto");
   // 12-char human-friendly password: uppercase + digits (no ambiguous chars)
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const buf = randomBytes(12);
@@ -17,6 +18,7 @@ const generatePassword = () => {
   for (let i = 0; i < 12; i++) out += alphabet[buf[i] % alphabet.length];
   return out;
 };
+
 
 const buildLoginId = (coopId: string) =>
   `coop-${coopId.replace(/-/g, "").slice(0, 8)}`;

@@ -12,9 +12,10 @@ import { MapPin, Star, ShoppingBasket, Zap, Minus, Plus, Truck, ShieldCheck } fr
 import { toast } from "sonner";
 
 import { RedirectRoles } from "@/components/redirect-roles";
+import { canShop, type Role } from "@/components/app-nav";
 
 export const Route = createFileRoute("/listings/$id")({
-  component: () => <RedirectRoles roles={["admin"]} to="/admin"><ListingDetail /></RedirectRoles>,
+  component: () => <RedirectRoles roles={["admin", "transporter"]} to="/"><ListingDetail /></RedirectRoles>,
 });
 
 function ListingDetail() {

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as TrainingsRouteImport } from './routes/trainings'
 import { Route as TrackRouteImport } from './routes/track'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as PrixRouteImport } from './routes/prix'
 import { Route as OrdersRouteImport } from './routes/orders'
@@ -52,6 +53,11 @@ const TrainingsRoute = TrainingsRouteImport.update({
 const TrackRoute = TrackRouteImport.update({
   id: '/track',
   path: '/track',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfilRoute = ProfilRouteImport.update({
@@ -207,6 +213,7 @@ export interface FileRoutesByFullPath {
   '/orders': typeof OrdersRouteWithChildren
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
+  '/support': typeof SupportRoute
   '/track': typeof TrackRoute
   '/trainings': typeof TrainingsRoute
   '/wallet': typeof WalletRoute
@@ -238,6 +245,7 @@ export interface FileRoutesByTo {
   '/orders': typeof OrdersRouteWithChildren
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
+  '/support': typeof SupportRoute
   '/track': typeof TrackRoute
   '/trainings': typeof TrainingsRoute
   '/wallet': typeof WalletRoute
@@ -270,6 +278,7 @@ export interface FileRoutesById {
   '/orders': typeof OrdersRouteWithChildren
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
+  '/support': typeof SupportRoute
   '/track': typeof TrackRoute
   '/trainings': typeof TrainingsRoute
   '/wallet': typeof WalletRoute
@@ -303,6 +312,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/prix'
     | '/profil'
+    | '/support'
     | '/track'
     | '/trainings'
     | '/wallet'
@@ -334,6 +344,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/prix'
     | '/profil'
+    | '/support'
     | '/track'
     | '/trainings'
     | '/wallet'
@@ -365,6 +376,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/prix'
     | '/profil'
+    | '/support'
     | '/track'
     | '/trainings'
     | '/wallet'
@@ -397,6 +409,7 @@ export interface RootRouteChildren {
   OrdersRoute: typeof OrdersRouteWithChildren
   PrixRoute: typeof PrixRoute
   ProfilRoute: typeof ProfilRoute
+  SupportRoute: typeof SupportRoute
   TrackRoute: typeof TrackRoute
   TrainingsRoute: typeof TrainingsRoute
   WalletRoute: typeof WalletRoute
@@ -427,6 +440,13 @@ declare module '@tanstack/react-router' {
       path: '/track'
       fullPath: '/track'
       preLoaderRoute: typeof TrackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profil': {
@@ -667,6 +687,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrdersRoute: OrdersRouteWithChildren,
   PrixRoute: PrixRoute,
   ProfilRoute: ProfilRoute,
+  SupportRoute: SupportRoute,
   TrackRoute: TrackRoute,
   TrainingsRoute: TrainingsRoute,
   WalletRoute: WalletRoute,

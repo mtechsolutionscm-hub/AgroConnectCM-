@@ -29,6 +29,7 @@ function recentlyDismissed() {
 export function PwaInstallPrompt() {
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
 
   useEffect(() => {
     if (!isAndroid() || isStandalone() || recentlyDismissed()) return;
@@ -45,7 +46,9 @@ export function PwaInstallPrompt() {
 
     window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
     window.addEventListener("appinstalled", onInstalled);
+    const fallbackTimer = window.setTimeout(() => setVisible((current) => current || !recentlyDismissed()), 1600);
     return () => {
+      window.clearTimeout(fallbackTimer);
       window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
       window.removeEventListener("appinstalled", onInstalled);
     };
@@ -57,7 +60,10 @@ export function PwaInstallPrompt() {
   };
 
   const install = async () => {
-    if (!installEvent) return;
+    if (!installEvent) {
+      setShowHelp(true);
+      return;
+    }
     await installEvent.prompt();
     const choice = await installEvent.userChoice;
     if (choice.outcome === "dismissed") {
@@ -67,7 +73,7 @@ export function PwaInstallPrompt() {
     setInstallEvent(null);
   };
 
-  if (!visible || !installEvent) return null;
+  if (!visible) return null;
 
   return (
     <div className="fixed inset-x-3 z-50 rounded-lg border border-border bg-card p-3 text-card-foreground shadow-lift lg:hidden" style={{ bottom: "calc(env(safe-area-inset-bottom) + 4.5rem)" }}>
@@ -77,9 +83,11 @@ export function PwaInstallPrompt() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold">Installer AgroConnect</p>
-          <p className="text-xs text-muted-foreground">Accès rapide depuis votre téléphone Android.</p>
+          <p className="text-xs text-muted-foreground">
+            {showHelp ? "Ouvrez le menu Chrome ⋮ puis choisissez Installer l'application." : "Accès rapide depuis votre téléphone Android."}
+          </p>
         </div>
-        <Button type="button" size="sm" onClick={install}>Installer</Button>
+        <Button type="button" size="sm" onClick={install}>{installEvent ? "Installer" : "Voir"}</Button>
         <button type="button" onClick={dismiss} className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted" aria-label="Fermer">
           <i className="fa-solid fa-xmark" aria-hidden="true" />
         </button>

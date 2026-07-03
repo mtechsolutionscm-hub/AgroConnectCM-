@@ -19,8 +19,9 @@ import {
   listAdminOrders, listAdminUsers, setUserRole, listAdminTransactions,
 } from "@/lib/admin.functions";
 import { generateCoopCredentials } from "@/lib/coop-auth.functions";
+import { seedDemoData } from "@/lib/demo-seed.functions";
 import { fcfa, dateShort } from "@/lib/format";
-import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet } from "lucide-react";
+import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet, Database } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 
@@ -46,6 +47,16 @@ function AdminPage() {
   const listUsersFn = useServerFn(listAdminUsers);
   const listTxFn = useServerFn(listAdminTransactions);
   const setRoleFn = useServerFn(setUserRole);
+  const seedDemoFn = useServerFn(seedDemoData);
+  const seedMut = useMutation({
+    mutationFn: () => seedDemoFn(),
+    onSuccess: (res: any) => {
+      const s = res?.summary ?? {};
+      toast.success(`Données de démo chargées — ${s.cooperatives ?? 0} coops, ${s.market_prices ?? 0} prix, ${s.trainings ?? 0} formations, ${s.alerts ?? 0} alertes, ${s.jobs ?? 0} emplois, ${s.delivery_agencies ?? 0} transporteurs, ${s.listings ?? 0} produits.`);
+      qc.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
 
 
@@ -217,6 +228,7 @@ function AdminPage() {
           <TabsTrigger value="orders"><Package className="mr-1 h-4 w-4" />Commandes ({adminOrders.length})</TabsTrigger>
           <TabsTrigger value="users"><Users className="mr-1 h-4 w-4" />Utilisateurs ({adminUsers.length})</TabsTrigger>
           <TabsTrigger value="transactions"><Wallet className="mr-1 h-4 w-4" />Transactions</TabsTrigger>
+          <TabsTrigger value="demo"><Database className="mr-1 h-4 w-4" />Démo</TabsTrigger>
         </TabsList>
 
         <TabsContent value="settings">

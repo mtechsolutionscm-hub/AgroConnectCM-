@@ -134,16 +134,16 @@ describe("filterNavForUser — sidebar totals per role", () => {
 });
 
 describe("bottomNavForUser — mobile bar per role", () => {
-  it("guest gets the fixed guest set (3 items)", () => {
+  it("guest gets the fixed guest set (4 items)", () => {
     const items = bottomNavForUser(false, []).map((n) => n.to);
-    expect(items).toHaveLength(3);
-    expect(items).toEqual(["/", "/prix", "/cooperatives"]);
+    expect(items).toHaveLength(4);
+    expect(items).toEqual(["/", "/prix", "/cooperatives", "/auth"]);
   });
 
-  it.each(ROLES)("role %s gets exactly 3 unique quick actions", (role) => {
+  it.each(ROLES)("role %s gets exactly 4 unique quick actions", (role) => {
     const items = bottomNavForUser(true, [role]);
-    expect(items).toHaveLength(3);
-    expect(new Set(items.map((i) => i.to)).size).toBe(3);
+    expect(items).toHaveLength(4);
+    expect(new Set(items.map((i) => i.to)).size).toBe(4);
   });
 
   it("admin bottom bar never links to marketplace or cart", () => {

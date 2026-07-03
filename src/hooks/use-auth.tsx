@@ -1,4 +1,6 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
 
@@ -16,35 +18,84 @@ type AuthCtx = {
 const Ctx = createContext<AuthCtx | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [loading, setLoading] = useState(true);
+  const rolesRequest = useRef(0);
 
-  const loadRoles = async (uid: string | undefined) => {
-    if (!uid) return setRoles([]);
-    const { data } = await supabase.from("user_roles").select("role").eq("user_id", uid);
+  const loadRoles = useCallback(async (uid: string | undefined) => {
+    const requestId = ++rolesRequest.current;
+    if (!uid) {
+      setRoles([]);
+      return;
+    }
+    const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", uid);
+    if (requestId !== rolesRequest.current) return;
+    if (error) {
+      console.warn("Unable to load user roles", error.message);
+      setRoles([]);
+      return;
+    }
     setRoles(((data ?? []) as { role: AppRole }[]).map((r) => r.role));
-  };
+  }, []);
+
+  const restoreSession = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const nextSession = sessionData.session;
+      if (!nextSession) {
+        setSession(null);
+        setUser(null);
+        await loadRoles(undefined);
+        return;
+      }
+
+      const { data: userData, error } = await supabase.auth.getUser();
+      if (error || !userData.user) {
+        await supabase.auth.signOut();
+        setSession(null);
+        setUser(null);
+        await loadRoles(undefined);
+        return;
+      }
+
+      setSession(nextSession);
+      setUser(userData.user);
+      await loadRoles(userData.user.id);
+    } finally {
+      setLoading(false);
+    }
+  }, [loadRoles]);
 
   useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange((_evt, s) => {
+    let initialSessionRestored = false;
+    const { data: sub } = supabase.auth.onAuthStateChange((evt, s) => {
+      if (evt === "INITIAL_SESSION" && !initialSessionRestored) return;
       setSession(s);
       setUser(s?.user ?? null);
-      // Defer supabase call to avoid deadlock
-      setTimeout(() => loadRoles(s?.user?.id), 0);
+      setLoading(false);
+      setTimeout(() => { void loadRoles(s?.user?.id); }, 0);
     });
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setUser(data.session?.user ?? null);
-      loadRoles(data.session?.user?.id).finally(() => setLoading(false));
+    restoreSession().finally(() => {
+      initialSessionRestored = true;
     });
     return () => sub.subscription.unsubscribe();
-  }, []);
+  }, [loadRoles, restoreSession]);
 
   const refresh = async () => loadRoles(user?.id);
   const signOut = async () => {
+    await queryClient.cancelQueries();
+    queryClient.clear();
     await supabase.auth.signOut();
+    setSession(null);
+    setUser(null);
+    setRoles([]);
+    setLoading(false);
+    navigate({ to: "/auth", replace: true });
   };
 
   return (

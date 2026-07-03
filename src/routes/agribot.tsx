@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Sparkles, Send, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { RoleGuard } from "@/components/role-guard";
 
 export const Route = createFileRoute("/agribot")({
   head: () => ({
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/agribot")({
       { name: "description", content: "Assistant IA agricole : conseils culturaux, calendrier, climat, marché — personnalisés selon votre région et votre rôle." },
     ],
   }),
-  component: AgriBotPage,
+  component: () => <RoleGuard allow={["farmer", "transformer", "cooperative", "admin"]}><AgriBotPage /></RoleGuard>,
 });
 
 const SUGGESTIONS = [

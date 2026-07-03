@@ -8,9 +8,11 @@ import { Button } from "@/components/ui/button";
 import { fcfa } from "@/lib/format";
 import { Trash2, ShoppingBasket } from "lucide-react";
 
+import { RoleGuard } from "@/components/role-guard";
+
 export const Route = createFileRoute("/cart")({
   head: () => ({ meta: [{ title: "Panier — AgroConnect" }] }),
-  component: CartPage,
+  component: () => <RoleGuard allow="buyers"><CartPage /></RoleGuard>,
 });
 
 type CartRow = {

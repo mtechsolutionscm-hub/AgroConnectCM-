@@ -17,9 +17,11 @@ import { Truck, Building2, CheckCircle2, Radio } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useAgentTracker } from "@/hooks/use-agent-tracker";
 
+import { RoleGuard } from "@/components/role-guard";
+
 export const Route = createFileRoute("/deliveries")({
   head: () => ({ meta: [{ title: "Livraisons — AgroConnect" }] }),
-  component: DeliveriesPage,
+  component: () => <RoleGuard allow={["transporter", "admin"]}><DeliveriesPage /></RoleGuard>,
 });
 
 function DeliveriesPage() {

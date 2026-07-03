@@ -166,14 +166,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </span>
                   )}
                 </Link>
-                <Link to="/cart" className="relative rounded-lg p-2 hover:bg-white/10" aria-label="Panier">
-                  <ShoppingBasket className="h-5 w-5" />
-                  {cartCount > 0 && (
-                    <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-forest">
-                      {cartCount}
-                    </span>
-                  )}
-                </Link>
+                {canShop(roles) && (
+                  <Link to="/cart" className="relative rounded-lg p-2 hover:bg-white/10" aria-label="Panier">
+                    <ShoppingBasket className="h-5 w-5" />
+                    {cartCount > 0 && (
+                      <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-forest">
+                        {cartCount}
+                      </span>
+                    )}
+                  </Link>
+                )}
                 <Link to="/profil" className="hidden rounded-lg p-2 hover:bg-white/10 lg:inline-block" aria-label="Profil">
                   <UserIcon className="h-5 w-5" />
                 </Link>

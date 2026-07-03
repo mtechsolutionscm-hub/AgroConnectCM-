@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CATEGORIES, fcfa, dateShort } from "@/lib/format";
 import { Pencil, Save, Trash2, Check, X, ShieldCheck, Truck, Factory, Users, ShoppingBasket, Sprout } from "lucide-react";
 import { toast } from "sonner";
+import { ListingImageUploader } from "@/components/listing-image-uploader";
 
 export const Route = createFileRoute("/cms")({
   head: () => ({ meta: [{ title: "CMS — Gérer mon contenu | AgroConnect" }, { name: "description", content: "Espace de gestion de contenu adapté à chaque type d'utilisateur AgroConnect." }] }),
@@ -75,7 +76,7 @@ function CmsPage() {
 type Listing = {
   id: string; title: string; description: string | null; category: string; unit: string;
   price_cfa: number; stock: number; region: string | null; image_url: string | null;
-  is_active: boolean; cooperative_id: string | null;
+  image_urls: string[]; is_active: boolean; cooperative_id: string | null;
 };
 
 function FarmerCms() {
@@ -84,7 +85,7 @@ function FarmerCms() {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Partial<Listing>>({});
   const [creating, setCreating] = useState(false);
-  const emptyNew: Partial<Listing> = { title: "", description: "", category: CATEGORIES[0], unit: "kg", price_cfa: 1000, stock: 10, region: "", image_url: "", is_active: true };
+  const emptyNew: Partial<Listing> = { title: "", description: "", category: CATEGORIES[0], unit: "kg", price_cfa: 1000, stock: 10, region: "", image_urls: [], is_active: true };
   const [newRow, setNewRow] = useState<Partial<Listing>>(emptyNew);
 
   const { data: listings = [] } = useQuery({
@@ -100,10 +101,14 @@ function FarmerCms() {
 
   const save = async () => {
     if (!editing) return;
+    const imgs = (draft.image_urls ?? []) as string[];
+    if (draft.is_active && (imgs.length < 5 || imgs.length > 10)) {
+      return toast.error("Une annonce active doit contenir entre 5 et 10 photos");
+    }
     const { error } = await supabase.from("listings").update({
       title: draft.title!, description: draft.description ?? null, category: draft.category!, unit: draft.unit!,
       price_cfa: Number(draft.price_cfa) || 0, stock: Number(draft.stock) || 0, region: draft.region ?? null,
-      image_url: draft.image_url ?? null, is_active: !!draft.is_active,
+      image_urls: imgs, is_active: !!draft.is_active,
     }).eq("id", editing);
     if (error) return toast.error(error.message);
     toast.success("Produit mis à jour"); cancel();
@@ -113,10 +118,13 @@ function FarmerCms() {
 
   const create = async () => {
     if (!user || !newRow.title?.trim()) return toast.error("Titre requis");
+    const imgs = (newRow.image_urls ?? []) as string[];
+    if (imgs.length < 5) return toast.error(`Ajoutez au moins 5 photos (${imgs.length}/5)`);
+    if (imgs.length > 10) return toast.error("Maximum 10 photos");
     const { error } = await supabase.from("listings").insert({
       seller_id: user.id, title: newRow.title!, description: newRow.description ?? null,
       category: newRow.category!, unit: newRow.unit!, price_cfa: Number(newRow.price_cfa) || 0,
-      stock: Number(newRow.stock) || 0, region: newRow.region ?? null, image_url: newRow.image_url ?? null,
+      stock: Number(newRow.stock) || 0, region: newRow.region ?? null, image_urls: imgs,
       is_active: newRow.is_active ?? true,
     });
     if (error) return toast.error(error.message);
@@ -178,6 +186,8 @@ function FarmerCms() {
 }
 
 function ListingForm({ value, onChange, onSubmit, submitLabel }: { value: Partial<Listing>; onChange: (v: Partial<Listing>) => void; onSubmit: () => void; submitLabel: string }) {
+  const imgs = (value.image_urls ?? []) as string[];
+  const canSubmit = !value.is_active || (imgs.length >= 5 && imgs.length <= 10);
   return (
     <Card className="border-primary/30 bg-primary/5 p-4">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -192,11 +202,25 @@ function ListingForm({ value, onChange, onSubmit, submitLabel }: { value: Partia
         <div><Label>Unité</Label><Input value={value.unit ?? "kg"} onChange={(e) => onChange({ ...value, unit: e.target.value })} /></div>
         <div><Label>Prix (FCFA)</Label><Input type="number" value={value.price_cfa ?? 0} onChange={(e) => onChange({ ...value, price_cfa: +e.target.value })} /></div>
         <div><Label>Stock</Label><Input type="number" value={value.stock ?? 0} onChange={(e) => onChange({ ...value, stock: +e.target.value })} /></div>
-        <div><Label>Région</Label><Input value={value.region ?? ""} onChange={(e) => onChange({ ...value, region: e.target.value })} /></div>
-        <div><Label>Image URL</Label><Input value={value.image_url ?? ""} onChange={(e) => onChange({ ...value, image_url: e.target.value })} /></div>
-        <div className="flex items-center gap-2 sm:col-span-2"><Switch checked={!!value.is_active} onCheckedChange={(v) => onChange({ ...value, is_active: v })} /><span className="text-sm">Actif</span></div>
+        <div className="sm:col-span-2"><Label>Région</Label><Input value={value.region ?? ""} onChange={(e) => onChange({ ...value, region: e.target.value })} /></div>
+        <div className="sm:col-span-2">
+          <Label className="mb-2 block">Photos du produit (5 à 10, 5 Mo max chacune)</Label>
+          <ListingImageUploader
+            value={imgs}
+            onChange={(urls) => onChange({ ...value, image_urls: urls })}
+            listingId={value.id}
+          />
+        </div>
+        <div className="flex items-center gap-2 sm:col-span-2"><Switch checked={!!value.is_active} onCheckedChange={(v) => onChange({ ...value, is_active: v })} /><span className="text-sm">Actif (visible sur le marché)</span></div>
       </div>
-      <Button className="mt-3" onClick={onSubmit}><Save className="mr-1 h-4 w-4" /> {submitLabel}</Button>
+      <Button className="mt-3" onClick={onSubmit} disabled={!canSubmit}>
+        <Save className="mr-1 h-4 w-4" /> {submitLabel}
+      </Button>
+      {!canSubmit && (
+        <p className="mt-2 text-xs text-amber-600">
+          Ajoutez entre 5 et 10 photos avant de publier une annonce active.
+        </p>
+      )}
     </Card>
   );
 }

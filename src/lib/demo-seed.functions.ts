@@ -60,12 +60,53 @@ const AGENCIES = [
   { name: "Mbolo Livraison",  vehicle_type: "Camionnette",capacity_kg: 3000,  region: "Littoral", zone: "Douala",     base_fee_fcfa: 10000, availability: "Disponible", fare_label: "10 000 FCFA" },
 ];
 
+// Real produce photos from Unsplash (public CDN). Each listing gets 5 photos.
+const UNSPLASH = (id: string) => `https://images.unsplash.com/${id}?w=1200&auto=format&fit=crop&q=80`;
+
+const IMGS = {
+  mais: [
+    UNSPLASH("photo-1601593768799-76ce7d5eaadf"), // corn cobs
+    UNSPLASH("photo-1551754655-cd27e38d2076"),    // corn field
+    UNSPLASH("photo-1596273312170-83a3a3d3a05e"), // shelled corn
+    UNSPLASH("photo-1518977676601-b53f82aba655"), // yellow corn
+    UNSPLASH("photo-1500595046743-cd271d694d30"), // corn kernels
+  ],
+  soja: [
+    UNSPLASH("photo-1620812097822-e5c98e9d90dc"), // soybeans in hand
+    UNSPLASH("photo-1601058272261-6c8f9e778a91"), // soybean pods
+    UNSPLASH("photo-1594282486552-05b4d80fbb9f"), // soy sack
+    UNSPLASH("photo-1584967918708-2701e56d1c15"), // soybean field
+    UNSPLASH("photo-1585155770447-2f66e2a397b5"), // soybeans bowl
+  ],
+  riz: [
+    UNSPLASH("photo-1586201375761-83865001e31c"), // rice bowl
+    UNSPLASH("photo-1550459389-1b9d8ec1c0d6"),    // rice sacks
+    UNSPLASH("photo-1568347355280-d33fdf77d42a"), // paddy field
+    UNSPLASH("photo-1594736797933-d0201ba2fe65"), // rice harvest
+    UNSPLASH("photo-1536304993881-ff6e9eefa2a6"), // rice grains
+  ],
+  manioc: [
+    UNSPLASH("photo-1596040033229-a9821ebd058d"), // cassava roots
+    UNSPLASH("photo-1615485500704-8e990f9900f7"), // cassava peeled
+    UNSPLASH("photo-1610348725531-843dff563e2c"), // tuber market
+    UNSPLASH("photo-1568702846914-96b305d2aaeb"), // root vegetables
+    UNSPLASH("photo-1518843875459-f738682238a6"), // fresh roots
+  ],
+  tomates: [
+    UNSPLASH("photo-1592924357228-91a4daadcfea"), // red tomatoes cluster
+    UNSPLASH("photo-1546470427-e26264be0b0d"),    // fresh tomato basket
+    UNSPLASH("photo-1524593166156-312f362cada0"), // tomato harvest
+    UNSPLASH("photo-1607305387299-a3d9611cd469"), // tomato varieties
+    UNSPLASH("photo-1582284540020-8acbe03f4924"), // tomato closeup
+  ],
+};
+
 const LISTINGS = [
-  { title: "Maïs (3 tonnes)",   category: "cereales",  unit: "kg", price_cfa: 350, stock: 3000, region: "Ngaoundéré", description: "Maïs local, sac de 100 kg disponible." },
-  { title: "Soja (2 tonnes)",   category: "cereales",  unit: "kg", price_cfa: 600, stock: 2000, region: "Tibati",     description: "Soja de qualité, région Adamaoua." },
-  { title: "Riz paddy (5 tonnes)", category: "cereales", unit: "kg", price_cfa: 450, stock: 5000, region: "Garoua",   description: "Riz paddy de la vallée de la Bénoué." },
-  { title: "Manioc frais (4 tonnes)", category: "tubercules", unit: "kg", price_cfa: 250, stock: 4000, region: "Douala", description: "Manioc frais du Littoral." },
-  { title: "Tomates fraîches (1 tonne)", category: "legumes", unit: "kg", price_cfa: 800, stock: 1000, region: "Bafoussam", description: "Tomates fraîches de l'Ouest." },
+  { title: "Maïs (3 tonnes)",   category: "cereales",  unit: "kg", price_cfa: 350, stock: 3000, region: "Ngaoundéré", description: "Maïs local, sac de 100 kg disponible.", image_urls: IMGS.mais },
+  { title: "Soja (2 tonnes)",   category: "cereales",  unit: "kg", price_cfa: 600, stock: 2000, region: "Tibati",     description: "Soja de qualité, région Adamaoua.", image_urls: IMGS.soja },
+  { title: "Riz paddy (5 tonnes)", category: "cereales", unit: "kg", price_cfa: 450, stock: 5000, region: "Garoua",   description: "Riz paddy de la vallée de la Bénoué.", image_urls: IMGS.riz },
+  { title: "Manioc frais (4 tonnes)", category: "tubercules", unit: "kg", price_cfa: 250, stock: 4000, region: "Douala", description: "Manioc frais du Littoral.", image_urls: IMGS.manioc },
+  { title: "Tomates fraîches (1 tonne)", category: "legumes", unit: "kg", price_cfa: 800, stock: 1000, region: "Bafoussam", description: "Tomates fraîches de l'Ouest.", image_urls: IMGS.tomates },
 ];
 
 export const seedDemoData = createServerFn({ method: "POST" })

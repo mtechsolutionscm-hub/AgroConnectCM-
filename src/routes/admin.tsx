@@ -20,8 +20,9 @@ import {
 } from "@/lib/admin.functions";
 import { generateCoopCredentials } from "@/lib/coop-auth.functions";
 import { seedDemoData } from "@/lib/demo-seed.functions";
+import { reconcileNotchpayNow } from "@/lib/notchpay-admin.functions";
 import { fcfa, dateShort } from "@/lib/format";
-import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet, Database } from "lucide-react";
+import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet, Database, RefreshCw } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 
@@ -500,6 +501,16 @@ function AdminPage() {
         </TabsContent>
 
         <TabsContent value="transactions">
+          <Card className="mb-4 flex flex-wrap items-center justify-between gap-3 p-4">
+            <div>
+              <h3 className="font-display text-sm font-bold">Réconciliation NotchPay</h3>
+              <p className="text-xs text-muted-foreground">
+                Vérifie et met à jour toutes les transactions en attente (jusqu'à 30 jours).
+                S'exécute automatiquement toutes les 5 minutes.
+              </p>
+            </div>
+            <ReconcileButton />
+          </Card>
           <Card className="p-4">
             {adminTx.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">Aucune transaction.</p>
@@ -576,6 +587,21 @@ function AdminPage() {
       </Dialog>
 
     </div>
+  );
+}
+
+function ReconcileButton() {
+  const fn = useServerFn(reconcileNotchpayNow);
+  const mut = useMutation({
+    mutationFn: async () => fn(),
+    onSuccess: (r: any) => toast.success(`${r.checked} vérifiés · ${r.completed} complétés · ${r.failed} échoués · ${r.still_pending} en attente`),
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <Button onClick={() => mut.mutate()} disabled={mut.isPending} size="sm">
+      <RefreshCw className={`mr-2 h-4 w-4 ${mut.isPending ? "animate-spin" : ""}`} />
+      {mut.isPending ? "Vérification…" : "Réconcilier maintenant"}
+    </Button>
   );
 }
 

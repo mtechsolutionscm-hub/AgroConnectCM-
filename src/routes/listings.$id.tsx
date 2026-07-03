@@ -13,6 +13,7 @@ import { toast } from "sonner";
 
 import { RedirectRoles } from "@/components/redirect-roles";
 import { canShop, type Role } from "@/components/app-nav";
+import { ProductCarousel, productImages } from "@/components/product-carousel";
 
 export const Route = createFileRoute("/listings/$id")({
   component: () => <RedirectRoles roles={["admin", "transporter"]} to="/"><ListingDetail /></RedirectRoles>,
@@ -106,13 +107,7 @@ function ListingDetail() {
     <div className="container-app py-10">
       <Link to="/" className="text-sm text-muted-foreground hover:text-primary">← Retour au marché</Link>
       <div className="mt-4 grid gap-8 md:grid-cols-2">
-        <div className="aspect-square overflow-hidden rounded-2xl bg-accent shadow-lg">
-          {l.image_url ? (
-            <img src={l.image_url} alt={l.title} className="h-full w-full object-cover" />
-          ) : (
-            <div className="grid h-full place-items-center bg-gradient-to-br from-leaf/20 to-primary/20 text-8xl">🌾</div>
-          )}
-        </div>
+        <ProductCarousel images={productImages(l as any)} alt={l.title} />
 
         <div className="flex flex-col">
           <div className="flex items-center gap-2">

@@ -15,9 +15,11 @@ import { CATEGORIES, fcfa, dateShort } from "@/lib/format";
 import { Package, TrendingUp, Users, ShieldCheck, Plus, Trash2, Truck, Factory, Search, Check, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { RedirectRoles } from "@/components/redirect-roles";
+
 export const Route = createFileRoute("/dashboard")({
   head: () => ({ meta: [{ title: "Tableau de bord — AgroConnect" }] }),
-  component: Dashboard,
+  component: () => <RedirectRoles roles={["admin"]} to="/admin"><Dashboard /></RedirectRoles>,
 });
 
 const ALL_ROLES: AppRole[] = ["customer", "farmer", "cooperative", "transformer", "transporter", "admin"];

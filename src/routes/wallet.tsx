@@ -25,9 +25,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { chargeNotchpayTopup } from "@/lib/notchpay.functions";
 import { redeemPoints } from "@/lib/checkout.functions";
 
+import { RedirectRoles } from "@/components/redirect-roles";
+
 export const Route = createFileRoute("/wallet")({
   head: () => ({ meta: [{ title: "Portefeuille — AgroConnect" }] }),
-  component: WalletPage,
+  component: () => <RedirectRoles roles={["admin"]} to="/admin"><WalletPage /></RedirectRoles>,
 });
 
 type OwnerKind = "user" | "cooperative";

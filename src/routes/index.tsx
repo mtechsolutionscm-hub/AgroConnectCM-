@@ -10,10 +10,11 @@ import { Badge } from "@/components/ui/badge";
 import { CATEGORIES, fcfa } from "@/lib/format";
 import { Search, ShoppingBasket, MapPin, Leaf } from "lucide-react";
 import { toast } from "sonner";
+import { RedirectRoles } from "@/components/redirect-roles";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "AgroConnect — Marché agricole équitable" }] }),
-  component: Marketplace,
+  component: () => <RedirectRoles roles={["admin"]} to="/admin"><Marketplace /></RedirectRoles>,
 });
 
 type Listing = {

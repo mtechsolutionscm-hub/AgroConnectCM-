@@ -8,9 +8,11 @@ import { Badge } from "@/components/ui/badge";
 import { fcfa, dateShort } from "@/lib/format";
 import { Package, CheckCircle2, Truck, Clock, XCircle } from "lucide-react";
 
+import { RedirectRoles } from "@/components/redirect-roles";
+
 export const Route = createFileRoute("/orders")({
   head: () => ({ meta: [{ title: "Mes commandes — AgroConnect" }] }),
-  component: OrdersPage,
+  component: () => <RedirectRoles roles={["admin"]} to="/admin"><OrdersPage /></RedirectRoles>,
 });
 
 const STATUS_STEPS = ["pending", "confirmed", "preparing", "shipped", "delivered"] as const;

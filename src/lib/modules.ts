@@ -14,7 +14,7 @@
 import {
   Leaf, ShoppingBasket, LayoutDashboard, Users, Sparkles,
   TrendingUp, GraduationCap, Briefcase, CloudRain, Wallet, Pencil,
-  Truck, Package, Bell, ShieldCheck, PiggyBank, User,
+  Truck, Package, Bell, ShieldCheck, PiggyBank, User, LifeBuoy, MapPin,
 } from "lucide-react";
 import type { QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -182,6 +182,9 @@ export const MODULES: ModuleDef[] = [
     matches: ["/admin"],
   },
   { id: "profil", path: "/profil", label: "Profil", icon: User, auth: true },
+  { id: "track", path: "/track", label: "Suivre commande", icon: MapPin },
+  { id: "support", path: "/support", label: "Support", icon: LifeBuoy },
+
 ];
 
 /** Autorisation d'un module pour un utilisateur donné. */

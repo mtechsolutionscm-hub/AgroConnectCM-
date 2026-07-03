@@ -135,6 +135,11 @@ function DeliveriesPage() {
                       </Button>
                     )}
                     {agentSigned && <Badge className="bg-blue-500/15 text-blue-700">En attente client</Badge>}
+                    <Button asChild size="sm" variant="outline">
+                      <Link to="/orders/$id" params={{ id: o.id }}>
+                        <Radio className="mr-1 h-3.5 w-3.5" />Suivre
+                      </Link>
+                    </Button>
                   </div>
                 </div>
                 {tracking && (

@@ -22,7 +22,7 @@ import { generateCoopCredentials } from "@/lib/coop-auth.functions";
 import { seedDemoData } from "@/lib/demo-seed.functions";
 import { reconcileNotchpayNow } from "@/lib/notchpay-admin.functions";
 import { fcfa, dateShort } from "@/lib/format";
-import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet, Database, RefreshCw } from "lucide-react";
+import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet, Database, RefreshCw, UserCog, Check, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 
@@ -129,6 +129,36 @@ function AdminPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  // Demandes de rôle (validation admin)
+  const { data: roleRequests = [] } = useQuery({
+    queryKey: ["admin-role-requests"],
+    enabled: !!isAdmin,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("role_requests")
+        .select("id, user_id, role, status, note, created_at")
+        .order("created_at", { ascending: false });
+      return (data ?? []) as any[];
+    },
+    refetchInterval: 15000,
+  });
+  const reviewRoleMut = useMutation({
+    mutationFn: async (v: { id: string; status: "approved" | "rejected" }) => {
+      const { error } = await supabase
+        .from("role_requests")
+        .update({ status: v.status })
+        .eq("id", v.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Demande traitée");
+      qc.invalidateQueries({ queryKey: ["admin-role-requests"] });
+      qc.invalidateQueries({ queryKey: ["admin-users"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const pendingRoleRequests = roleRequests.filter((r: any) => r.status === "pending");
+
 
   const [issued, setIssued] = useState<{ coop: string; login_id: string; password: string } | null>(null);
   const genCredMut = useMutation({
@@ -229,6 +259,9 @@ function AdminPage() {
           <TabsTrigger value="orders"><Package className="mr-1 h-4 w-4" />Commandes ({adminOrders.length})</TabsTrigger>
           <TabsTrigger value="users"><Users className="mr-1 h-4 w-4" />Utilisateurs ({adminUsers.length})</TabsTrigger>
           <TabsTrigger value="transactions"><Wallet className="mr-1 h-4 w-4" />Transactions</TabsTrigger>
+          <TabsTrigger value="role-requests">
+            <UserCog className="mr-1 h-4 w-4" />Demandes de rôle ({pendingRoleRequests.length})
+          </TabsTrigger>
           <TabsTrigger value="demo"><Database className="mr-1 h-4 w-4" />Démo</TabsTrigger>
         </TabsList>
 
@@ -549,6 +582,50 @@ function AdminPage() {
             <Button onClick={() => seedMut.mutate()} disabled={seedMut.isPending}>
               {seedMut.isPending ? "Chargement…" : "Charger les données de démo"}
             </Button>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="role-requests">
+          <Card className="p-6">
+            <h2 className="mb-4 font-display text-lg font-bold">Demandes de rôle</h2>
+            {roleRequests.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Aucune demande pour le moment.</p>
+            ) : (
+              <div className="space-y-2">
+                {roleRequests.map((r: any) => {
+                  const u = adminUsers.find((x: any) => x.id === r.user_id);
+                  const label = u?.full_name || u?.email || r.user_id.slice(0, 8);
+                  const isPending = r.status === "pending";
+                  return (
+                    <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+                      <div className="min-w-0">
+                        <p className="font-medium">{label}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Rôle demandé&nbsp;: <span className="font-semibold">{r.role}</span> · {dateShort(r.created_at)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant={isPending ? "secondary" : r.status === "approved" ? "default" : "destructive"}>
+                          {r.status}
+                        </Badge>
+                        {isPending && (
+                          <>
+                            <Button size="sm" disabled={reviewRoleMut.isPending}
+                              onClick={() => reviewRoleMut.mutate({ id: r.id, status: "approved" })}>
+                              <Check className="mr-1 h-4 w-4" /> Approuver
+                            </Button>
+                            <Button size="sm" variant="outline" disabled={reviewRoleMut.isPending}
+                              onClick={() => reviewRoleMut.mutate({ id: r.id, status: "rejected" })}>
+                              <X className="mr-1 h-4 w-4" /> Refuser
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </Card>
         </TabsContent>
       </Tabs>

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -9,8 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Clock } from "lucide-react";
 import { toast } from "sonner";
-import { ROLE_META, getRoleMeta, SELF_ASSIGNABLE_ROLES } from "./profil.roles";
+import { getRoleMeta, SELF_ASSIGNABLE_ROLES } from "./profil.roles";
 
 export const Route = createFileRoute("/profil")({
   head: () => ({ meta: [{ title: "Mon profil — AgroConnect" }] }),
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/profil")({
 function Profil() {
   const { user, roles, loading, refresh } = useAuth();
   const nav = useNavigate();
+  const qc = useQueryClient();
   const [form, setForm] = useState({ full_name: "", phone: "", country: "", region: "" });
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
@@ -47,12 +49,29 @@ function Profil() {
     toast.success("Profil mis à jour");
   };
 
+  // Demandes de rôle en attente pour cet utilisateur
+  const { data: myRoleReqs = [] } = useQuery({
+    queryKey: ["role-requests-mine", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data } = await supabase.from("role_requests")
+        .select("id, role, status, created_at")
+        .eq("user_id", user!.id)
+        .order("created_at", { ascending: false });
+      return (data ?? []) as Array<{ id: string; role: string; status: string; created_at: string }>;
+    },
+  });
+  const pendingRoles = new Set(
+    myRoleReqs.filter((r) => r.status === "pending").map((r) => r.role),
+  );
+
   const requestRole = async (role: (typeof SELF_ASSIGNABLE_ROLES)[number]) => {
     if (!user) return;
-    // Self-assign: producer and cooperative roles can be self-claimed
-    const { error } = await supabase.from("user_roles").insert({ user_id: user.id, role });
+    const { error } = await supabase.from("role_requests")
+      .insert({ user_id: user.id, role });
     if (error) return toast.error(error.message);
-    toast.success(`Rôle ${role} ajouté`);
+    toast.success("Demande envoyée à l'administrateur");
+    qc.invalidateQueries({ queryKey: ["role-requests-mine"] });
     refresh();
   };
 
@@ -105,14 +124,24 @@ function Profil() {
               {SELF_ASSIGNABLE_ROLES.map((r) => {
                 if (roles.includes(r)) return null;
                 const m = getRoleMeta(r); const Icon = m.icon;
+                const isPending = pendingRoles.has(r);
                 return (
-                  <Button key={r} variant="outline" onClick={() => requestRole(r)} className="justify-start">
-                    <Icon className="mr-2 h-4 w-4" /> Devenir {m.label.toLowerCase()}
+                  <Button
+                    key={r}
+                    variant="outline"
+                    disabled={isPending}
+                    onClick={() => requestRole(r)}
+                    className="justify-start"
+                  >
+                    {isPending ? <Clock className="mr-2 h-4 w-4" /> : <Icon className="mr-2 h-4 w-4" />}
+                    {isPending ? `Demande en cours (${m.label})` : `Devenir ${m.label.toLowerCase()}`}
                   </Button>
                 );
               })}
             </div>
-            <p className="mt-3 text-xs text-muted-foreground">Le rôle admin doit être accordé par un administrateur existant.</p>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Toute demande de rôle est validée par un administrateur avant d'être appliquée à votre compte.
+            </p>
             <div className="mt-6">
               <Button asChild variant="secondary"><Link to="/dashboard">Aller à mon tableau de bord →</Link></Button>
             </div>

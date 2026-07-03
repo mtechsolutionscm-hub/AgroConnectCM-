@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { fcfa } from "@/lib/format";
 import { Trash2, ShoppingBasket } from "lucide-react";
+import { toast } from "sonner";
 
 import { RoleGuard } from "@/components/role-guard";
 
@@ -40,6 +41,9 @@ function CartPage() {
   });
 
   const total = items.reduce((s, i) => s + i.quantity * (i.listings?.price_cfa ?? 0), 0);
+  const MIN_ORDER = 10_000; // Montant minimum de commande en FCFA
+  const belowMin = total < MIN_ORDER;
+  const missing = Math.max(0, MIN_ORDER - total);
 
   const setQty = async (id: string, q: number) => {
     if (q <= 0) return remove(id);
@@ -53,6 +57,10 @@ function CartPage() {
 
   const goCheckout = () => {
     if (!user || items.length === 0) return;
+    if (belowMin) {
+      toast.error(`Montant minimum de commande : ${fcfa(MIN_ORDER)}. Il manque ${fcfa(missing)}.`);
+      return;
+    }
     nav({ to: "/checkout" });
   };
 
@@ -96,10 +104,25 @@ function CartPage() {
             <div className="mt-3 flex justify-between border-b pb-3">
               <span>Sous-total</span><span className="font-bold">{fcfa(total)}</span>
             </div>
+            <div className="mt-3 flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">Montant min. de commande</span>
+              <span className="font-semibold">{fcfa(MIN_ORDER)}</span>
+            </div>
+            {belowMin ? (
+              <p className="mt-2 rounded-md bg-amber-500/10 p-2 text-xs text-amber-800">
+                Il manque {fcfa(missing)} pour atteindre le minimum de commande.
+              </p>
+            ) : (
+              <p className="mt-2 rounded-md bg-emerald-500/10 p-2 text-xs text-emerald-800">
+                Montant minimum atteint. Vous pouvez passer au paiement.
+              </p>
+            )}
             <p className="mt-3 text-xs text-muted-foreground">
               L'adresse, l'agence de livraison et le paiement se règlent à l'étape suivante.
             </p>
-            <Button className="mt-4 w-full" size="lg" onClick={goCheckout}>Passer au paiement</Button>
+            <Button className="mt-4 w-full" size="lg" onClick={goCheckout} disabled={belowMin}>
+              Passer au paiement
+            </Button>
           </Card>
         </div>
       )}

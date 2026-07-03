@@ -343,7 +343,71 @@ function AdminPage() {
             )}
           </Card>
         </TabsContent>
+        <TabsContent value="coops">
+          <Card className="p-5">
+            <div className="mb-4">
+              <h2 className="font-display text-lg font-bold">Accès dashboards coopératives</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Générez un identifiant et un mot de passe temporaires pour permettre à une coopérative
+                de se connecter à son tableau de bord de gestion sur <code className="text-xs">/coop-login</code>.
+                Le mot de passe n'est affiché qu'une seule fois — communiquez-le au responsable en direct.
+              </p>
+            </div>
+            <ul className="divide-y">
+              {coops.map((c: any) => (
+                <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div>
+                    <p className="font-medium">{c.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {[c.region, c.country].filter(Boolean).join(" · ") || "—"} · Commission {Number(c.commission_pct)} %
+                    </p>
+                  </div>
+                  <Button size="sm" variant="outline"
+                    onClick={() => {
+                      if (confirm(`Générer un nouveau mot de passe pour "${c.name}" ? L'ancien sera invalidé.`)) {
+                        genCredMut.mutate(c.id);
+                      }
+                    }}
+                    disabled={genCredMut.isPending}>
+                    <KeyRound className="mr-1 h-3 w-3" />
+                    {genCredMut.isPending ? "…" : "Générer accès"}
+                  </Button>
+                </li>
+              ))}
+              {coops.length === 0 && (
+                <li className="py-6 text-center text-sm text-muted-foreground">Aucune coopérative enregistrée.</li>
+              )}
+            </ul>
+          </Card>
+        </TabsContent>
       </Tabs>
+
+      <Dialog open={!!issued} onOpenChange={(v) => { if (!v) setIssued(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <KeyRound className="h-5 w-5 text-primary" />Identifiants créés
+            </DialogTitle>
+          </DialogHeader>
+          {issued && (
+            <div className="space-y-3">
+              <p className="text-sm">
+                Voici les identifiants pour <strong>{issued.coop}</strong>. Communiquez-les au responsable —
+                ce mot de passe ne sera <strong>plus jamais affiché</strong>.
+              </p>
+              <CredRow label="Identifiant" value={issued.login_id} />
+              <CredRow label="Mot de passe" value={issued.password} />
+              <p className="text-xs text-muted-foreground">
+                Connexion : <code>/coop-login</code>
+              </p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button onClick={() => setIssued(null)}>J'ai noté</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
     </div>
   );
 }

@@ -197,9 +197,10 @@ describe("sweepPendingNotchpay", () => {
       category: "topup",
     });
 
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({ transaction: { status: "complete" } }), { status: 200 }) as any,
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () => new Response(JSON.stringify({ transaction: { status: "complete" } }), { status: 200 }) as any,
     );
+
 
     const { sweepPendingNotchpay } = await import("./notchpay.server");
     const first = await sweepPendingNotchpay(7);

@@ -15,8 +15,10 @@ import { fcfa } from "@/lib/format";
 import { useServerFn } from "@tanstack/react-start";
 import { updateCoopCommission } from "@/lib/admin.functions";
 
+import { RedirectRoles } from "@/components/redirect-roles";
+
 export const Route = createFileRoute("/cooperatives/$id")({
-  component: CoopDetail,
+  component: () => <RedirectRoles roles={["admin"]} to="/admin"><CoopDetail /></RedirectRoles>,
 });
 
 function CoopDetail() {

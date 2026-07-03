@@ -18,9 +18,11 @@ import { openDispute } from "@/lib/admin.functions";
 import { ArrowLeft, Package, Truck, ShieldCheck, CheckCircle2, Wallet, AlertTriangle, MapPin } from "lucide-react";
 import { LiveDeliveryMap } from "@/components/live-delivery-map";
 
+import { RedirectRoles } from "@/components/redirect-roles";
+
 export const Route = createFileRoute("/orders/$id")({
   head: () => ({ meta: [{ title: "Commande — AgroConnect" }] }),
-  component: OrderDetail,
+  component: () => <RedirectRoles roles={["admin"]} to="/admin"><OrderDetail /></RedirectRoles>,
 });
 
 const STATUS_META: Record<string, { label: string; className: string }> = {

@@ -12,9 +12,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Users, Plus, MapPin } from "lucide-react";
 import { toast } from "sonner";
 
+import { RedirectRoles } from "@/components/redirect-roles";
+
 export const Route = createFileRoute("/cooperatives")({
   head: () => ({ meta: [{ title: "Coopératives — AgroConnect" }, { name: "description", content: "Découvrez et rejoignez les coopératives agricoles africaines partenaires d'AgroConnect." }] }),
-  component: CoopsPage,
+  component: () => <RedirectRoles roles={["admin"]} to="/admin"><CoopsPage /></RedirectRoles>,
 });
 
 type Coop = { id: string; name: string; description: string | null; region: string | null; country: string | null; owner_id: string };

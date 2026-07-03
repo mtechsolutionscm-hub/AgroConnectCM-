@@ -19,7 +19,7 @@ export const Route = createFileRoute("/agribot")({
       { name: "description", content: "Assistant IA agricole : conseils culturaux, calendrier, climat, marché — personnalisés selon votre région et votre rôle." },
     ],
   }),
-  component: () => <RoleGuard allow={["farmer", "transformer", "cooperative", "admin"]}><AgriBotPage /></RoleGuard>,
+  component: () => <RoleGuard allow={["farmer", "transformer", "cooperative"]}><AgriBotPage /></RoleGuard>,
 });
 
 const SUGGESTIONS = [

@@ -11,8 +11,10 @@ import { fcfa, dateShort } from "@/lib/format";
 import { MapPin, Star, ShoppingBasket, Zap, Minus, Plus, Truck, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
+import { RedirectRoles } from "@/components/redirect-roles";
+
 export const Route = createFileRoute("/listings/$id")({
-  component: ListingDetail,
+  component: () => <RedirectRoles roles={["admin"]} to="/admin"><ListingDetail /></RedirectRoles>,
 });
 
 function ListingDetail() {

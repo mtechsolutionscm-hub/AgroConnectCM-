@@ -5,8 +5,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { fcfa, dateShort } from "@/lib/format";
-import { Package, CheckCircle2, Truck, Clock, XCircle } from "lucide-react";
+import { Package, CheckCircle2, Truck, Clock, XCircle, MapPin } from "lucide-react";
 
 import { RedirectRoles } from "@/components/redirect-roles";
 

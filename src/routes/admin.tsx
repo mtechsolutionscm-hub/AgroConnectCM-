@@ -16,10 +16,11 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   updatePlatformSettings, setAgencyActive, listAdminAgencies,
   listAdminDisputes, resolveDispute, createAgency, reviewAgency,
+  listAdminOrders, listAdminUsers, setUserRole, listAdminTransactions,
 } from "@/lib/admin.functions";
 import { generateCoopCredentials } from "@/lib/coop-auth.functions";
 import { fcfa, dateShort } from "@/lib/format";
-import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy } from "lucide-react";
+import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 

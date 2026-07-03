@@ -16,10 +16,11 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   updatePlatformSettings, setAgencyActive, listAdminAgencies,
   listAdminDisputes, resolveDispute, createAgency, reviewAgency,
+  listAdminOrders, listAdminUsers, setUserRole, listAdminTransactions,
 } from "@/lib/admin.functions";
 import { generateCoopCredentials } from "@/lib/coop-auth.functions";
 import { fcfa, dateShort } from "@/lib/format";
-import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy } from "lucide-react";
+import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 
@@ -41,6 +42,10 @@ function AdminPage() {
   const createAgencyFn = useServerFn(createAgency);
   const reviewAgencyFn = useServerFn(reviewAgency);
   const generateCoopFn = useServerFn(generateCoopCredentials);
+  const listOrdersFn = useServerFn(listAdminOrders);
+  const listUsersFn = useServerFn(listAdminUsers);
+  const listTxFn = useServerFn(listAdminTransactions);
+  const setRoleFn = useServerFn(setUserRole);
 
 
 
@@ -87,6 +92,29 @@ function AdminPage() {
         .order("created_at", { ascending: false });
       return (data ?? []) as any[];
     },
+  });
+
+  const { data: adminOrders = [] } = useQuery({
+    queryKey: ["admin-orders"],
+    enabled: !!isAdmin,
+    queryFn: async () => (await listOrdersFn()) as any[],
+    refetchInterval: 10000,
+  });
+  const { data: adminUsers = [] } = useQuery({
+    queryKey: ["admin-users"],
+    enabled: !!isAdmin,
+    queryFn: async () => (await listUsersFn()) as any[],
+  });
+  const { data: adminTx = [] } = useQuery({
+    queryKey: ["admin-tx"],
+    enabled: !!isAdmin,
+    queryFn: async () => (await listTxFn()) as any[],
+    refetchInterval: 10000,
+  });
+  const roleMut = useMutation({
+    mutationFn: (v: { user_id: string; role: any; action: "grant" | "revoke" }) => setRoleFn({ data: v }),
+    onSuccess: () => { toast.success("Rôle mis à jour"); qc.invalidateQueries({ queryKey: ["admin-users"] }); },
+    onError: (e: Error) => toast.error(e.message),
   });
 
 
@@ -186,7 +214,9 @@ function AdminPage() {
           <TabsTrigger value="agencies"><Truck className="mr-1 h-4 w-4" />Agences ({agencies.length})</TabsTrigger>
           <TabsTrigger value="disputes"><AlertTriangle className="mr-1 h-4 w-4" />Litiges ({disputes.length})</TabsTrigger>
           <TabsTrigger value="coops"><Building2 className="mr-1 h-4 w-4" />Coopératives ({coops.length})</TabsTrigger>
-
+          <TabsTrigger value="orders"><Package className="mr-1 h-4 w-4" />Commandes ({adminOrders.length})</TabsTrigger>
+          <TabsTrigger value="users"><Users className="mr-1 h-4 w-4" />Utilisateurs ({adminUsers.length})</TabsTrigger>
+          <TabsTrigger value="transactions"><Wallet className="mr-1 h-4 w-4" />Transactions</TabsTrigger>
         </TabsList>
 
         <TabsContent value="settings">
@@ -378,6 +408,108 @@ function AdminPage() {
                 <li className="py-6 text-center text-sm text-muted-foreground">Aucune coopérative enregistrée.</li>
               )}
             </ul>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="orders">
+          <Card className="p-4">
+            {adminOrders.length === 0 ? (
+              <p className="p-6 text-center text-sm text-muted-foreground">Aucune commande.</p>
+            ) : (
+              <ul className="divide-y">
+                {adminOrders.map((o: any) => (
+                  <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <Link to="/orders/$id" params={{ id: o.id }} className="font-medium hover:underline">
+                        #{o.id.slice(0, 8)}
+                      </Link>
+                      <p className="text-xs text-muted-foreground">
+                        {dateShort(o.created_at)} · {o.payment_method} · {fcfa(o.total_cfa)}
+                        {o.dispute_status === "open" && " · ⚠️ Litige"}
+                      </p>
+                    </div>
+                    <Badge variant={o.status === "settled" ? "default" : o.status === "refunded" ? "destructive" : "outline"}>
+                      {o.status}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="users">
+          <Card className="p-4">
+            {adminUsers.length === 0 ? (
+              <p className="p-6 text-center text-sm text-muted-foreground">Aucun utilisateur.</p>
+            ) : (
+              <ul className="divide-y">
+                {adminUsers.map((u: any) => (
+                  <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <p className="font-medium">{u.full_name || u.email}</p>
+                      <p className="text-xs text-muted-foreground">{u.email}{u.phone && ` · ${u.phone}`}</p>
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {u.roles.map((r: string) => (
+                          <Badge key={r} variant="secondary" className="text-xs">
+                            {r}
+                            <button
+                              className="ml-1 text-destructive"
+                              onClick={() => roleMut.mutate({ user_id: u.id, role: r, action: "revoke" })}
+                              title="Retirer"
+                            >×</button>
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                    <select
+                      className="rounded border bg-background px-2 py-1 text-xs"
+                      defaultValue=""
+                      onChange={(e) => {
+                        const r = e.target.value;
+                        if (!r) return;
+                        roleMut.mutate({ user_id: u.id, role: r, action: "grant" });
+                        e.target.value = "";
+                      }}
+                    >
+                      <option value="">+ Ajouter rôle</option>
+                      <option value="admin">admin</option>
+                      <option value="customer">customer</option>
+                      <option value="farmer">farmer</option>
+                      <option value="cooperative">cooperative</option>
+                      <option value="transformer">transformer</option>
+                      <option value="transporter">transporter</option>
+                    </select>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="transactions">
+          <Card className="p-4">
+            {adminTx.length === 0 ? (
+              <p className="p-6 text-center text-sm text-muted-foreground">Aucune transaction.</p>
+            ) : (
+              <ul className="divide-y">
+                {adminTx.map((t: any) => (
+                  <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">
+                        {t.direction === "credit" ? "+" : "−"} {fcfa(t.amount_fcfa)}
+                        <span className="ml-2 text-xs text-muted-foreground">{t.category}</span>
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {dateShort(t.created_at)} · {t.description || "—"}
+                        {t.provider && ` · ${t.provider}`}
+                      </p>
+                    </div>
+                    <Badge variant={t.status === "completed" ? "default" : "outline"}>{t.status}</Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Card>
         </TabsContent>
       </Tabs>

@@ -268,3 +268,68 @@ export const listAdminDisputes = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     return data ?? [];
   });
+
+// ---------------- Admin oversight: orders, users, transactions ----------------
+export const listAdminOrders = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("orders")
+      .select("id, created_at, status, payment_method, total_cfa, delivery_fee_fcfa, buyer_id, seller_id, delivery_agency_id, cooperative_id, dispute_status")
+      .order("created_at", { ascending: false })
+      .limit(200);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const listAdminUsers = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [{ data: profiles }, { data: roles }] = await Promise.all([
+      supabaseAdmin.from("profiles").select("id, full_name, email, phone, created_at").order("created_at", { ascending: false }).limit(500),
+      supabaseAdmin.from("user_roles").select("user_id, role"),
+    ]);
+    const byUser: Record<string, string[]> = {};
+    (roles ?? []).forEach((r: any) => { (byUser[r.user_id] ??= []).push(r.role); });
+    return (profiles ?? []).map((p: any) => ({ ...p, roles: byUser[p.id] ?? [] }));
+  });
+
+const roleSchema = z.object({
+  user_id: z.string().uuid(),
+  role: z.enum(["admin", "customer", "farmer", "cooperative", "transformer", "transporter"]),
+  action: z.enum(["grant", "revoke"]),
+});
+
+export const setUserRole = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => roleSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (data.action === "grant") {
+      const { error } = await supabaseAdmin.from("user_roles").insert({ user_id: data.user_id, role: data.role as any });
+      if (error && !String(error.message).includes("duplicate")) throw new Error(error.message);
+    } else {
+      const { error } = await supabaseAdmin.from("user_roles").delete().eq("user_id", data.user_id).eq("role", data.role as any);
+      if (error) throw new Error(error.message);
+    }
+    return { ok: true };
+  });
+
+export const listAdminTransactions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("wallet_transactions")
+      .select("id, created_at, wallet_id, direction, amount_fcfa, category, status, description, related_order_id, provider")
+      .order("created_at", { ascending: false })
+      .limit(200);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });

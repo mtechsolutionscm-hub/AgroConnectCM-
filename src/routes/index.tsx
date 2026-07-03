@@ -11,6 +11,7 @@ import { CATEGORIES, fcfa } from "@/lib/format";
 import { Search, ShoppingBasket, MapPin, Leaf } from "lucide-react";
 import { toast } from "sonner";
 import { RedirectRoles } from "@/components/redirect-roles";
+import { pickPrimaryImage } from "@/components/product-carousel";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "AgroConnect — Marché agricole équitable" }] }),
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/")({
 type Listing = {
   id: string; title: string; description: string | null;
   category: string; unit: string; price_cfa: number; stock: number;
-  region: string | null; image_url: string | null; seller_id: string;
+  region: string | null; image_url: string | null; image_urls: string[] | null; seller_id: string;
   cooperative_id: string | null; is_active: boolean;
 };
 

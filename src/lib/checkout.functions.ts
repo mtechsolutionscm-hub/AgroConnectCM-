@@ -9,6 +9,13 @@ const PLATFORM_WALLET_ID = "00000000-0000-0000-0000-000000000001";
 const hashPin = (pin: string, salt: string) =>
   createHash("sha256").update(`${salt}::${pin}`).digest("hex");
 
+const generateDeliveryCode = () => {
+  const bytes = new Uint8Array(4);
+  crypto.getRandomValues(bytes);
+  const n = ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0;
+  return String(n % 100_000_000).padStart(8, "0");
+};
+
 // ---------------------------------------------------------------
 // Checkout order — creates the order, escrow, points row, and starts payment
 // ---------------------------------------------------------------
@@ -17,10 +24,17 @@ const checkoutSchema = z.object({
   notes: z.string().max(500).optional(),
   agency_id: z.string().uuid(),
   payment_method: z.enum(["momo", "wallet", "cod"]),
-  buyer_pin: z.string().regex(/^\d{4}$/),
   momo_channel: z.enum(["cm.mtn", "cm.orange"]).optional(),
   momo_phone: z.string().min(8).max(20).optional(),
+}).superRefine((val, ctx) => {
+  if (val.payment_method === "momo") {
+    if (!val.momo_channel) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["momo_channel"], message: "Opérateur requis" });
+    if (!val.momo_phone || val.momo_phone.replace(/\s+/g, "").length < 8) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["momo_phone"], message: "Numéro Mobile Money requis (8 chiffres min.)" });
+    }
+  }
 });
+
 
 export const checkoutOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

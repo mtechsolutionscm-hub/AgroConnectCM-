@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import logoAsset from "@/assets/agroconnect-logo.png.asset.json";
 import {
-  NAV, bottomNavForUser, filterNavForUser,
+  NAV, bottomNavForUser, filterNavForUser, canShop,
   type Role, type NavItem,
 } from "@/components/app-nav";
 

@@ -590,9 +590,10 @@ function MyAgencyCard() {
 
 /* ============= COOP ============= */
 function CoopPanel() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
+  const allowed = !!user && roles.includes("cooperative");
   const { data: coops = [] } = useQuery({
-    queryKey: ["owned-coops", user?.id], enabled: !!user,
+    queryKey: ["owned-coops", user?.id], enabled: allowed,
     queryFn: async () => {
       const { data } = await supabase.from("cooperatives").select("*").eq("owner_id", user!.id);
       return data ?? [];

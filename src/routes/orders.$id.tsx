@@ -59,6 +59,16 @@ function OrderDetail() {
     },
   });
 
+  const { data: deliveryCode } = useQuery({
+    queryKey: ["order-code", id],
+    enabled: !!user && !!order && order.buyer_id === user.id,
+    queryFn: async () => {
+      const { data } = await supabase.from("order_delivery_codes")
+        .select("code").eq("order_id", id).maybeSingle();
+      return data?.code ?? null;
+    },
+  });
+
   const [pin, setPin] = useState("");
   const [open, setOpen] = useState(false);
   const [disputeOpen, setDisputeOpen] = useState(false);
@@ -68,7 +78,7 @@ function OrderDetail() {
   const hasAgentSig = (order?.order_signatures ?? []).some((s: any) => s.role === "agent");
 
   const sig = useMutation({
-    mutationFn: async () => signFn({ data: { order_id: id, role: "buyer", pin } }),
+    mutationFn: async () => signFn({ data: { order_id: id, role: "buyer" } }),
     onSuccess: () => {
       toast.success("Réception confirmée ✓ Le vendeur sera crédité.");
       setOpen(false); setPin("");
@@ -76,6 +86,7 @@ function OrderDetail() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
 
   const dispute = useMutation({
     mutationFn: async () => disputeFn({ data: { order_id: id, reason: disputeReason }}),

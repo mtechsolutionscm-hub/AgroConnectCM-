@@ -3,13 +3,14 @@ import { getRequestHeader, setResponseHeader } from "@tanstack/react-start/serve
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
-import { randomBytes, timingSafeEqual } from "node:crypto";
+
 
 const COOKIE = "coop_session";
 const SESSION_TTL_DAYS = 7;
 
 // --- helpers -----------------------------------------------------
-const generatePassword = () => {
+const generatePassword = async () => {
+  const { randomBytes } = await import("node:crypto");
   // 12-char human-friendly password: uppercase + digits (no ambiguous chars)
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const buf = randomBytes(12);
@@ -17,6 +18,7 @@ const generatePassword = () => {
   for (let i = 0; i < 12; i++) out += alphabet[buf[i] % alphabet.length];
   return out;
 };
+
 
 const buildLoginId = (coopId: string) =>
   `coop-${coopId.replace(/-/g, "").slice(0, 8)}`;
@@ -71,8 +73,9 @@ export const generateCoopCredentials = createServerFn({ method: "POST" })
       .single();
     if (coopErr || !coop) throw new Error("Coopérative introuvable");
 
-    const password = generatePassword();
+    const password = await generatePassword();
     const password_hash = await bcrypt.hash(password, 12);
+
     const login_id = buildLoginId(coop.id);
 
     // Upsert credentials (regenerate password if already exists)
@@ -119,6 +122,7 @@ export const coopLogin = createServerFn({ method: "POST" })
     const ok = await bcrypt.compare(data.password, hash);
     if (!cred || !ok) throw new Error("Identifiants invalides");
 
+    const { randomBytes } = await import("node:crypto");
     const token = randomBytes(32).toString("hex");
     const expires_at = new Date(Date.now() + SESSION_TTL_DAYS * 86400 * 1000);
     const { error } = await supabaseAdmin.from("coop_sessions").insert({
@@ -292,5 +296,3 @@ export const removeCoopMember = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-// keep tree-shaking happy
-export const __coopAuthTouch = () => timingSafeEqual(Buffer.from("a"), Buffer.from("a"));

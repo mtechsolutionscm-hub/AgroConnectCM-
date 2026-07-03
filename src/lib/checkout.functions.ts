@@ -96,8 +96,9 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       if (!w || Number(w.balance_fcfa) < grandTotal) throw new Error("Solde portefeuille insuffisant");
     }
 
-    // 4. Create order
-    const buyerPinHash = hashPin(data.buyer_pin, userId);
+    // 4. Create order — platform generates an 8-digit delivery code
+    const deliveryCode = generateDeliveryCode();
+    const deliveryCodeHash = hashPin(deliveryCode, "delivery"); // fixed salt so agent-side verification doesn't need userId
     const initialStatus = data.payment_method === "cod" ? "pending_payment" : "pending_payment";
 
     const { data: order, error: oErr } = await supabase.from("orders").insert({
@@ -110,10 +111,11 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       payment_method: data.payment_method,
       delivery_agency_id: data.agency_id,
       delivery_fee_fcfa: deliveryFee,
-      buyer_pin_hash: buyerPinHash,
+      buyer_pin_hash: deliveryCodeHash,
       status: initialStatus,
     }).select("id").single();
     if (oErr || !order) throw new Error(oErr?.message ?? "Erreur création commande");
+
 
     // 5. order_items
     const items = cart.map((c: any) => ({

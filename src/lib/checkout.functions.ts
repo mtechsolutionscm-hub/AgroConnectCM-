@@ -9,6 +9,13 @@ const PLATFORM_WALLET_ID = "00000000-0000-0000-0000-000000000001";
 const hashPin = (pin: string, salt: string) =>
   createHash("sha256").update(`${salt}::${pin}`).digest("hex");
 
+const generateDeliveryCode = () => {
+  const bytes = new Uint8Array(4);
+  crypto.getRandomValues(bytes);
+  const n = ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0;
+  return String(n % 100_000_000).padStart(8, "0");
+};
+
 // ---------------------------------------------------------------
 // Checkout order — creates the order, escrow, points row, and starts payment
 // ---------------------------------------------------------------
@@ -17,10 +24,17 @@ const checkoutSchema = z.object({
   notes: z.string().max(500).optional(),
   agency_id: z.string().uuid(),
   payment_method: z.enum(["momo", "wallet", "cod"]),
-  buyer_pin: z.string().regex(/^\d{4}$/),
   momo_channel: z.enum(["cm.mtn", "cm.orange"]).optional(),
   momo_phone: z.string().min(8).max(20).optional(),
+}).superRefine((val, ctx) => {
+  if (val.payment_method === "momo") {
+    if (!val.momo_channel) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["momo_channel"], message: "Opérateur requis" });
+    if (!val.momo_phone || val.momo_phone.replace(/\s+/g, "").length < 8) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["momo_phone"], message: "Numéro Mobile Money requis (8 chiffres min.)" });
+    }
+  }
 });
+
 
 export const checkoutOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -82,8 +96,9 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       if (!w || Number(w.balance_fcfa) < grandTotal) throw new Error("Solde portefeuille insuffisant");
     }
 
-    // 4. Create order
-    const buyerPinHash = hashPin(data.buyer_pin, userId);
+    // 4. Create order — platform generates an 8-digit delivery code
+    const deliveryCode = generateDeliveryCode();
+    const deliveryCodeHash = hashPin(deliveryCode, "delivery"); // fixed salt so agent-side verification doesn't need userId
     const initialStatus = data.payment_method === "cod" ? "pending_payment" : "pending_payment";
 
     const { data: order, error: oErr } = await supabase.from("orders").insert({
@@ -96,10 +111,11 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       payment_method: data.payment_method,
       delivery_agency_id: data.agency_id,
       delivery_fee_fcfa: deliveryFee,
-      buyer_pin_hash: buyerPinHash,
+      buyer_pin_hash: deliveryCodeHash,
       status: initialStatus,
     }).select("id").single();
     if (oErr || !order) throw new Error(oErr?.message ?? "Erreur création commande");
+
 
     // 5. order_items
     const items = cart.map((c: any) => ({
@@ -111,7 +127,7 @@ export const checkoutOrder = createServerFn({ method: "POST" })
     }));
     await supabase.from("order_items").insert(items);
 
-    // 6. Escrow row — via admin client to bypass insert policies (server-controlled)
+    // 6. Escrow row + plaintext delivery code (only buyer can SELECT via RLS)
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.from("order_escrow").insert({
       order_id: order.id,
@@ -124,6 +140,11 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       agency_id: data.agency_id,
       status: "held",
     });
+    await supabaseAdmin.from("order_delivery_codes").insert({
+      order_id: order.id,
+      code: deliveryCode,
+    });
+
 
     // 7. Pending points
     const points = Math.round((grandTotal * pointsRate) / 100);
@@ -257,12 +278,15 @@ async function clearCart(supabase: any, userId: string) {
 }
 
 // ---------------------------------------------------------------
-// Sign delivery (buyer or agent)
+// Sign delivery
+//  - role "agent": provides the 8-digit code the buyer received; on success we
+//    record BOTH agent + buyer signatures so the settlement trigger fires.
+//  - role "buyer": no code needed (auth suffices); buyer can also self-confirm.
 // ---------------------------------------------------------------
 const signSchema = z.object({
   order_id: z.string().uuid(),
   role: z.enum(["agent", "buyer"]),
-  pin: z.string().regex(/^\d{4}$/),
+  pin: z.string().regex(/^\d{8}$/).optional(),
   notes: z.string().max(300).optional(),
 });
 
@@ -278,31 +302,35 @@ export const signDelivery = createServerFn({ method: "POST" })
       .eq("id", data.order_id).single();
     if (error || !order) throw new Error("Commande introuvable");
 
-    if (data.role === "buyer") {
-      if (order.buyer_id !== userId) throw new Error("Non autorisé");
-      const expected = hashPin(data.pin, userId);
-      if (expected !== order.buyer_pin_hash) throw new Error("PIN incorrect");
-    } else {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    if (data.role === "agent") {
       if (!order.delivery_agency_id) throw new Error("Aucune agence assignée");
       const { data: agency } = await supabase.from("delivery_agencies")
         .select("owner_id").eq("id", order.delivery_agency_id).single();
       if (!agency || agency.owner_id !== userId) throw new Error("Agent non autorisé");
-      // Agent PIN stored on profile
-      const { data: prof } = await supabase.from("profiles").select("delivery_pin_hash").eq("id", userId).single();
-      const expected = hashPin(data.pin, userId);
-      if (!prof?.delivery_pin_hash) {
-        await supabase.from("profiles").update({ delivery_pin_hash: expected }).eq("id", userId);
-      } else if (prof.delivery_pin_hash !== expected) {
-        throw new Error("PIN incorrect");
-      }
+      if (!data.pin) throw new Error("Code de livraison à 8 chiffres requis");
+      const expected = hashPin(data.pin, "delivery");
+      if (expected !== order.buyer_pin_hash) throw new Error("Code de livraison incorrect");
+
+      // Record agent signature + auto-record buyer signature so settlement fires
+      const { error: sigErr } = await supabaseAdmin.from("order_signatures").insert([
+        { order_id: data.order_id, role: "agent", signer_id: userId, notes: data.notes ?? null },
+        { order_id: data.order_id, role: "buyer", signer_id: order.buyer_id, notes: "Confirmé via code de livraison" },
+      ]);
+      if (sigErr) throw new Error(sigErr.message);
+      return { ok: true };
     }
 
-    const { error: sigErr } = await supabase.from("order_signatures").insert({
-      order_id: data.order_id, role: data.role, signer_id: userId, notes: data.notes ?? null,
+    // role === "buyer": self-confirmation without code
+    if (order.buyer_id !== userId) throw new Error("Non autorisé");
+    const { error: sigErr } = await supabaseAdmin.from("order_signatures").insert({
+      order_id: data.order_id, role: "buyer", signer_id: userId, notes: data.notes ?? null,
     });
     if (sigErr) throw new Error(sigErr.message);
     return { ok: true };
   });
+
 
 // ---------------------------------------------------------------
 // Redeem points → wallet credit (100 pts = 100 FCFA)

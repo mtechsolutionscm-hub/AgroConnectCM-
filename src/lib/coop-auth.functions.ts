@@ -122,6 +122,7 @@ export const coopLogin = createServerFn({ method: "POST" })
     const ok = await bcrypt.compare(data.password, hash);
     if (!cred || !ok) throw new Error("Identifiants invalides");
 
+    const { randomBytes } = await import("node:crypto");
     const token = randomBytes(32).toString("hex");
     const expires_at = new Date(Date.now() + SESSION_TTL_DAYS * 86400 * 1000);
     const { error } = await supabaseAdmin.from("coop_sessions").insert({

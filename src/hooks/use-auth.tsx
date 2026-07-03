@@ -87,6 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, [loadRoles, restoreSession]);
 
+  usePrefetchModules(user?.id, roles);
+
   const refresh = async () => loadRoles(user?.id);
   const signOut = async () => {
     await queryClient.cancelQueries();

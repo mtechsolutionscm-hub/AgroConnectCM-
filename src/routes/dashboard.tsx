@@ -624,11 +624,14 @@ function CoopPanel() {
 
 /* ============= ADMIN — user search + role toggle ============= */
 function AdminPanel() {
+  const { roles } = useAuth();
+  const isAdmin = roles.includes("admin");
   const qc = useQueryClient();
   const [q, setQ] = useState("");
 
   const { data: profiles = [] } = useQuery({
     queryKey: ["admin-profiles", q],
+    enabled: isAdmin,
     queryFn: async () => {
       let query = supabase.from("profiles").select("id, full_name, email").order("full_name", { ascending: true }).limit(50);
       if (q.trim()) query = query.or(`full_name.ilike.%${q}%,email.ilike.%${q}%`);
@@ -639,6 +642,7 @@ function AdminPanel() {
 
   const { data: allRoles = [] } = useQuery({
     queryKey: ["all-roles"],
+    enabled: isAdmin,
     queryFn: async () => {
       const { data } = await supabase.from("user_roles").select("*");
       return data ?? [];

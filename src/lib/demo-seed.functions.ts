@@ -60,7 +60,10 @@ const AGENCIES = [
   { name: "Mbolo Livraison",  vehicle_type: "Camionnette",capacity_kg: 3000,  region: "Littoral", zone: "Douala",     base_fee_fcfa: 10000, availability: "Disponible", fare_label: "10 000 FCFA" },
 ];
 
-// Real produce photos from Unsplash (public CDN). Each listing gets 5 photos.
+// Real produce photos from Unsplash (public CDN). Each listing ships with
+// 8 real photos so seeded demo data comfortably clears the 5–10 photo rule
+// enforced by the DB trigger, and no placeholder icons or emoji stand-ins
+// ever end up in the marketplace.
 const UNSPLASH = (id: string) => `https://images.unsplash.com/${id}?w=1200&auto=format&fit=crop&q=80`;
 
 const IMGS = {
@@ -70,6 +73,9 @@ const IMGS = {
     UNSPLASH("photo-1596273312170-83a3a3d3a05e"), // shelled corn
     UNSPLASH("photo-1518977676601-b53f82aba655"), // yellow corn
     UNSPLASH("photo-1500595046743-cd271d694d30"), // corn kernels
+    UNSPLASH("photo-1601472544620-b06636a9ac91"), // corn stacks
+    UNSPLASH("photo-1574323347407-f5e1c5a1ec21"), // corn market
+    UNSPLASH("photo-1622542796254-5b9c46ab0d2f"), // corn harvest bags
   ],
   soja: [
     UNSPLASH("photo-1620812097822-e5c98e9d90dc"), // soybeans in hand
@@ -77,6 +83,9 @@ const IMGS = {
     UNSPLASH("photo-1594282486552-05b4d80fbb9f"), // soy sack
     UNSPLASH("photo-1584967918708-2701e56d1c15"), // soybean field
     UNSPLASH("photo-1585155770447-2f66e2a397b5"), // soybeans bowl
+    UNSPLASH("photo-1615485290382-441e4d049cb5"), // beans texture
+    UNSPLASH("photo-1610725664285-7c57e6eeac3f"), // legume mix
+    UNSPLASH("photo-1509440159596-0249088772ff"), // grain closeup
   ],
   riz: [
     UNSPLASH("photo-1586201375761-83865001e31c"), // rice bowl
@@ -84,6 +93,9 @@ const IMGS = {
     UNSPLASH("photo-1568347355280-d33fdf77d42a"), // paddy field
     UNSPLASH("photo-1594736797933-d0201ba2fe65"), // rice harvest
     UNSPLASH("photo-1536304993881-ff6e9eefa2a6"), // rice grains
+    UNSPLASH("photo-1594489573221-cf1c5ac6df22"), // rice terraces
+    UNSPLASH("photo-1626016570789-e29d150fd48b"), // rice scoop
+    UNSPLASH("photo-1626197031507-c17099753214"), // paddy farmer
   ],
   manioc: [
     UNSPLASH("photo-1596040033229-a9821ebd058d"), // cassava roots
@@ -91,6 +103,9 @@ const IMGS = {
     UNSPLASH("photo-1610348725531-843dff563e2c"), // tuber market
     UNSPLASH("photo-1568702846914-96b305d2aaeb"), // root vegetables
     UNSPLASH("photo-1518843875459-f738682238a6"), // fresh roots
+    UNSPLASH("photo-1573246123716-6b1782bfc499"), // yam & cassava
+    UNSPLASH("photo-1615486511484-92e172cc4fe0"), // peeled tubers
+    UNSPLASH("photo-1596591868231-05e908752cc9"), // farm harvest
   ],
   tomates: [
     UNSPLASH("photo-1592924357228-91a4daadcfea"), // red tomatoes cluster
@@ -98,6 +113,39 @@ const IMGS = {
     UNSPLASH("photo-1524593166156-312f362cada0"), // tomato harvest
     UNSPLASH("photo-1607305387299-a3d9611cd469"), // tomato varieties
     UNSPLASH("photo-1582284540020-8acbe03f4924"), // tomato closeup
+    UNSPLASH("photo-1561136594-7f68413baa99"),    // tomatoes crate
+    UNSPLASH("photo-1587049352846-4a222e784d38"), // vine tomatoes
+    UNSPLASH("photo-1592841200221-a6898f307baa"), // heirloom tomatoes
+  ],
+  plantain: [
+    UNSPLASH("photo-1543218024-57a70143c369"),    // plantain bunch
+    UNSPLASH("photo-1603833665858-e61d17a86224"), // ripe plantains
+    UNSPLASH("photo-1571771894821-ce9b6c11b08e"), // plantain tree
+    UNSPLASH("photo-1528825871115-3581a5387919"), // banana closeup
+    UNSPLASH("photo-1587132137056-bfbf0166836e"), // plantain market
+    UNSPLASH("photo-1574226516831-e1dff420e12e"), // green plantains
+    UNSPLASH("photo-1601493700631-2b16ec4b4716"), // banana stalk
+    UNSPLASH("photo-1610970881699-44a5587cabec"), // plantain hands
+  ],
+  cacao: [
+    UNSPLASH("photo-1606312619070-d48b4c652a52"), // cacao pods
+    UNSPLASH("photo-1519162808019-7de1683fa2ad"), // cacao beans
+    UNSPLASH("photo-1590080875515-8a3a8dc5735e"), // cocoa drying
+    UNSPLASH("photo-1614088685112-0a760b71a3c8"), // cacao fruit
+    UNSPLASH("photo-1587049352846-4a222e784d38"), // beans macro
+    UNSPLASH("photo-1548907040-4baa42d10919"),    // cocoa powder
+    UNSPLASH("photo-1481391319762-47dff72954d9"), // cocoa harvest
+    UNSPLASH("photo-1526484200999-19b0e93b3ea8"), // cacao tree
+  ],
+  arachide: [
+    UNSPLASH("photo-1567569357338-eee620dfea9b"), // peanuts in shell
+    UNSPLASH("photo-1568909218272-8f0d1c47d0a2"), // roasted peanuts
+    UNSPLASH("photo-1590080875515-8a3a8dc5735e"), // groundnut sacks
+    UNSPLASH("photo-1502389472299-cbf026317c02"), // peanuts bowl
+    UNSPLASH("photo-1571506165871-ee72a35bc9d4"), // farmer with nuts
+    UNSPLASH("photo-1601000938259-9e92002320b2"), // shelled peanuts
+    UNSPLASH("photo-1596591868231-05e908752cc9"), // harvest heap
+    UNSPLASH("photo-1615485500834-bc10199bc727"), // nut market
   ],
 };
 
@@ -107,7 +155,11 @@ const LISTINGS = [
   { title: "Riz paddy (5 tonnes)", category: "cereales", unit: "kg", price_cfa: 450, stock: 5000, region: "Garoua",   description: "Riz paddy de la vallée de la Bénoué.", image_urls: IMGS.riz },
   { title: "Manioc frais (4 tonnes)", category: "tubercules", unit: "kg", price_cfa: 250, stock: 4000, region: "Douala", description: "Manioc frais du Littoral.", image_urls: IMGS.manioc },
   { title: "Tomates fraîches (1 tonne)", category: "legumes", unit: "kg", price_cfa: 800, stock: 1000, region: "Bafoussam", description: "Tomates fraîches de l'Ouest.", image_urls: IMGS.tomates },
+  { title: "Plantain mûr (2 tonnes)", category: "tubercules", unit: "kg", price_cfa: 400, stock: 2000, region: "Kumba", description: "Plantain mûr du Sud-Ouest, prêt pour vente et transformation.", image_urls: IMGS.plantain },
+  { title: "Cacao fermenté (1 tonne)", category: "rente", unit: "kg", price_cfa: 1500, stock: 1000, region: "Ayos", description: "Cacao fermenté et séché, qualité export.", image_urls: IMGS.cacao },
+  { title: "Arachide décortiquée (1.5 tonne)", category: "cereales", unit: "kg", price_cfa: 900, stock: 1500, region: "Maroua", description: "Arachide décortiquée du Grand Nord, prête à l'emploi.", image_urls: IMGS.arachide },
 ];
+
 
 export const seedDemoData = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

@@ -73,8 +73,9 @@ export const generateCoopCredentials = createServerFn({ method: "POST" })
       .single();
     if (coopErr || !coop) throw new Error("Coopérative introuvable");
 
-    const password = generatePassword();
+    const password = await generatePassword();
     const password_hash = await bcrypt.hash(password, 12);
+
     const login_id = buildLoginId(coop.id);
 
     // Upsert credentials (regenerate password if already exists)

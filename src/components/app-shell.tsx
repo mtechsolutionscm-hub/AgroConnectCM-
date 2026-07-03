@@ -1,7 +1,7 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  Bell, LogOut, User as UserIcon, X, MoreHorizontal, ShoppingBasket,
+  ArrowLeft, Bell, LogOut, User as UserIcon, X, MoreHorizontal, ShoppingBasket,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,6 +21,15 @@ function isActive(pathname: string, to: string) {
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, roles: authRoles, signOut } = useAuth();
   const { location } = useRouterState();
+  const router = useRouter();
+  const canGoBack = location.pathname !== "/";
+  const goBack = useCallback(() => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      window.history.back();
+    } else {
+      router.navigate({ to: "/" });
+    }
+  }, [router]);
   const [cartCount, setCartCount] = useState(0);
   const [notifCount, setNotifCount] = useState(0);
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -147,6 +156,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar */}
         <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-border/60 bg-forest px-4 text-cream lg:h-16">
+          {canGoBack && (
+            <button
+              type="button"
+              onClick={goBack}
+              aria-label="Retour"
+              className="grid h-9 w-9 place-items-center rounded-lg hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf"
+            >
+              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
           <Link to="/" className="flex min-w-0 items-center gap-2 font-display text-lg font-black lg:hidden">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white">
               <img src={logoAsset.url} alt="AgroConnect" className="h-7 w-7 object-contain" />

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as TrainingsRouteImport } from './routes/trainings'
+import { Route as TrackRouteImport } from './routes/track'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as PrixRouteImport } from './routes/prix'
 import { Route as OrdersRouteImport } from './routes/orders'
@@ -46,6 +47,11 @@ const WalletRoute = WalletRouteImport.update({
 const TrainingsRoute = TrainingsRouteImport.update({
   id: '/trainings',
   path: '/trainings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrackRoute = TrackRouteImport.update({
+  id: '/track',
+  path: '/track',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfilRoute = ProfilRouteImport.update({
@@ -201,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/orders': typeof OrdersRouteWithChildren
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
+  '/track': typeof TrackRoute
   '/trainings': typeof TrainingsRoute
   '/wallet': typeof WalletRoute
   '/admin/focal-points': typeof AdminFocalPointsRoute
@@ -231,6 +238,7 @@ export interface FileRoutesByTo {
   '/orders': typeof OrdersRouteWithChildren
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
+  '/track': typeof TrackRoute
   '/trainings': typeof TrainingsRoute
   '/wallet': typeof WalletRoute
   '/admin/focal-points': typeof AdminFocalPointsRoute
@@ -262,6 +270,7 @@ export interface FileRoutesById {
   '/orders': typeof OrdersRouteWithChildren
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
+  '/track': typeof TrackRoute
   '/trainings': typeof TrainingsRoute
   '/wallet': typeof WalletRoute
   '/admin/focal-points': typeof AdminFocalPointsRoute
@@ -294,6 +303,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/prix'
     | '/profil'
+    | '/track'
     | '/trainings'
     | '/wallet'
     | '/admin/focal-points'
@@ -324,6 +334,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/prix'
     | '/profil'
+    | '/track'
     | '/trainings'
     | '/wallet'
     | '/admin/focal-points'
@@ -354,6 +365,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/prix'
     | '/profil'
+    | '/track'
     | '/trainings'
     | '/wallet'
     | '/admin/focal-points'
@@ -385,6 +397,7 @@ export interface RootRouteChildren {
   OrdersRoute: typeof OrdersRouteWithChildren
   PrixRoute: typeof PrixRoute
   ProfilRoute: typeof ProfilRoute
+  TrackRoute: typeof TrackRoute
   TrainingsRoute: typeof TrainingsRoute
   WalletRoute: typeof WalletRoute
   ApiChatRoute: typeof ApiChatRoute
@@ -407,6 +420,13 @@ declare module '@tanstack/react-router' {
       path: '/trainings'
       fullPath: '/trainings'
       preLoaderRoute: typeof TrainingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/track': {
+      id: '/track'
+      path: '/track'
+      fullPath: '/track'
+      preLoaderRoute: typeof TrackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profil': {
@@ -647,6 +667,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrdersRoute: OrdersRouteWithChildren,
   PrixRoute: PrixRoute,
   ProfilRoute: ProfilRoute,
+  TrackRoute: TrackRoute,
   TrainingsRoute: TrainingsRoute,
   WalletRoute: WalletRoute,
   ApiChatRoute: ApiChatRoute,
@@ -657,13 +678,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

@@ -42,6 +42,10 @@ function AdminPage() {
   const createAgencyFn = useServerFn(createAgency);
   const reviewAgencyFn = useServerFn(reviewAgency);
   const generateCoopFn = useServerFn(generateCoopCredentials);
+  const listOrdersFn = useServerFn(listAdminOrders);
+  const listUsersFn = useServerFn(listAdminUsers);
+  const listTxFn = useServerFn(listAdminTransactions);
+  const setRoleFn = useServerFn(setUserRole);
 
 
 

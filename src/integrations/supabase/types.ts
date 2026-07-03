@@ -1213,6 +1213,42 @@ export type Database = {
           },
         ]
       }
+      role_requests: {
+        Row: {
+          created_at: string
+          id: string
+          note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          role: Database["public"]["Enums"]["app_role"]
+          status: Database["public"]["Enums"]["role_request_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          role: Database["public"]["Enums"]["app_role"]
+          status?: Database["public"]["Enums"]["role_request_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          role?: Database["public"]["Enums"]["app_role"]
+          status?: Database["public"]["Enums"]["role_request_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       shipments: {
         Row: {
           created_at: string
@@ -1519,6 +1555,7 @@ export type Database = {
       payment_method: "momo" | "wallet" | "cod"
       point_direction: "earn" | "redeem"
       point_status: "pending" | "available" | "used" | "void"
+      role_request_status: "pending" | "approved" | "rejected"
       shipment_status:
         | "open"
         | "accepted"
@@ -1705,6 +1742,7 @@ export const Constants = {
       payment_method: ["momo", "wallet", "cod"],
       point_direction: ["earn", "redeem"],
       point_status: ["pending", "available", "used", "void"],
+      role_request_status: ["pending", "approved", "rejected"],
       shipment_status: [
         "open",
         "accepted",

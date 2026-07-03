@@ -83,10 +83,11 @@ function Dashboard() {
 
 /* ============= CUSTOMER ============= */
 function CustomerPanel() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
+  const allowed = !!user && roles.includes("customer");
   const { data: orders = [] } = useQuery({
     queryKey: ["my-orders", user?.id],
-    enabled: !!user,
+    enabled: allowed,
     queryFn: async () => {
       const { data } = await supabase.from("orders").select("*").eq("buyer_id", user!.id).order("created_at", { ascending: false });
       return data ?? [];
@@ -125,7 +126,8 @@ function CustomerPanel() {
 
 /* ============= FARMER / SELLER ============= */
 function SellerPanel() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
+  const allowed = !!user && (roles.includes("farmer") || roles.includes("cooperative") || roles.includes("transformer"));
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
@@ -134,7 +136,7 @@ function SellerPanel() {
   });
 
   const { data: listings = [] } = useQuery({
-    queryKey: ["my-listings", user?.id], enabled: !!user,
+    queryKey: ["my-listings", user?.id], enabled: allowed,
     queryFn: async () => {
       const { data } = await supabase.from("listings").select("*").eq("seller_id", user!.id).order("created_at", { ascending: false });
       return data ?? [];
@@ -142,7 +144,7 @@ function SellerPanel() {
   });
 
   const { data: myCoops = [] } = useQuery({
-    queryKey: ["my-coops", user?.id], enabled: !!user,
+    queryKey: ["my-coops", user?.id], enabled: allowed,
     queryFn: async () => {
       const { data } = await supabase.from("cooperatives").select("id,name").eq("owner_id", user!.id);
       return data ?? [];
@@ -150,7 +152,7 @@ function SellerPanel() {
   });
 
   const { data: sales = [] } = useQuery({
-    queryKey: ["seller-sales", user?.id], enabled: !!user,
+    queryKey: ["seller-sales", user?.id], enabled: allowed,
     queryFn: async () => {
       const { data } = await supabase.from("order_items")
         .select("id, quantity, unit_price_cfa, listing_id, listings!inner(seller_id)")
@@ -246,10 +248,11 @@ function SellerPanel() {
 }
 
 function SellerOrdersPanel() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
+  const allowed = !!user && (roles.includes("farmer") || roles.includes("cooperative") || roles.includes("transformer"));
   const qc = useQueryClient();
   const { data: items = [] } = useQuery({
-    queryKey: ["seller-order-items", user?.id], enabled: !!user,
+    queryKey: ["seller-order-items", user?.id], enabled: allowed,
     queryFn: async () => {
       const { data } = await supabase.from("order_items")
         .select("id, quantity, unit_price_cfa, title_snapshot, order_id, listings!inner(seller_id), orders(id, status, created_at, buyer_id)")
@@ -295,13 +298,14 @@ function SellerOrdersPanel() {
 
 /* ============= TRANSFORMER ============= */
 function TransformerPanel() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
+  const allowed = !!user && roles.includes("transformer");
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ input_quantity: 0, output_quantity: 0, process_type: "séchage", notes: "" });
 
   const { data: batches = [] } = useQuery({
-    queryKey: ["batches", user?.id], enabled: !!user,
+    queryKey: ["batches", user?.id], enabled: allowed,
     queryFn: async () => {
       const { data } = await supabase.from("processing_batches").select("*").eq("transformer_id", user!.id).order("created_at", { ascending: false });
       return data ?? [];
@@ -368,15 +372,20 @@ function TransformerPanel() {
 
 /* ============= TRANSPORTER ============= */
 function TransporterPanel() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
+  const allowed = !!user && roles.includes("transporter");
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ pickup_location: "", dropoff_location: "", weight_kg: 0, price_cfa: 0, notes: "" });
 
   const { data: shipments = [] } = useQuery({
-    queryKey: ["shipments-tr", user?.id], enabled: !!user,
+    queryKey: ["shipments-tr", user?.id], enabled: allowed,
     queryFn: async () => {
-      const { data } = await supabase.from("shipments").select("*").order("created_at", { ascending: false });
+      // Only shipments relevant to this transporter: open jobs or assigned/requested by them.
+      const { data } = await supabase.from("shipments")
+        .select("*")
+        .or(`status.eq.open,transporter_id.eq.${user!.id},requester_id.eq.${user!.id}`)
+        .order("created_at", { ascending: false });
       return data ?? [];
     },
   });
@@ -480,13 +489,14 @@ function TransporterPanel() {
 
 /* ============= TRANSPORTER — Mon agence de livraison ============= */
 function MyAgencyCard() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
+  const allowed = !!user && roles.includes("transporter");
   const qc = useQueryClient();
   const [form, setForm] = useState({ name: "", phone: "", region: "", zone: "", base_fee_fcfa: "1000" });
 
   const { data: agencies = [] } = useQuery({
     queryKey: ["my-agencies", user?.id],
-    enabled: !!user,
+    enabled: allowed,
     queryFn: async () => {
       const { data } = await supabase.from("delivery_agencies")
         .select("*").eq("owner_id", user!.id).order("created_at", { ascending: false });
@@ -580,9 +590,10 @@ function MyAgencyCard() {
 
 /* ============= COOP ============= */
 function CoopPanel() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
+  const allowed = !!user && roles.includes("cooperative");
   const { data: coops = [] } = useQuery({
-    queryKey: ["owned-coops", user?.id], enabled: !!user,
+    queryKey: ["owned-coops", user?.id], enabled: allowed,
     queryFn: async () => {
       const { data } = await supabase.from("cooperatives").select("*").eq("owner_id", user!.id);
       return data ?? [];
@@ -613,11 +624,14 @@ function CoopPanel() {
 
 /* ============= ADMIN — user search + role toggle ============= */
 function AdminPanel() {
+  const { roles } = useAuth();
+  const isAdmin = roles.includes("admin");
   const qc = useQueryClient();
   const [q, setQ] = useState("");
 
   const { data: profiles = [] } = useQuery({
     queryKey: ["admin-profiles", q],
+    enabled: isAdmin,
     queryFn: async () => {
       let query = supabase.from("profiles").select("id, full_name, email").order("full_name", { ascending: true }).limit(50);
       if (q.trim()) query = query.or(`full_name.ilike.%${q}%,email.ilike.%${q}%`);
@@ -628,6 +642,7 @@ function AdminPanel() {
 
   const { data: allRoles = [] } = useQuery({
     queryKey: ["all-roles"],
+    enabled: isAdmin,
     queryFn: async () => {
       const { data } = await supabase.from("user_roles").select("*");
       return data ?? [];

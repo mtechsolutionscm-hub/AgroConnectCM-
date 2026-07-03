@@ -130,11 +130,12 @@ function Marketplace() {
               <Card key={l.id} className="group overflow-hidden p-0 transition-all hover:-translate-y-0.5 hover:shadow-lift">
                 <Link to="/listings/$id" params={{ id: l.id }} className="block">
                   <div className="aspect-[4/3] overflow-hidden bg-accent">
-                    {l.image_url ? (
-                      <img src={l.image_url} alt={l.title} className="h-full w-full object-cover transition-transform group-hover:scale-105" />
-                    ) : (
-                      <div className="grid h-full w-full place-items-center bg-gradient-to-br from-leaf/20 to-primary/20 text-4xl">🌾</div>
-                    )}
+                    <img
+                      src={pickPrimaryImage(l as any)}
+                      alt={l.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                    />
                   </div>
                 </Link>
                 <div className="p-4">

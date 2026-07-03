@@ -256,7 +256,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
 
-        <main className="flex-1 pb-20 lg:pb-0">{children}</main>
+        <main className="flex-1 pb-20 lg:pb-0"><ModuleGate>{children}</ModuleGate></main>
 
         {/* Mobile bottom nav — role-aware + More button */}
         <nav

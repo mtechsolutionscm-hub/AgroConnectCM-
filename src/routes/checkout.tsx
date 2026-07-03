@@ -204,28 +204,18 @@ function CheckoutPage() {
             )}
           </Card>
 
-          <Card className="p-5">
+          <Card className="border-primary/30 bg-primary/5 p-5">
             <div className="mb-2 flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-primary" />
-              <h2 className="font-semibold">Code de réception (4 chiffres)</h2>
+              <h2 className="font-semibold">Code de livraison</h2>
             </div>
-            <p className="mb-3 text-xs text-muted-foreground">
-              Vous devrez donner ce code à l'agent de livraison pour confirmer la réception.
-              La commande n'est débloquée pour le vendeur qu'après cette confirmation.
+            <p className="text-xs text-muted-foreground">
+              Un code sécurisé à 8 chiffres sera généré automatiquement après le paiement.
+              Il apparaîtra dans le détail de votre commande — communiquez-le à l'agent
+              uniquement au moment de la remise pour débloquer le paiement au vendeur.
             </p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <Label>PIN</Label>
-                <Input inputMode="numeric" maxLength={4} value={pin}
-                  onChange={(e) => setPin(e.target.value.replace(/\D/g,""))} placeholder="1234" />
-              </div>
-              <div>
-                <Label>Confirmer PIN</Label>
-                <Input inputMode="numeric" maxLength={4} value={pin2}
-                  onChange={(e) => setPin2(e.target.value.replace(/\D/g,""))} placeholder="1234" />
-              </div>
-            </div>
           </Card>
+
         </div>
 
         <Card className="h-fit p-5">

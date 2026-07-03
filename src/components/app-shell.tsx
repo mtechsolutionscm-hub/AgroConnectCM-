@@ -18,25 +18,23 @@ function isActive(pathname: string, to: string) {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { user, signOut } = useAuth();
+  const { user, roles: authRoles, signOut } = useAuth();
   const { location } = useRouterState();
   const [cartCount, setCartCount] = useState(0);
   const [notifCount, setNotifCount] = useState(0);
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [roles, setRoles] = useState<Role[]>([]);
+  const roles = authRoles as Role[];
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const plusBtnRef = useRef<HTMLButtonElement | null>(null);
   const drawerTitleId = useId();
   const drawerId = useId();
 
   useEffect(() => {
-    if (!user) { setCartCount(0); setNotifCount(0); setRoles([]); return; }
+    if (!user) { setCartCount(0); setNotifCount(0); return; }
     supabase.from("cart_items").select("id", { count: "exact", head: true })
       .eq("user_id", user.id).then(({ count }) => setCartCount(count ?? 0));
     supabase.from("notifications").select("id", { count: "exact", head: true })
       .eq("user_id", user.id).eq("read", false).then(({ count }) => setNotifCount(count ?? 0));
-    supabase.from("user_roles").select("role").eq("user_id", user.id)
-      .then(({ data }) => setRoles(((data ?? []).map((r: { role: string }) => r.role as Role))));
   }, [user, location.pathname]);
 
   useEffect(() => { setMobileMenu(false); }, [location.pathname]);
@@ -261,7 +259,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {/* Mobile bottom nav — role-aware + More button */}
         <nav
-          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border/60 bg-forest text-cream shadow-[0_-4px_20px_rgba(0,0,0,0.15)] lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border/60 bg-forest text-cream shadow-[0_-4px_20px_rgba(0,0,0,0.15)] lg:hidden"
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
           aria-label="Navigation principale"
         >
@@ -273,7 +271,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 to={n.to}
                 aria-current={active ? "page" : undefined}
                 aria-label={n.label}
-                className={`flex min-h-11 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-leaf ${
+                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-leaf ${
                   active ? "text-leaf" : "text-cream/70 hover:text-cream"
                 }`}
               >
@@ -290,7 +288,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-controls={drawerId}
             aria-haspopup="dialog"
             aria-label={mobileMenu ? "Fermer le menu" : "Ouvrir le menu"}
-            className={`flex min-h-11 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-leaf ${
+            className={`flex min-h-12 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-leaf ${
               mobileMenu ? "text-leaf" : "text-cream/70 hover:text-cream"
             }`}
           >

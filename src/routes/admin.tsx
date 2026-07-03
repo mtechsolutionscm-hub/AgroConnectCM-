@@ -584,6 +584,50 @@ function AdminPage() {
             </Button>
           </Card>
         </TabsContent>
+
+        <TabsContent value="role-requests">
+          <Card className="p-6">
+            <h2 className="mb-4 font-display text-lg font-bold">Demandes de rôle</h2>
+            {roleRequests.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Aucune demande pour le moment.</p>
+            ) : (
+              <div className="space-y-2">
+                {roleRequests.map((r: any) => {
+                  const u = adminUsers.find((x: any) => x.id === r.user_id);
+                  const label = u?.full_name || u?.email || r.user_id.slice(0, 8);
+                  const isPending = r.status === "pending";
+                  return (
+                    <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+                      <div className="min-w-0">
+                        <p className="font-medium">{label}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Rôle demandé&nbsp;: <span className="font-semibold">{r.role}</span> · {dateShort(r.created_at)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant={isPending ? "secondary" : r.status === "approved" ? "default" : "destructive"}>
+                          {r.status}
+                        </Badge>
+                        {isPending && (
+                          <>
+                            <Button size="sm" disabled={reviewRoleMut.isPending}
+                              onClick={() => reviewRoleMut.mutate({ id: r.id, status: "approved" })}>
+                              <Check className="mr-1 h-4 w-4" /> Approuver
+                            </Button>
+                            <Button size="sm" variant="outline" disabled={reviewRoleMut.isPending}
+                              onClick={() => reviewRoleMut.mutate({ id: r.id, status: "rejected" })}>
+                              <X className="mr-1 h-4 w-4" /> Refuser
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+        </TabsContent>
       </Tabs>
 
       <Dialog open={!!issued} onOpenChange={(v) => { if (!v) setIssued(null); }}>

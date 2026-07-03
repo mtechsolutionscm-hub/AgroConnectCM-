@@ -59,8 +59,9 @@ export function ListingImageUploader({ value, onChange, listingId }: Props) {
         upsert: false,
       });
       if (error) { toast.error(`${f.name}: ${error.message}`); continue; }
-      const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
-      added.push(data.publicUrl);
+      // Bucket is private (workspace blocks public buckets), use a long-lived signed URL
+      const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+      if (signed?.signedUrl) added.push(signed.signedUrl);
     }
     if (added.length) {
       onChange([...value, ...added]);
@@ -72,12 +73,14 @@ export function ListingImageUploader({ value, onChange, listingId }: Props) {
 
   const removeAt = async (idx: number) => {
     const url = value[idx];
-    // Best-effort delete from storage; ignore errors
+    // Best-effort delete from storage; ignore errors. Path is between /listing-images/ and ? (signed) or end
     try {
       const marker = `/${BUCKET}/`;
       const i = url.indexOf(marker);
       if (i !== -1) {
-        const path = url.slice(i + marker.length);
+        let path = url.slice(i + marker.length);
+        const q = path.indexOf("?");
+        if (q !== -1) path = path.slice(0, q);
         await supabase.storage.from(BUCKET).remove([path]);
       }
     } catch { /* noop */ }

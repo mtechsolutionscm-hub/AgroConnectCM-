@@ -36,7 +36,7 @@ const TRAININGS = [
   { title: "Gestion d'une coopérative",                duration_min: 960, description: "Organisation et gouvernance coopérative.",                  category: "gestion" },
 ];
 
-const ALERTS = [
+const ALERTS: Array<{ region: string; title: string; message: string; severity: "info" | "warning" | "critical" }> = [
   { region: "Adamaoua",      title: "Fortes pluies", message: "Fortes pluies attendues cette semaine.",         severity: "warning" },
   { region: "Nord",          title: "Forte chaleur", message: "Risque de forte chaleur, protéger les cultures.", severity: "warning" },
   { region: "Extrême-Nord",  title: "Vents violents",message: "Vents violents annoncés cette semaine.",         severity: "critical" },

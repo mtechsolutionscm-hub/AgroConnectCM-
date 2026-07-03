@@ -104,10 +104,25 @@ function CartPage() {
             <div className="mt-3 flex justify-between border-b pb-3">
               <span>Sous-total</span><span className="font-bold">{fcfa(total)}</span>
             </div>
+            <div className="mt-3 flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">Montant min. de commande</span>
+              <span className="font-semibold">{fcfa(MIN_ORDER)}</span>
+            </div>
+            {belowMin ? (
+              <p className="mt-2 rounded-md bg-amber-500/10 p-2 text-xs text-amber-800">
+                Il manque {fcfa(missing)} pour atteindre le minimum de commande.
+              </p>
+            ) : (
+              <p className="mt-2 rounded-md bg-emerald-500/10 p-2 text-xs text-emerald-800">
+                Montant minimum atteint. Vous pouvez passer au paiement.
+              </p>
+            )}
             <p className="mt-3 text-xs text-muted-foreground">
               L'adresse, l'agence de livraison et le paiement se règlent à l'étape suivante.
             </p>
-            <Button className="mt-4 w-full" size="lg" onClick={goCheckout}>Passer au paiement</Button>
+            <Button className="mt-4 w-full" size="lg" onClick={goCheckout} disabled={belowMin}>
+              Passer au paiement
+            </Button>
           </Card>
         </div>
       )}

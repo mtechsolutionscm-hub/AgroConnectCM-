@@ -141,6 +141,85 @@ export type Database = {
         }
         Relationships: []
       }
+      coop_credentials: {
+        Row: {
+          cooperative_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          last_login_at: string | null
+          login_id: string
+          must_change_password: boolean
+          password_hash: string
+          updated_at: string
+        }
+        Insert: {
+          cooperative_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          last_login_at?: string | null
+          login_id: string
+          must_change_password?: boolean
+          password_hash: string
+          updated_at?: string
+        }
+        Update: {
+          cooperative_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          last_login_at?: string | null
+          login_id?: string
+          must_change_password?: boolean
+          password_hash?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coop_credentials_cooperative_id_fkey"
+            columns: ["cooperative_id"]
+            isOneToOne: true
+            referencedRelation: "cooperatives"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coop_sessions: {
+        Row: {
+          cooperative_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          last_seen_at: string
+          token: string
+        }
+        Insert: {
+          cooperative_id: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          last_seen_at?: string
+          token: string
+        }
+        Update: {
+          cooperative_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          last_seen_at?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coop_sessions_cooperative_id_fkey"
+            columns: ["cooperative_id"]
+            isOneToOne: false
+            referencedRelation: "cooperatives"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cooperative_join_requests: {
         Row: {
           cooperative_id: string

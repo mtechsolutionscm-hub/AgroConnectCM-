@@ -17,8 +17,11 @@ import {
   updatePlatformSettings, setAgencyActive, listAdminAgencies,
   listAdminDisputes, resolveDispute, createAgency, reviewAgency,
 } from "@/lib/admin.functions";
+import { generateCoopCredentials } from "@/lib/coop-auth.functions";
 import { fcfa, dateShort } from "@/lib/format";
-import { ShieldCheck, Settings2, Truck, AlertTriangle } from "lucide-react";
+import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Administration — AgroConnect" }] }),
@@ -37,6 +40,9 @@ function AdminPage() {
   const resolveFn = useServerFn(resolveDispute);
   const createAgencyFn = useServerFn(createAgency);
   const reviewAgencyFn = useServerFn(reviewAgency);
+  const generateCoopFn = useServerFn(generateCoopCredentials);
+
+
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
 
@@ -71,8 +77,32 @@ function AdminPage() {
     queryFn: async () => (await listDisputesFn()) as any[],
   });
 
+  const { data: coops = [] } = useQuery({
+    queryKey: ["admin-coops"],
+    enabled: !!isAdmin,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("cooperatives")
+        .select("id, name, region, country, commission_pct")
+        .order("created_at", { ascending: false });
+      return (data ?? []) as any[];
+    },
+  });
+
+
+  const [issued, setIssued] = useState<{ coop: string; login_id: string; password: string } | null>(null);
+  const genCredMut = useMutation({
+    mutationFn: (cooperative_id: string) => generateCoopFn({ data: { cooperative_id } }),
+    onSuccess: (res) => {
+      setIssued({ coop: res.coop_name, login_id: res.login_id, password: res.password });
+      qc.invalidateQueries({ queryKey: ["admin-coops"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const [platformPct, setPlatformPct] = useState<string>("");
   const [pointsPct, setPointsPct] = useState<string>("");
+
   useEffect(() => {
     if (settings) {
       setPlatformPct(String(settings.platform_commission_pct));
@@ -155,6 +185,8 @@ function AdminPage() {
           <TabsTrigger value="settings"><Settings2 className="mr-1 h-4 w-4" />Paramètres</TabsTrigger>
           <TabsTrigger value="agencies"><Truck className="mr-1 h-4 w-4" />Agences ({agencies.length})</TabsTrigger>
           <TabsTrigger value="disputes"><AlertTriangle className="mr-1 h-4 w-4" />Litiges ({disputes.length})</TabsTrigger>
+          <TabsTrigger value="coops"><Building2 className="mr-1 h-4 w-4" />Coopératives ({coops.length})</TabsTrigger>
+
         </TabsList>
 
         <TabsContent value="settings">
@@ -311,7 +343,91 @@ function AdminPage() {
             )}
           </Card>
         </TabsContent>
+        <TabsContent value="coops">
+          <Card className="p-5">
+            <div className="mb-4">
+              <h2 className="font-display text-lg font-bold">Accès dashboards coopératives</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Générez un identifiant et un mot de passe temporaires pour permettre à une coopérative
+                de se connecter à son tableau de bord de gestion sur <code className="text-xs">/coop-login</code>.
+                Le mot de passe n'est affiché qu'une seule fois — communiquez-le au responsable en direct.
+              </p>
+            </div>
+            <ul className="divide-y">
+              {coops.map((c: any) => (
+                <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div>
+                    <p className="font-medium">{c.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {[c.region, c.country].filter(Boolean).join(" · ") || "—"} · Commission {Number(c.commission_pct)} %
+                    </p>
+                  </div>
+                  <Button size="sm" variant="outline"
+                    onClick={() => {
+                      if (confirm(`Générer un nouveau mot de passe pour "${c.name}" ? L'ancien sera invalidé.`)) {
+                        genCredMut.mutate(c.id);
+                      }
+                    }}
+                    disabled={genCredMut.isPending}>
+                    <KeyRound className="mr-1 h-3 w-3" />
+                    {genCredMut.isPending ? "…" : "Générer accès"}
+                  </Button>
+                </li>
+              ))}
+              {coops.length === 0 && (
+                <li className="py-6 text-center text-sm text-muted-foreground">Aucune coopérative enregistrée.</li>
+              )}
+            </ul>
+          </Card>
+        </TabsContent>
       </Tabs>
+
+      <Dialog open={!!issued} onOpenChange={(v) => { if (!v) setIssued(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <KeyRound className="h-5 w-5 text-primary" />Identifiants créés
+            </DialogTitle>
+          </DialogHeader>
+          {issued && (
+            <div className="space-y-3">
+              <p className="text-sm">
+                Voici les identifiants pour <strong>{issued.coop}</strong>. Communiquez-les au responsable —
+                ce mot de passe ne sera <strong>plus jamais affiché</strong>.
+              </p>
+              <CredRow label="Identifiant" value={issued.login_id} />
+              <CredRow label="Mot de passe" value={issued.password} />
+              <p className="text-xs text-muted-foreground">
+                Connexion : <code>/coop-login</code>
+              </p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button onClick={() => setIssued(null)}>J'ai noté</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+    </div>
+  );
+}
+
+function CredRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border bg-muted/40 p-3">
+      <p className="text-xs uppercase text-muted-foreground">{label}</p>
+      <div className="mt-1 flex items-center justify-between gap-2">
+        <code className="select-all font-mono text-lg">{value}</code>
+        <Button size="sm" variant="ghost"
+          onClick={() => {
+            navigator.clipboard.writeText(value).then(
+              () => toast.success(`${label} copié`),
+              () => toast.error("Copie impossible"),
+            );
+          }}>
+          <Copy className="h-4 w-4" />
+        </Button>
+      </div>
     </div>
   );
 }

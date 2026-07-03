@@ -287,9 +287,13 @@ export type Database = {
       cooperatives: {
         Row: {
           commission_pct: number
+          commune: string | null
+          contact_phone: string | null
           country: string | null
           created_at: string
+          department: string | null
           description: string | null
+          filieres: string[]
           id: string
           logo_url: string | null
           name: string
@@ -299,9 +303,13 @@ export type Database = {
         }
         Insert: {
           commission_pct?: number
+          commune?: string | null
+          contact_phone?: string | null
           country?: string | null
           created_at?: string
+          department?: string | null
           description?: string | null
+          filieres?: string[]
           id?: string
           logo_url?: string | null
           name: string
@@ -311,9 +319,13 @@ export type Database = {
         }
         Update: {
           commission_pct?: number
+          commune?: string | null
+          contact_phone?: string | null
           country?: string | null
           created_at?: string
+          department?: string | null
           description?: string | null
+          filieres?: string[]
           id?: string
           logo_url?: string | null
           name?: string
@@ -366,8 +378,11 @@ export type Database = {
         Row: {
           admin_note: string | null
           approval_status: Database["public"]["Enums"]["agency_approval_status"]
+          availability: string
           base_fee_fcfa: number
+          capacity_kg: number | null
           created_at: string
+          fare_label: string | null
           id: string
           is_active: boolean
           name: string
@@ -378,13 +393,17 @@ export type Database = {
           reviewed_at: string | null
           reviewed_by: string | null
           updated_at: string
+          vehicle_type: string | null
           zone: string | null
         }
         Insert: {
           admin_note?: string | null
           approval_status?: Database["public"]["Enums"]["agency_approval_status"]
+          availability?: string
           base_fee_fcfa?: number
+          capacity_kg?: number | null
           created_at?: string
+          fare_label?: string | null
           id?: string
           is_active?: boolean
           name: string
@@ -395,13 +414,17 @@ export type Database = {
           reviewed_at?: string | null
           reviewed_by?: string | null
           updated_at?: string
+          vehicle_type?: string | null
           zone?: string | null
         }
         Update: {
           admin_note?: string | null
           approval_status?: Database["public"]["Enums"]["agency_approval_status"]
+          availability?: string
           base_fee_fcfa?: number
+          capacity_kg?: number | null
           created_at?: string
+          fare_label?: string | null
           id?: string
           is_active?: boolean
           name?: string
@@ -412,6 +435,7 @@ export type Database = {
           reviewed_at?: string | null
           reviewed_by?: string | null
           updated_at?: string
+          vehicle_type?: string | null
           zone?: string | null
         }
         Relationships: []

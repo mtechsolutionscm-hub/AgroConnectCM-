@@ -49,12 +49,29 @@ function Profil() {
     toast.success("Profil mis à jour");
   };
 
+  // Demandes de rôle en attente pour cet utilisateur
+  const { data: myRoleReqs = [] } = useQuery({
+    queryKey: ["role-requests-mine", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data } = await supabase.from("role_requests")
+        .select("id, role, status, created_at")
+        .eq("user_id", user!.id)
+        .order("created_at", { ascending: false });
+      return (data ?? []) as Array<{ id: string; role: string; status: string; created_at: string }>;
+    },
+  });
+  const pendingRoles = new Set(
+    myRoleReqs.filter((r) => r.status === "pending").map((r) => r.role),
+  );
+
   const requestRole = async (role: (typeof SELF_ASSIGNABLE_ROLES)[number]) => {
     if (!user) return;
-    // Self-assign: producer and cooperative roles can be self-claimed
-    const { error } = await supabase.from("user_roles").insert({ user_id: user.id, role });
+    const { error } = await supabase.from("role_requests")
+      .insert({ user_id: user.id, role });
     if (error) return toast.error(error.message);
-    toast.success(`Rôle ${role} ajouté`);
+    toast.success("Demande envoyée à l'administrateur");
+    qc.invalidateQueries({ queryKey: ["role-requests-mine"] });
     refresh();
   };
 

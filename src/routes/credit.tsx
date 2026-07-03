@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { fcfa, dateShort } from "@/lib/format";
 import { Wallet, Calculator, CheckCircle2, Clock } from "lucide-react";
 import { toast } from "sonner";
+import { RoleGuard } from "@/components/role-guard";
 
 export const Route = createFileRoute("/credit")({
   head: () => ({
@@ -21,8 +22,6 @@ export const Route = createFileRoute("/credit")({
   }),
   component: () => <RoleGuard allow={["farmer", "cooperative", "transformer", "admin"]}><CreditPage /></RoleGuard>,
 });
-
-import { RoleGuard } from "@/components/role-guard";
 
 const RATE_ANNUAL = 0.08; // 8% indicative
 

@@ -21,6 +21,15 @@ function isActive(pathname: string, to: string) {
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, roles: authRoles, signOut } = useAuth();
   const { location } = useRouterState();
+  const router = useRouter();
+  const canGoBack = location.pathname !== "/";
+  const goBack = useCallback(() => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      window.history.back();
+    } else {
+      router.navigate({ to: "/" });
+    }
+  }, [router]);
   const [cartCount, setCartCount] = useState(0);
   const [notifCount, setNotifCount] = useState(0);
   const [mobileMenu, setMobileMenu] = useState(false);

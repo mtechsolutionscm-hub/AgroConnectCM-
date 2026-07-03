@@ -296,5 +296,3 @@ export const removeCoopMember = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-// keep tree-shaking happy
-export const __coopAuthTouch = () => timingSafeEqual(Buffer.from("a"), Buffer.from("a"));

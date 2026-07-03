@@ -150,38 +150,54 @@ function OrderDetail() {
             </div>
           )}
 
-          {isBuyer && (order.status === "delivered_by_agent" || order.status === "paid" || order.status === "shipped") && !hasBuyerSig && (
-            <Card className="border-primary/40 p-5">
+          {isBuyer && deliveryCode && !hasAgentSig && (
+            <Card className="border-primary/40 bg-primary/5 p-5">
               <h2 className="mb-2 flex items-center gap-2 font-semibold text-primary">
-                <ShieldCheck className="h-4 w-4" />Confirmer la réception
+                <ShieldCheck className="h-4 w-4" />Code de livraison
               </h2>
               <p className="mb-3 text-sm text-muted-foreground">
-                Entrez le PIN de 4 chiffres que vous avez choisi lors de la commande.
-                Cette action débloque le paiement au vendeur.
+                Communiquez ce code à l'agent uniquement lorsque vous recevez votre commande.
+                Il débloquera automatiquement le paiement au vendeur.
+              </p>
+              <div className="rounded-lg border-2 border-dashed border-primary/50 bg-background p-4 text-center">
+                <p className="font-mono text-3xl font-bold tracking-[0.4em] text-primary">
+                  {deliveryCode}
+                </p>
+              </div>
+            </Card>
+          )}
+
+          {isBuyer && (order.status === "paid" || order.status === "shipped") && !hasBuyerSig && !hasAgentSig && (
+            <Card className="p-5">
+              <h2 className="mb-2 flex items-center gap-2 font-semibold">
+                <CheckCircle2 className="h-4 w-4 text-primary" />Déjà reçue ?
+              </h2>
+              <p className="mb-3 text-sm text-muted-foreground">
+                Si l'agent n'a pas pu saisir le code, vous pouvez confirmer manuellement la réception.
               </p>
               <Dialog open={open} onOpenChange={setOpen}>
                 <DialogTrigger asChild>
-                  <Button className="w-full">
+                  <Button variant="outline" className="w-full">
                     <CheckCircle2 className="mr-2 h-4 w-4" />J'ai reçu ma commande
                   </Button>
                 </DialogTrigger>
                 <DialogContent>
-                  <DialogHeader><DialogTitle>Code de réception</DialogTitle></DialogHeader>
-                  <div>
-                    <Label>PIN (4 chiffres)</Label>
-                    <Input inputMode="numeric" maxLength={4} value={pin}
-                      onChange={(e) => setPin(e.target.value.replace(/\D/g,""))} />
-                  </div>
+                  <DialogHeader><DialogTitle>Confirmer la réception</DialogTitle></DialogHeader>
+                  <p className="text-sm text-muted-foreground">
+                    Confirmez que vous avez bien reçu la commande. Cela débloquera le paiement au vendeur.
+                  </p>
                   <DialogFooter>
                     <Button variant="ghost" onClick={() => setOpen(false)}>Annuler</Button>
                     <Button onClick={() => sig.mutate()} disabled={sig.isPending}>
-                      {sig.isPending ? "…" : "Confirmer"}
+                      {sig.isPending ? "…" : "Confirmer la réception"}
                     </Button>
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
             </Card>
           )}
+
+
 
           <Card className="p-5">
             <h2 className="mb-3 font-semibold">Traçabilité</h2>

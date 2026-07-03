@@ -102,7 +102,7 @@ function JobsPage() {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    {user && user.id !== j.poster_id && <Button size="sm" onClick={() => apply(j.id)}>Postuler</Button>}
+                    {canApply && user && user.id !== j.poster_id && <Button size="sm" onClick={() => apply(j.id)}>Postuler</Button>}
                     {user?.id === j.poster_id && <Button variant="ghost" size="icon" onClick={() => remove(j.id)}><Trash2 className="h-4 w-4" /></Button>}
                   </div>
                 </div>

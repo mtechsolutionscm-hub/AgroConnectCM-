@@ -83,10 +83,11 @@ function Dashboard() {
 
 /* ============= CUSTOMER ============= */
 function CustomerPanel() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
+  const allowed = !!user && roles.includes("customer");
   const { data: orders = [] } = useQuery({
     queryKey: ["my-orders", user?.id],
-    enabled: !!user,
+    enabled: allowed,
     queryFn: async () => {
       const { data } = await supabase.from("orders").select("*").eq("buyer_id", user!.id).order("created_at", { ascending: false });
       return data ?? [];

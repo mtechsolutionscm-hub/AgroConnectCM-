@@ -338,13 +338,14 @@ export const setUserRole = createServerFn({ method: "POST" })
 export const listAdminTransactions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context.supabase, context.userId);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin
-      .from("wallet_transactions")
-      .select("id, created_at, wallet_id, direction, amount_fcfa, category, status, description, related_order_id, provider")
-      .order("created_at", { ascending: false })
-      .limit(200);
-    if (error) throw new Error(error.message);
-    return data ?? [];
+    return safeList(async () => {
+      await assertAdmin(context.supabase, context.userId);
+      const { data, error } = await context.supabase
+        .from("wallet_transactions")
+        .select("id, created_at, wallet_id, direction, amount_fcfa, category, status, description, related_order_id, provider")
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) throw new Error(error.message);
+      return data ?? [];
+    }, "listAdminTransactions");
   });

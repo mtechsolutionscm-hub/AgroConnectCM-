@@ -11,6 +11,7 @@ import {
   NAV, bottomNavForUser, filterNavForUser, canShop,
   type Role, type NavItem,
 } from "@/components/app-nav";
+import { ModuleGate } from "@/components/module-gate";
 
 function isActive(pathname: string, to: string) {
   if (to === "/") return pathname === "/";

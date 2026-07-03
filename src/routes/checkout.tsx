@@ -17,9 +17,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { checkoutOrder } from "@/lib/checkout.functions";
 import { Smartphone, Wallet, HandCoins, Truck, ShieldCheck } from "lucide-react";
 
+import { RoleGuard } from "@/components/role-guard";
+
 export const Route = createFileRoute("/checkout")({
   head: () => ({ meta: [{ title: "Paiement — AgroConnect" }] }),
-  component: CheckoutPage,
+  component: () => <RoleGuard allow="buyers"><CheckoutPage /></RoleGuard>,
 });
 
 function CheckoutPage() {

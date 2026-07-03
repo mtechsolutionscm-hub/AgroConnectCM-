@@ -372,15 +372,20 @@ function TransformerPanel() {
 
 /* ============= TRANSPORTER ============= */
 function TransporterPanel() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
+  const allowed = !!user && roles.includes("transporter");
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ pickup_location: "", dropoff_location: "", weight_kg: 0, price_cfa: 0, notes: "" });
 
   const { data: shipments = [] } = useQuery({
-    queryKey: ["shipments-tr", user?.id], enabled: !!user,
+    queryKey: ["shipments-tr", user?.id], enabled: allowed,
     queryFn: async () => {
-      const { data } = await supabase.from("shipments").select("*").order("created_at", { ascending: false });
+      // Only shipments relevant to this transporter: open jobs or assigned/requested by them.
+      const { data } = await supabase.from("shipments")
+        .select("*")
+        .or(`status.eq.open,transporter_id.eq.${user!.id},requester_id.eq.${user!.id}`)
+        .order("created_at", { ascending: false });
       return data ?? [];
     },
   });

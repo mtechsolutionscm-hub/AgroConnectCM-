@@ -19,8 +19,10 @@ export const Route = createFileRoute("/credit")({
       { name: "description", content: "Simulateur de crédit agricole et demande de financement pour producteurs et transformateurs." },
     ],
   }),
-  component: CreditPage,
+  component: () => <RoleGuard allow={["farmer", "cooperative", "transformer", "admin"]}><CreditPage /></RoleGuard>,
 });
+
+import { RoleGuard } from "@/components/role-guard";
 
 const RATE_ANNUAL = 0.08; // 8% indicative
 

@@ -99,16 +99,23 @@ function FarmerCms() {
   const startEdit = (l: Listing) => { setEditing(l.id); setDraft(l); };
   const cancel = () => { setEditing(null); setDraft({}); };
 
+  const validatePhotos = (imgs: string[], isActive: boolean): string | null => {
+    if (imgs.length > 10) return "Maximum 10 photos par annonce";
+    if (isActive && imgs.length < 5) return `Ajoutez au moins 5 photos (${imgs.length}/5)`;
+    if (isActive && imgs.length > 10) return "Une annonce active doit contenir entre 5 et 10 photos";
+    return null;
+  };
+
   const save = async () => {
     if (!editing) return;
+    if (!draft.title?.trim()) return toast.error("Titre requis");
     const imgs = (draft.image_urls ?? []) as string[];
-    if (draft.is_active && (imgs.length < 5 || imgs.length > 10)) {
-      return toast.error("Une annonce active doit contenir entre 5 et 10 photos");
-    }
+    const err = validatePhotos(imgs, !!draft.is_active);
+    if (err) return toast.error(err);
     const { error } = await supabase.from("listings").update({
       title: draft.title!, description: draft.description ?? null, category: draft.category!, unit: draft.unit!,
       price_cfa: Number(draft.price_cfa) || 0, stock: Number(draft.stock) || 0, region: draft.region ?? null,
-      image_urls: imgs, is_active: !!draft.is_active,
+      image_urls: imgs, image_url: imgs[0] ?? null, is_active: !!draft.is_active,
     }).eq("id", editing);
     if (error) return toast.error(error.message);
     toast.success("Produit mis à jour"); cancel();
@@ -119,19 +126,22 @@ function FarmerCms() {
   const create = async () => {
     if (!user || !newRow.title?.trim()) return toast.error("Titre requis");
     const imgs = (newRow.image_urls ?? []) as string[];
-    if (imgs.length < 5) return toast.error(`Ajoutez au moins 5 photos (${imgs.length}/5)`);
-    if (imgs.length > 10) return toast.error("Maximum 10 photos");
+    const isActive = newRow.is_active ?? true;
+    const err = validatePhotos(imgs, isActive);
+    if (err) return toast.error(err);
     const { error } = await supabase.from("listings").insert({
       seller_id: user.id, title: newRow.title!, description: newRow.description ?? null,
       category: newRow.category!, unit: newRow.unit!, price_cfa: Number(newRow.price_cfa) || 0,
-      stock: Number(newRow.stock) || 0, region: newRow.region ?? null, image_urls: imgs,
-      is_active: newRow.is_active ?? true,
+      stock: Number(newRow.stock) || 0, region: newRow.region ?? null,
+      image_urls: imgs, image_url: imgs[0] ?? null,
+      is_active: isActive,
     });
     if (error) return toast.error(error.message);
     toast.success("Produit publié"); setCreating(false); setNewRow(emptyNew);
     qc.invalidateQueries({ queryKey: ["cms-listings"] });
     qc.invalidateQueries({ queryKey: ["listings"] });
   };
+
 
   const remove = async (id: string) => {
     if (!confirm("Supprimer ce produit ?")) return;

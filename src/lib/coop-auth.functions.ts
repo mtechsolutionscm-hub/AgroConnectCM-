@@ -64,8 +64,6 @@ export const generateCoopCredentials = createServerFn({ method: "POST" })
     if (!adminRow) throw new Error("Réservé aux administrateurs");
 
 
-
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: coop, error: coopErr } = await supabaseAdmin
       .from("cooperatives")
       .select("id, name")

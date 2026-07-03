@@ -411,3 +411,23 @@ function AdminPage() {
     </div>
   );
 }
+
+function CredRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border bg-muted/40 p-3">
+      <p className="text-xs uppercase text-muted-foreground">{label}</p>
+      <div className="mt-1 flex items-center justify-between gap-2">
+        <code className="select-all font-mono text-lg">{value}</code>
+        <Button size="sm" variant="ghost"
+          onClick={() => {
+            navigator.clipboard.writeText(value).then(
+              () => toast.success(`${label} copié`),
+              () => toast.error("Copie impossible"),
+            );
+          }}>
+          <Copy className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}

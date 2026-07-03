@@ -19,10 +19,12 @@ export const Route = createFileRoute("/jobs")({
 });
 
 function JobsPage() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ title: "", description: "", category: "agriculture", location: "", salary_cfa: 0 });
+  const canPost = !!user && (roles.includes("cooperative") || roles.includes("farmer") || roles.includes("transformer") || roles.includes("admin"));
+  const canApply = !!user && !roles.includes("admin");
 
   const { data: jobs = [] } = useQuery({
     queryKey: ["jobs"],

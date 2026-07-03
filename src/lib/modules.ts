@@ -14,7 +14,7 @@
 import {
   Leaf, ShoppingBasket, LayoutDashboard, Users, Sparkles,
   TrendingUp, GraduationCap, Briefcase, CloudRain, Wallet, Pencil,
-  Truck, Package, Bell, ShieldCheck, PiggyBank, User,
+  Truck, Package, Bell, ShieldCheck, PiggyBank, User, LifeBuoy, MapPin,
 } from "lucide-react";
 import type { QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";

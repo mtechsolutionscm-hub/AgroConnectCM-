@@ -129,6 +129,36 @@ function AdminPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  // Demandes de rôle (validation admin)
+  const { data: roleRequests = [] } = useQuery({
+    queryKey: ["admin-role-requests"],
+    enabled: !!isAdmin,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("role_requests")
+        .select("id, user_id, role, status, note, created_at, profiles:profiles!role_requests_user_id_fkey(full_name, email, phone)")
+        .order("created_at", { ascending: false });
+      return (data ?? []) as any[];
+    },
+    refetchInterval: 15000,
+  });
+  const reviewRoleMut = useMutation({
+    mutationFn: async (v: { id: string; status: "approved" | "rejected" }) => {
+      const { error } = await supabase
+        .from("role_requests")
+        .update({ status: v.status })
+        .eq("id", v.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Demande traitée");
+      qc.invalidateQueries({ queryKey: ["admin-role-requests"] });
+      qc.invalidateQueries({ queryKey: ["admin-users"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const pendingRoleRequests = roleRequests.filter((r: any) => r.status === "pending");
+
 
   const [issued, setIssued] = useState<{ coop: string; login_id: string; password: string } | null>(null);
   const genCredMut = useMutation({

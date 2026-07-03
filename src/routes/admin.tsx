@@ -457,44 +457,37 @@ function AdminPage() {
               <p className="p-6 text-center text-sm text-muted-foreground">Aucun utilisateur.</p>
             ) : (
               <ul className="divide-y">
-                {adminUsers.map((u: any) => (
-                  <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                    <div className="min-w-0">
-                      <p className="font-medium">{u.full_name || u.email}</p>
-                      <p className="text-xs text-muted-foreground">{u.email}{u.phone && ` · ${u.phone}`}</p>
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {u.roles.map((r: string) => (
-                          <Badge key={r} variant="secondary" className="text-xs">
-                            {r}
-                            <button
-                              className="ml-1 text-destructive"
-                              onClick={() => roleMut.mutate({ user_id: u.id, role: r, action: "revoke" })}
-                              title="Retirer"
-                            >×</button>
-                          </Badge>
-                        ))}
+                {adminUsers.map((u: any) => {
+                  const ALL_ROLES = ["customer", "farmer", "cooperative", "transformer", "transporter", "admin"] as const;
+                  return (
+                    <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <div className="min-w-0">
+                        <p className="font-medium">{u.full_name || u.email}</p>
+                        <p className="text-xs text-muted-foreground">{u.email}{u.phone && ` · ${u.phone}`}</p>
                       </div>
-                    </div>
-                    <select
-                      className="rounded border bg-background px-2 py-1 text-xs"
-                      defaultValue=""
-                      onChange={(e) => {
-                        const r = e.target.value;
-                        if (!r) return;
-                        roleMut.mutate({ user_id: u.id, role: r, action: "grant" });
-                        e.target.value = "";
-                      }}
-                    >
-                      <option value="">+ Ajouter rôle</option>
-                      <option value="admin">admin</option>
-                      <option value="customer">customer</option>
-                      <option value="farmer">farmer</option>
-                      <option value="cooperative">cooperative</option>
-                      <option value="transformer">transformer</option>
-                      <option value="transporter">transporter</option>
-                    </select>
-                  </li>
-                ))}
+                      <div className="flex flex-wrap gap-2">
+                        {ALL_ROLES.map((r) => {
+                          const active = (u.roles ?? []).includes(r);
+                          return (
+                            <label
+                              key={r}
+                              className={`flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs ${active ? "border-primary bg-primary/5" : "border-border"}`}
+                            >
+                              <Switch
+                                checked={active}
+                                disabled={roleMut.isPending}
+                                onCheckedChange={(v) => roleMut.mutate({
+                                  user_id: u.id, role: r, action: v ? "grant" : "revoke",
+                                })}
+                              />
+                              <span className={active ? "font-medium" : "text-muted-foreground"}>{r}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </Card>

@@ -16,6 +16,7 @@ import { signDelivery, upsertMyDeliveryAgency } from "@/lib/checkout.functions";
 import { Truck, Building2, CheckCircle2, Radio } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useAgentTracker } from "@/hooks/use-agent-tracker";
+import { LiveDeliveryMap } from "@/components/live-delivery-map";
 
 import { RoleGuard } from "@/components/role-guard";
 
@@ -137,11 +138,14 @@ function DeliveriesPage() {
                   </div>
                 </div>
                 {tracking && (
-                  <p className="mt-2 text-xs text-emerald-700">
-                    {trackStatus === "live" && "📡 Votre position est partagée avec l'acheteur toutes les 15s."}
-                    {trackStatus === "starting" && "Acquisition GPS…"}
-                    {trackStatus === "error" && "Impossible d'accéder au GPS."}
-                  </p>
+                  <div className="mt-3 space-y-2">
+                    <p className="text-xs text-emerald-700">
+                      {trackStatus === "live" && "📡 Votre position est partagée avec l'acheteur toutes les 15s."}
+                      {trackStatus === "starting" && "Acquisition GPS…"}
+                      {trackStatus === "error" && "Impossible d'accéder au GPS."}
+                    </p>
+                    <LiveDeliveryMap orderId={o.id} />
+                  </div>
                 )}
               </Card>
             );

@@ -590,6 +590,21 @@ function AdminPage() {
   );
 }
 
+function ReconcileButton() {
+  const fn = useServerFn(reconcileNotchpayNow);
+  const mut = useMutation({
+    mutationFn: async () => fn(),
+    onSuccess: (r: any) => toast.success(`${r.checked} vérifiés · ${r.completed} complétés · ${r.failed} échoués · ${r.still_pending} en attente`),
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <Button onClick={() => mut.mutate()} disabled={mut.isPending} size="sm">
+      <RefreshCw className={`mr-2 h-4 w-4 ${mut.isPending ? "animate-spin" : ""}`} />
+      {mut.isPending ? "Vérification…" : "Réconcilier maintenant"}
+    </Button>
+  );
+}
+
 function CredRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border bg-muted/40 p-3">

@@ -8,11 +8,10 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 export const reconcileNotchpayNow = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (!isAdmin) throw new Error("Réservé aux administrateurs");
+    const { data: adminRow } = await context.supabase
+      .from("user_roles").select("user_id")
+      .eq("user_id", context.userId).eq("role", "admin").maybeSingle();
+    if (!adminRow) throw new Error("Réservé aux administrateurs");
     const { sweepPendingNotchpay } = await import("@/lib/notchpay.server");
     return await sweepPendingNotchpay(30);
   });

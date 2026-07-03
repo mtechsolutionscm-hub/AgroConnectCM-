@@ -278,12 +278,15 @@ async function clearCart(supabase: any, userId: string) {
 }
 
 // ---------------------------------------------------------------
-// Sign delivery (buyer or agent)
+// Sign delivery
+//  - role "agent": provides the 8-digit code the buyer received; on success we
+//    record BOTH agent + buyer signatures so the settlement trigger fires.
+//  - role "buyer": no code needed (auth suffices); buyer can also self-confirm.
 // ---------------------------------------------------------------
 const signSchema = z.object({
   order_id: z.string().uuid(),
   role: z.enum(["agent", "buyer"]),
-  pin: z.string().regex(/^\d{4}$/),
+  pin: z.string().regex(/^\d{8}$/).optional(),
   notes: z.string().max(300).optional(),
 });
 
@@ -299,31 +302,35 @@ export const signDelivery = createServerFn({ method: "POST" })
       .eq("id", data.order_id).single();
     if (error || !order) throw new Error("Commande introuvable");
 
-    if (data.role === "buyer") {
-      if (order.buyer_id !== userId) throw new Error("Non autorisé");
-      const expected = hashPin(data.pin, userId);
-      if (expected !== order.buyer_pin_hash) throw new Error("PIN incorrect");
-    } else {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    if (data.role === "agent") {
       if (!order.delivery_agency_id) throw new Error("Aucune agence assignée");
       const { data: agency } = await supabase.from("delivery_agencies")
         .select("owner_id").eq("id", order.delivery_agency_id).single();
       if (!agency || agency.owner_id !== userId) throw new Error("Agent non autorisé");
-      // Agent PIN stored on profile
-      const { data: prof } = await supabase.from("profiles").select("delivery_pin_hash").eq("id", userId).single();
-      const expected = hashPin(data.pin, userId);
-      if (!prof?.delivery_pin_hash) {
-        await supabase.from("profiles").update({ delivery_pin_hash: expected }).eq("id", userId);
-      } else if (prof.delivery_pin_hash !== expected) {
-        throw new Error("PIN incorrect");
-      }
+      if (!data.pin) throw new Error("Code de livraison à 8 chiffres requis");
+      const expected = hashPin(data.pin, "delivery");
+      if (expected !== order.buyer_pin_hash) throw new Error("Code de livraison incorrect");
+
+      // Record agent signature + auto-record buyer signature so settlement fires
+      const { error: sigErr } = await supabaseAdmin.from("order_signatures").insert([
+        { order_id: data.order_id, role: "agent", signer_id: userId, notes: data.notes ?? null },
+        { order_id: data.order_id, role: "buyer", signer_id: order.buyer_id, notes: "Confirmé via code de livraison" },
+      ]);
+      if (sigErr) throw new Error(sigErr.message);
+      return { ok: true };
     }
 
-    const { error: sigErr } = await supabase.from("order_signatures").insert({
-      order_id: data.order_id, role: data.role, signer_id: userId, notes: data.notes ?? null,
+    // role === "buyer": self-confirmation without code
+    if (order.buyer_id !== userId) throw new Error("Non autorisé");
+    const { error: sigErr } = await supabaseAdmin.from("order_signatures").insert({
+      order_id: data.order_id, role: "buyer", signer_id: userId, notes: data.notes ?? null,
     });
     if (sigErr) throw new Error(sigErr.message);
     return { ok: true };
   });
+
 
 // ---------------------------------------------------------------
 // Redeem points → wallet credit (100 pts = 100 FCFA)

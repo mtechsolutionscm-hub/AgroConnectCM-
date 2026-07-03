@@ -20,7 +20,8 @@ export const Route = createFileRoute("/listings/$id")({
 
 function ListingDetail() {
   const { id } = Route.useParams();
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
+  const buyer = !user || canShop(roles as Role[]);
   const nav = useNavigate();
   const qc = useQueryClient();
   const [qty, setQty] = useState(1);

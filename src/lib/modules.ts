@@ -182,6 +182,9 @@ export const MODULES: ModuleDef[] = [
     matches: ["/admin"],
   },
   { id: "profil", path: "/profil", label: "Profil", icon: User, auth: true },
+  { id: "track", path: "/track", label: "Suivre commande", icon: MapPin },
+  { id: "support", path: "/support", label: "Support", icon: LifeBuoy },
+
 ];
 
 /** Autorisation d'un module pour un utilisateur donné. */

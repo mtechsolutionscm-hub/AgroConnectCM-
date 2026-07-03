@@ -77,8 +77,31 @@ function AdminPage() {
     queryFn: async () => (await listDisputesFn()) as any[],
   });
 
+  const { data: coops = [] } = useQuery({
+    queryKey: ["admin-coops"],
+    enabled: !!isAdmin,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("cooperatives")
+        .select("id, name, region, country, commission_pct, coop_credentials(login_id, last_login_at, updated_at)")
+        .order("created_at", { ascending: false });
+      return (data ?? []) as any[];
+    },
+  });
+
+  const [issued, setIssued] = useState<{ coop: string; login_id: string; password: string } | null>(null);
+  const genCredMut = useMutation({
+    mutationFn: (cooperative_id: string) => generateCoopFn({ data: { cooperative_id } }),
+    onSuccess: (res) => {
+      setIssued({ coop: res.coop_name, login_id: res.login_id, password: res.password });
+      qc.invalidateQueries({ queryKey: ["admin-coops"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const [platformPct, setPlatformPct] = useState<string>("");
   const [pointsPct, setPointsPct] = useState<string>("");
+
   useEffect(() => {
     if (settings) {
       setPlatformPct(String(settings.platform_commission_pct));

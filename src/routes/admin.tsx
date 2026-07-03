@@ -136,7 +136,7 @@ function AdminPage() {
     queryFn: async () => {
       const { data } = await supabase
         .from("role_requests")
-        .select("id, user_id, role, status, note, created_at, profiles:profiles!role_requests_user_id_fkey(full_name, email, phone)")
+        .select("id, user_id, role, status, note, created_at")
         .order("created_at", { ascending: false });
       return (data ?? []) as any[];
     },

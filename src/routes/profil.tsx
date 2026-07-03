@@ -21,6 +21,7 @@ export const Route = createFileRoute("/profil")({
 function Profil() {
   const { user, roles, loading, refresh } = useAuth();
   const nav = useNavigate();
+  const qc = useQueryClient();
   const [form, setForm] = useState({ full_name: "", phone: "", country: "", region: "" });
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);

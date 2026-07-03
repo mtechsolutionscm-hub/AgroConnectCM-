@@ -94,6 +94,29 @@ function AdminPage() {
     },
   });
 
+  const { data: adminOrders = [] } = useQuery({
+    queryKey: ["admin-orders"],
+    enabled: !!isAdmin,
+    queryFn: async () => (await listOrdersFn()) as any[],
+    refetchInterval: 10000,
+  });
+  const { data: adminUsers = [] } = useQuery({
+    queryKey: ["admin-users"],
+    enabled: !!isAdmin,
+    queryFn: async () => (await listUsersFn()) as any[],
+  });
+  const { data: adminTx = [] } = useQuery({
+    queryKey: ["admin-tx"],
+    enabled: !!isAdmin,
+    queryFn: async () => (await listTxFn()) as any[],
+    refetchInterval: 10000,
+  });
+  const roleMut = useMutation({
+    mutationFn: (v: { user_id: string; role: any; action: "grant" | "revoke" }) => setRoleFn({ data: v }),
+    onSuccess: () => { toast.success("Rôle mis à jour"); qc.invalidateQueries({ queryKey: ["admin-users"] }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
 
   const [issued, setIssued] = useState<{ coop: string; login_id: string; password: string } | null>(null);
   const genCredMut = useMutation({

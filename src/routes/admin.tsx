@@ -40,6 +40,9 @@ function AdminPage() {
   const resolveFn = useServerFn(resolveDispute);
   const createAgencyFn = useServerFn(createAgency);
   const reviewAgencyFn = useServerFn(reviewAgency);
+  const generateCoopFn = useServerFn(generateCoopCredentials);
+
+
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
 

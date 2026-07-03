@@ -660,6 +660,32 @@ export type Database = {
         }
         Relationships: []
       }
+      order_delivery_codes: {
+        Row: {
+          code: string
+          created_at: string
+          order_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          order_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_delivery_codes_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_escrow: {
         Row: {
           agency_id: string | null

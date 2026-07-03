@@ -244,58 +244,73 @@ export const resolveDispute = createServerFn({ method: "POST" })
   });
 
 // ---------------- Admin lists ----------------
+async function safeList<T>(fn: () => Promise<T[]>, label: string): Promise<T[]> {
+  try {
+    return await fn();
+  } catch (e) {
+    console.error(`[admin] ${label} failed:`, e);
+    return [];
+  }
+}
+
 export const listAdminAgencies = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context.supabase, context.userId);
-    const { data, error } = await context.supabase
-      .from("delivery_agencies")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (error) throw new Error(error.message);
-    return data ?? [];
+    return safeList(async () => {
+      await assertAdmin(context.supabase, context.userId);
+      const { data, error } = await context.supabase
+        .from("delivery_agencies")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw new Error(error.message);
+      return data ?? [];
+    }, "listAdminAgencies");
   });
 
 export const listAdminDisputes = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context.supabase, context.userId);
-    const { data, error } = await context.supabase
-      .from("orders")
-      .select("id, buyer_id, seller_id, total_cfa, status, dispute_status, dispute_reason, disputed_at, payment_method")
-      .eq("dispute_status", "open")
-      .order("disputed_at", { ascending: false });
-    if (error) throw new Error(error.message);
-    return data ?? [];
+    return safeList(async () => {
+      await assertAdmin(context.supabase, context.userId);
+      const { data, error } = await context.supabase
+        .from("orders")
+        .select("id, buyer_id, seller_id, total_cfa, status, dispute_status, dispute_reason, disputed_at, payment_method")
+        .eq("dispute_status", "open")
+        .order("disputed_at", { ascending: false });
+      if (error) throw new Error(error.message);
+      return data ?? [];
+    }, "listAdminDisputes");
   });
 
 // ---------------- Admin oversight: orders, users, transactions ----------------
 export const listAdminOrders = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context.supabase, context.userId);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin
-      .from("orders")
-      .select("id, created_at, status, payment_method, total_cfa, delivery_fee_fcfa, buyer_id, seller_id, delivery_agency_id, cooperative_id, dispute_status")
-      .order("created_at", { ascending: false })
-      .limit(200);
-    if (error) throw new Error(error.message);
-    return data ?? [];
+    return safeList(async () => {
+      await assertAdmin(context.supabase, context.userId);
+      const { data, error } = await context.supabase
+        .from("orders")
+        .select("id, created_at, status, payment_method, total_cfa, delivery_fee_fcfa, buyer_id, seller_id, delivery_agency_id, cooperative_id, dispute_status")
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) throw new Error(error.message);
+      return data ?? [];
+    }, "listAdminOrders");
   });
 
 export const listAdminUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context.supabase, context.userId);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [{ data: profiles }, { data: roles }] = await Promise.all([
-      supabaseAdmin.from("profiles").select("id, full_name, email, phone, created_at").order("created_at", { ascending: false }).limit(500),
-      supabaseAdmin.from("user_roles").select("user_id, role"),
-    ]);
-    const byUser: Record<string, string[]> = {};
-    (roles ?? []).forEach((r: any) => { (byUser[r.user_id] ??= []).push(r.role); });
-    return (profiles ?? []).map((p: any) => ({ ...p, roles: byUser[p.id] ?? [] }));
+    return safeList(async () => {
+      await assertAdmin(context.supabase, context.userId);
+      const [{ data: profiles }, { data: roles }] = await Promise.all([
+        context.supabase.from("profiles").select("id, full_name, email, phone, created_at").order("created_at", { ascending: false }).limit(500),
+        context.supabase.from("user_roles").select("user_id, role"),
+      ]);
+      const byUser: Record<string, string[]> = {};
+      (roles ?? []).forEach((r: any) => { (byUser[r.user_id] ??= []).push(r.role); });
+      return (profiles ?? []).map((p: any) => ({ ...p, roles: byUser[p.id] ?? [] }));
+    }, "listAdminUsers");
   });
 
 const roleSchema = z.object({

@@ -19,10 +19,12 @@ export const Route = createFileRoute("/jobs")({
 });
 
 function JobsPage() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ title: "", description: "", category: "agriculture", location: "", salary_cfa: 0 });
+  const canPost = !!user && (roles.includes("cooperative") || roles.includes("farmer") || roles.includes("transformer") || roles.includes("admin"));
+  const canApply = !!user && !roles.includes("admin");
 
   const { data: jobs = [] } = useQuery({
     queryKey: ["jobs"],
@@ -62,10 +64,10 @@ function JobsPage() {
           <h1 className="font-display text-3xl font-bold">AgroJobs Match</h1>
           <p className="text-muted-foreground">Métiers verts, numériques et agricoles.</p>
         </div>
-        {user && <Button onClick={() => setOpen(!open)}><Plus className="mr-1 h-4 w-4" />Publier</Button>}
+        {canPost && <Button onClick={() => setOpen(!open)}><Plus className="mr-1 h-4 w-4" />Publier</Button>}
       </div>
 
-      {open && user && (
+      {open && canPost && (
         <Card className="mb-6 border-primary/30 bg-primary/5 p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2"><Label>Titre</Label><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
@@ -100,7 +102,7 @@ function JobsPage() {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    {user && user.id !== j.poster_id && <Button size="sm" onClick={() => apply(j.id)}>Postuler</Button>}
+                    {canApply && user && user.id !== j.poster_id && <Button size="sm" onClick={() => apply(j.id)}>Postuler</Button>}
                     {user?.id === j.poster_id && <Button variant="ghost" size="icon" onClick={() => remove(j.id)}><Trash2 className="h-4 w-4" /></Button>}
                   </div>
                 </div>

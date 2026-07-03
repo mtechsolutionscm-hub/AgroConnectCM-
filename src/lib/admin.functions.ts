@@ -300,7 +300,7 @@ export const listAdminUsers = createServerFn({ method: "GET" })
 
 const roleSchema = z.object({
   user_id: z.string().uuid(),
-  role: z.enum(["admin", "customer", "farmer", "transporter", "coop_lead", "moderator"]),
+  role: z.enum(["admin", "customer", "farmer", "cooperative", "transformer", "transporter"]),
   action: z.enum(["grant", "revoke"]),
 });
 

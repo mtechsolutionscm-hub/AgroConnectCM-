@@ -141,35 +141,37 @@ function ListingDetail() {
           <p className="mt-4 whitespace-pre-line text-foreground/80">{l.description ?? "Pas de description."}</p>
 
           {/* Quantity + actions */}
-          <Card className="mt-6 space-y-4 p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Quantité</span>
-              <div className="flex items-center gap-2">
-                <Button variant="outline" size="icon" onClick={dec} disabled={qty <= 1 || outOfStock}>
-                  <Minus className="h-4 w-4" />
+          {buyer && (
+            <Card className="mt-6 space-y-4 p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">Quantité</span>
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" size="icon" onClick={dec} disabled={qty <= 1 || outOfStock}>
+                    <Minus className="h-4 w-4" />
+                  </Button>
+                  <span className="w-10 text-center font-semibold">{qty}</span>
+                  <Button variant="outline" size="icon" onClick={inc} disabled={qty >= max || outOfStock}>
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+              <div className="flex items-center justify-between border-t pt-3">
+                <span className="text-sm text-muted-foreground">Total articles</span>
+                <span className="font-display text-2xl font-bold">{fcfa(total)}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Livraison calculée à l'étape suivante selon l'agence choisie.
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Button size="lg" variant="outline" onClick={handleAdd} disabled={busy || outOfStock}>
+                  <ShoppingBasket className="mr-2 h-4 w-4" />Ajouter au panier
                 </Button>
-                <span className="w-10 text-center font-semibold">{qty}</span>
-                <Button variant="outline" size="icon" onClick={inc} disabled={qty >= max || outOfStock}>
-                  <Plus className="h-4 w-4" />
+                <Button size="lg" onClick={handleBuyNow} disabled={busy || outOfStock}>
+                  <Zap className="mr-2 h-4 w-4" />Acheter maintenant
                 </Button>
               </div>
-            </div>
-            <div className="flex items-center justify-between border-t pt-3">
-              <span className="text-sm text-muted-foreground">Total articles</span>
-              <span className="font-display text-2xl font-bold">{fcfa(total)}</span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Livraison calculée à l'étape suivante selon l'agence choisie.
-            </p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Button size="lg" variant="outline" onClick={handleAdd} disabled={busy || outOfStock}>
-                <ShoppingBasket className="mr-2 h-4 w-4" />Ajouter au panier
-              </Button>
-              <Button size="lg" onClick={handleBuyNow} disabled={busy || outOfStock}>
-                <Zap className="mr-2 h-4 w-4" />Acheter maintenant
-              </Button>
-            </div>
-          </Card>
+            </Card>
+          )}
 
           <div className="mt-4 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
             <div className="flex items-center gap-2"><Truck className="h-4 w-4 text-primary" />Livraison via agences partenaires</div>

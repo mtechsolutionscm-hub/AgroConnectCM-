@@ -79,14 +79,16 @@ function CheckoutPage() {
     mutationFn: async () => {
       if (!address) throw new Error("Adresse de livraison requise");
       if (!agencyId) throw new Error("Choisissez une agence de livraison");
-      if (!/^\d{4}$/.test(pin)) throw new Error("Le PIN doit contenir 4 chiffres");
-      if (pin !== pin2) throw new Error("Les PIN ne correspondent pas");
+      if (method === "momo" && phone.replace(/\s+/g, "").length < 8) {
+        throw new Error("Numéro Mobile Money requis (8 chiffres min.)");
+      }
       return checkoutFn({ data: {
         address, notes: notes || undefined, agency_id: agencyId,
-        payment_method: method, buyer_pin: pin,
+        payment_method: method,
         momo_channel: method === "momo" ? channel : undefined,
         momo_phone: method === "momo" ? phone : undefined,
       }});
+
     },
     onSuccess: (res) => {
       if (res.status === "momo_pending") {

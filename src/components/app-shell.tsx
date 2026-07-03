@@ -1,7 +1,7 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  Bell, LogOut, User as UserIcon, X, MoreHorizontal, ShoppingBasket,
+  ArrowLeft, Bell, LogOut, User as UserIcon, X, MoreHorizontal, ShoppingBasket,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";

@@ -489,13 +489,14 @@ function TransporterPanel() {
 
 /* ============= TRANSPORTER — Mon agence de livraison ============= */
 function MyAgencyCard() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
+  const allowed = !!user && roles.includes("transporter");
   const qc = useQueryClient();
   const [form, setForm] = useState({ name: "", phone: "", region: "", zone: "", base_fee_fcfa: "1000" });
 
   const { data: agencies = [] } = useQuery({
     queryKey: ["my-agencies", user?.id],
-    enabled: !!user,
+    enabled: allowed,
     queryFn: async () => {
       const { data } = await supabase.from("delivery_agencies")
         .select("*").eq("owner_id", user!.id).order("created_at", { ascending: false });

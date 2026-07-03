@@ -298,13 +298,14 @@ function SellerOrdersPanel() {
 
 /* ============= TRANSFORMER ============= */
 function TransformerPanel() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
+  const allowed = !!user && roles.includes("transformer");
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ input_quantity: 0, output_quantity: 0, process_type: "séchage", notes: "" });
 
   const { data: batches = [] } = useQuery({
-    queryKey: ["batches", user?.id], enabled: !!user,
+    queryKey: ["batches", user?.id], enabled: allowed,
     queryFn: async () => {
       const { data } = await supabase.from("processing_batches").select("*").eq("transformer_id", user!.id).order("created_at", { ascending: false });
       return data ?? [];

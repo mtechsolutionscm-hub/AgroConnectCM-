@@ -259,6 +259,9 @@ function AdminPage() {
           <TabsTrigger value="orders"><Package className="mr-1 h-4 w-4" />Commandes ({adminOrders.length})</TabsTrigger>
           <TabsTrigger value="users"><Users className="mr-1 h-4 w-4" />Utilisateurs ({adminUsers.length})</TabsTrigger>
           <TabsTrigger value="transactions"><Wallet className="mr-1 h-4 w-4" />Transactions</TabsTrigger>
+          <TabsTrigger value="role-requests">
+            <UserCog className="mr-1 h-4 w-4" />Demandes de rôle ({pendingRoleRequests.length})
+          </TabsTrigger>
           <TabsTrigger value="demo"><Database className="mr-1 h-4 w-4" />Démo</TabsTrigger>
         </TabsList>
 

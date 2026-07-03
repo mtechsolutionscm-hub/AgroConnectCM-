@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { fcfa } from "@/lib/format";
 import { Trash2, ShoppingBasket } from "lucide-react";
+import { toast } from "sonner";
 
 import { RoleGuard } from "@/components/role-guard";
 

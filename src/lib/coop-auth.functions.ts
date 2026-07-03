@@ -3,7 +3,7 @@ import { getRequestHeader, setResponseHeader } from "@tanstack/react-start/serve
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
-import { randomBytes, timingSafeEqual } from "node:crypto";
+
 
 const COOKIE = "coop_session";
 const SESSION_TTL_DAYS = 7;

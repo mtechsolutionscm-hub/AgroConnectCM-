@@ -53,12 +53,17 @@ export const generateCoopCredentials = createServerFn({ method: "POST" })
     z.object({ cooperative_id: z.string().uuid() }).parse(input),
   )
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    const { data: isAdmin } = await supabase.rpc("has_role", {
-      _user_id: userId,
-      _role: "admin",
-    });
-    if (!isAdmin) throw new Error("Réservé aux administrateurs");
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: adminRow } = await supabaseAdmin
+      .from("user_roles")
+      .select("user_id")
+      .eq("user_id", userId)
+      .eq("role", "admin")
+      .maybeSingle();
+    if (!adminRow) throw new Error("Réservé aux administrateurs");
+
+
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: coop, error: coopErr } = await supabaseAdmin

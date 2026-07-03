@@ -168,9 +168,10 @@ describe("finalizeNotchpayReference", () => {
 
   it("fetches NotchPay status for legacy pending refs when no webhook payload is supplied", async () => {
     seedPending();
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({ transaction: { status: "complete" } }), { status: 200 }) as any,
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () => new Response(JSON.stringify({ transaction: { status: "complete" } }), { status: 200 }) as any,
     );
+
     const { finalizeNotchpayReference } = await import("./notchpay.server");
 
     const outcome = await finalizeNotchpayReference(REF);

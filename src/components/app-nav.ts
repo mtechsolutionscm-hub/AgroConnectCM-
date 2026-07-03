@@ -25,8 +25,9 @@ const SELLER_ROLES: Role[] = ["farmer", "transformer", "cooperative"];
 export const NAV: NavItem[] = [
   { to: "/", label: "Marché", icon: ShoppingBasket, hideForRoles: ["admin", "transporter"] },
   { to: "/prix", label: "Prix marché", icon: TrendingUp },
-  { to: "/agribot", label: "AgriBot", icon: Sparkles, auth: true, roles: ["admin", "farmer", "transformer", "cooperative"] },
+  { to: "/agribot", label: "AgriBot", icon: Sparkles, auth: true, roles: ["farmer", "transformer", "cooperative"] },
   { to: "/alerts", label: "Climat", icon: CloudRain, roles: ["admin", "farmer", "transformer", "transporter", "cooperative"] },
+  { to: "/wallet", label: "Portefeuille (admin)", icon: PiggyBank, auth: true, roles: ["admin"] },
   { to: "/trainings", label: "Formations", icon: GraduationCap },
   { to: "/jobs", label: "Emplois", icon: Briefcase },
   { to: "/cooperatives", label: "Coopératives", icon: Users, hideForRoles: ["admin", "transporter"] },

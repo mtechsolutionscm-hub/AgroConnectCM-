@@ -555,6 +555,82 @@ export type Database = {
         }
         Relationships: []
       }
+      geo_communes: {
+        Row: {
+          code: string
+          created_at: string
+          department_code: string
+          name: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          department_code: string
+          name: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          department_code?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "geo_communes_department_code_fkey"
+            columns: ["department_code"]
+            isOneToOne: false
+            referencedRelation: "geo_departments"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      geo_departments: {
+        Row: {
+          code: string
+          created_at: string
+          name: string
+          region_code: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          name: string
+          region_code: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          name?: string
+          region_code?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "geo_departments_region_code_fkey"
+            columns: ["region_code"]
+            isOneToOne: false
+            referencedRelation: "geo_regions"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      geo_regions: {
+        Row: {
+          code: string
+          created_at: string
+          name: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          name: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          name?: string
+        }
+        Relationships: []
+      }
       job_applications: {
         Row: {
           applicant_id: string
@@ -632,15 +708,19 @@ export type Database = {
       listings: {
         Row: {
           category: string
+          commune_code: string | null
           cooperative_id: string | null
           created_at: string
+          department_code: string | null
           description: string | null
           id: string
           image_url: string | null
           image_urls: string[]
           is_active: boolean
           price_cfa: number
+          product_catalog_id: string | null
           region: string | null
+          region_code: string | null
           seller_id: string
           stock: number
           title: string
@@ -649,15 +729,19 @@ export type Database = {
         }
         Insert: {
           category: string
+          commune_code?: string | null
           cooperative_id?: string | null
           created_at?: string
+          department_code?: string | null
           description?: string | null
           id?: string
           image_url?: string | null
           image_urls?: string[]
           is_active?: boolean
           price_cfa: number
+          product_catalog_id?: string | null
           region?: string | null
+          region_code?: string | null
           seller_id: string
           stock?: number
           title: string
@@ -666,15 +750,19 @@ export type Database = {
         }
         Update: {
           category?: string
+          commune_code?: string | null
           cooperative_id?: string | null
           created_at?: string
+          department_code?: string | null
           description?: string | null
           id?: string
           image_url?: string | null
           image_urls?: string[]
           is_active?: boolean
           price_cfa?: number
+          product_catalog_id?: string | null
           region?: string | null
+          region_code?: string | null
           seller_id?: string
           stock?: number
           title?: string
@@ -683,11 +771,39 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "listings_commune_code_fkey"
+            columns: ["commune_code"]
+            isOneToOne: false
+            referencedRelation: "geo_communes"
+            referencedColumns: ["code"]
+          },
+          {
             foreignKeyName: "listings_cooperative_id_fkey"
             columns: ["cooperative_id"]
             isOneToOne: false
             referencedRelation: "cooperatives"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listings_department_code_fkey"
+            columns: ["department_code"]
+            isOneToOne: false
+            referencedRelation: "geo_departments"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "listings_product_catalog_id_fkey"
+            columns: ["product_catalog_id"]
+            isOneToOne: false
+            referencedRelation: "product_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listings_region_code_fkey"
+            columns: ["region_code"]
+            isOneToOne: false
+            referencedRelation: "geo_regions"
+            referencedColumns: ["code"]
           },
         ]
       }
@@ -700,8 +816,10 @@ export type Database = {
           id: string
           price_fcfa: number
           product: string
+          product_catalog_id: string | null
           recorded_at: string
           region: string
+          region_code: string | null
           source: string | null
           trend: string
           unit: string
@@ -714,8 +832,10 @@ export type Database = {
           id?: string
           price_fcfa: number
           product: string
+          product_catalog_id?: string | null
           recorded_at?: string
           region: string
+          region_code?: string | null
           source?: string | null
           trend?: string
           unit?: string
@@ -728,13 +848,30 @@ export type Database = {
           id?: string
           price_fcfa?: number
           product?: string
+          product_catalog_id?: string | null
           recorded_at?: string
           region?: string
+          region_code?: string | null
           source?: string | null
           trend?: string
           unit?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "market_prices_product_catalog_id_fkey"
+            columns: ["product_catalog_id"]
+            isOneToOne: false
+            referencedRelation: "product_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "market_prices_region_code_fkey"
+            columns: ["region_code"]
+            isOneToOne: false
+            referencedRelation: "geo_regions"
+            referencedColumns: ["code"]
+          },
+        ]
       }
       notifications: {
         Row: {
@@ -1136,47 +1273,123 @@ export type Database = {
           },
         ]
       }
+      product_catalog: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          image_url: string | null
+          name_en: string | null
+          name_fr: string
+          name_local: string | null
+          season_end_month: number | null
+          season_start_month: number | null
+          slug: string
+          unit_default: string
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          name_en?: string | null
+          name_fr: string
+          name_local?: string | null
+          season_end_month?: number | null
+          season_start_month?: number | null
+          slug: string
+          unit_default?: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          name_en?: string | null
+          name_fr?: string
+          name_local?: string | null
+          season_end_month?: number | null
+          season_start_month?: number | null
+          slug?: string
+          unit_default?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
+          commune_code: string | null
           country: string | null
           created_at: string
           delivery_pin_hash: string | null
+          department_code: string | null
           email: string | null
           full_name: string | null
           id: string
           language: string
           phone: string | null
           region: string | null
+          region_code: string | null
           updated_at: string
         }
         Insert: {
           avatar_url?: string | null
+          commune_code?: string | null
           country?: string | null
           created_at?: string
           delivery_pin_hash?: string | null
+          department_code?: string | null
           email?: string | null
           full_name?: string | null
           id: string
           language?: string
           phone?: string | null
           region?: string | null
+          region_code?: string | null
           updated_at?: string
         }
         Update: {
           avatar_url?: string | null
+          commune_code?: string | null
           country?: string | null
           created_at?: string
           delivery_pin_hash?: string | null
+          department_code?: string | null
           email?: string | null
           full_name?: string | null
           id?: string
           language?: string
           phone?: string | null
           region?: string | null
+          region_code?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_commune_code_fkey"
+            columns: ["commune_code"]
+            isOneToOne: false
+            referencedRelation: "geo_communes"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "profiles_department_code_fkey"
+            columns: ["department_code"]
+            isOneToOne: false
+            referencedRelation: "geo_departments"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "profiles_region_code_fkey"
+            columns: ["region_code"]
+            isOneToOne: false
+            referencedRelation: "geo_regions"
+            referencedColumns: ["code"]
+          },
+        ]
       }
       reviews: {
         Row: {

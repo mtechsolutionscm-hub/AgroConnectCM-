@@ -1,106 +1,95 @@
-# Payments, live delivery, uploads & real product photos
+# Plan — 3 axes en parallèle
 
-Four workstreams. Each is independent and can be reviewed on its own.
+Prix minimum de commande passé à **1 000 FCFA** (fait à l'instant : `cart.tsx`, `checkout.tsx`, `checkout.functions.ts`, `admin.tsx`).
 
----
+## Axe 1 — Base nationale (fondation, à faire en premier techniquement)
 
-## 1. Payment webhook + 5-minute self-healing reconciler
+Nouvelles tables :
 
-**Problem.** Today only the live NotchPay webhook flips `wallet_transactions` from `pending` → `completed` and marks the order paid. If the webhook is delayed, mis-signed, or misses a call, the order gets stuck at `pending_payment` forever.
+- `geo_regions` (10 régions du Cameroun) — code, nom
+- `geo_departments` (~58) — code, nom, region_id
+- `geo_communes` (~360) — code, nom, department_id
+- `product_catalog` — slug, nom FR, nom EN, nom local, catégorie, unité par défaut, saisonnalité (mois début/fin), image
 
-**Solution.**
+Ajouts colonnes :
 
-- Extract the "finalize a NotchPay reference" logic (currently inlined in the webhook handler) into a shared helper `finalizeNotchpayReference(reference)` in a `.server.ts` module. Called by:
-  - the existing `/api/public/notchpay-webhook` route (unchanged behaviour, verified signature),
-  - a new **reconciler**.
-- New public server route `POST /api/public/notchpay-reconcile` protected by `x-cron-secret: $CRON_SECRET` header:
-  - Selects every `wallet_transactions` row where `provider = 'notchpay'`, `status = 'pending'`, and `created_at > now() - interval '7 days'`.
-  - For each, calls `GET https://api.notchpay.co/payments/:trx_ref` and applies `finalizeNotchpayReference`.
-  - Returns a JSON summary `{ checked, completed, failed, still_pending }`.
-- Add a `pg_cron` job in a migration that hits this URL every 5 minutes using the stable preview/production URL from the platform.
-- Add a manual **"Réconcilier les paiements"** button in the admin dashboard's Transactions tab, calling a `reconcileNotchpayNow` server fn (admin-only) that invokes the same helper for all pending refs — for immediate one-off reconciliation.
-- Add `CRON_SECRET` via `add_secret`.
+- `listings.region_id`, `listings.department_id`, `listings.commune_id`, `listings.product_catalog_id` (tous nullables pour compatibilité)
+- `profiles.region_id`, `profiles.department_id`, `profiles.commune_id`
+- `market_prices.region_id`, `market_prices.product_catalog_id`
 
-**Result.** Past pending transactions are picked up on the next 5-minute tick, and admins can force a sweep. Same finalize logic runs whether triggered by webhook, cron, or admin — commissions land, order status advances, buyer/seller/transporter/admin notifications all fire through the existing trigger `notify_order_status`.
+Seed : 10 régions + 58 départements + ~360 communes + ~40 produits standards (via migration).
 
----
+RLS : lecture publique (`TO anon` SELECT) sur les 4 tables référentielles.
 
-## 2. Live delivery visibility — polish, no new plumbing
+## Axe 2 — Confiance
 
-`delivery_locations` + realtime + `LiveDeliveryMap` + `useAgentTracker` are already wired. Buyer sees it on `/orders/$id`. This step just closes gaps:
+**Badge "Producteur vérifié" — auto via coopérative :**
 
-- Render `LiveDeliveryMap` on `/orders/$id` for the buyer whenever the order status is `paid | shipped | delivered_by_agent` (currently mounted unconditionally — verify and make it status-aware with a friendly "in progress" copy).
-- Add a compact `LiveDeliveryMap` under each active delivery in `/deliveries` (transporter view) so agents can see the position they're broadcasting.
-- Add a "Voir la livraison en direct" link on the seller's and buyer`Commandes reçues` items in the dashboard, pointing to `/orders/$id`.
+- Nouvelle colonne `cooperatives.is_verified` (bool, admin toggle) + `cooperatives.verified_at`
+- Vue/fonction SQL `is_verified_producer(user_id)` : true si membre approuvé d'une coopérative vérifiée
+- Composant `<VerifiedBadge />` affiché sur fiches profil, cartes vendeur, cartes annonce, page produit
+- Onglet admin "Coopératives à vérifier" avec bouton Vérifier/Retirer vérification
 
-No schema, no new hook — reuses existing components.
+**Avis post-livraison :**
 
----
+- La table `reviews` existe déjà — on ajoute :
+  - Bouton "Laisser un avis" sur `/orders/$id` quand `status='settled'` et pas d'avis existant
+  - Formulaire modal (note 1-5 + commentaire)
+  - Agrégat `avg_rating` + `review_count` calculés côté client sur les fiches vendeur et cartes annonce
 
-## 3. Listing images: multi-upload (min 5, max 10, ≤ 5 MB each)
+**Traçabilité commande :**
 
-**Schema (migration).**
+- Timeline enrichie sur `/orders/$id` : origine (région/commune du vendeur) → récolte (date création annonce) → paiement → transporteur → livraison → règlement
+- Réutilise données existantes, pas de nouvelle table
 
-- Add `image_urls TEXT[] NOT NULL DEFAULT '{}'` to `public.listings`.
-- CHECK constraint: when `is_active = true`, `array_length(image_urls, 1) BETWEEN 5 AND 10`.
-- Backfill: rows with existing `image_url` get seeded into `image_urls` as a single element, and rows without either are left inactive.
-- Keep `image_url` for now (marketplace fallback) and populate it with `image_urls[1]` via trigger for backward compatibility.
+## Axe 3 — UX
 
-**Storage.**
+**Recherche full-text :**
 
-- Create public bucket `listing-images` with 5 MB file-size limit and allowed MIME types `image/jpeg, image/jpg image/png, image/webp` via `supabase--storage_create_bucket`.
-- RLS on `storage.objects` for that bucket: authenticated users can insert/update/delete objects under `{auth.uid()}/...`; public read.
+- Colonne générée `listings.search_tsv` (tsvector `french`) sur title + description + product_catalog.nom
+- Index GIN
+- Serveur fn `searchListings({ q, filters })` avec `websearch_to_tsquery`
 
-**Upload component.**
+**Filtres avancés sur `/listings` :**
 
-- New `src/components/listing-image-uploader.tsx`:
-  - Drag-and-drop + file picker, multi-select.
-  - Client-side guards: rejects files > 5 MB, rejects non-image MIME, caps to 10 total.
-  - Uploads to `listing-images/{userId}/{listingId-or-draft}/{uuid}.{ext}`, gets public URL, appends to `image_urls`.
-  - Grid preview with reorder + delete.
-  - Publish button disabled until `image_urls.length >= 5`.
+- Sidebar (desktop) / drawer (mobile) : région, département, commune, catégorie, fourchette de prix, bio (checkbox), disponibilité immédiate (stock > 0), vendeur vérifié
+- Chips actifs supprimables au-dessus des résultats
+- URL search params synchronisés
 
-**CMS wiring.**
+**Tris :**
 
-- Replace the single "Image URL" text field in `ListingForm` with the uploader.
-- Backend gating already provided by RLS (`seller_id = auth.uid()`), which limits create/update to the owner; existing CMS role-tab gating restricts UI access to producers/coops/transformers. Nothing to change there.
+- Sélecteur : pertinence (par défaut si recherche) / prix ↑ / prix ↓ / plus récent / plus populaire (nb ventes)
+- Proximité laissée hors scope première itération (nécessite geocoding lat/lng)
 
----
+## Ordre d'exécution
 
-## 4. Real product photos everywhere — no emoji fallbacks
+```text
+1. Migration : geo_regions + geo_departments + geo_communes + product_catalog
+   + colonnes listings/profiles/market_prices + RLS + seed
+2. Migration : cooperatives.is_verified + fn is_verified_producer
+3. Migration : listings.search_tsv + index GIN
+4. UI : sélecteurs cascade région→département→commune (composant réutilisable)
+   utilisé dans formulaire annonce, profil, filtres
+5. UI : badge vérifié partout où on affiche un vendeur
+6. UI : refonte /listings avec filtres + recherche + tris
+7. UI : formulaire avis post-livraison + agrégats
+8. UI : timeline traçabilité enrichie /orders/$id
+```
 
-- Remove the 🌾 emoji placeholder from `src/routes/index.tsx` and `src/routes/listings.$id.tsx`; replace with a neutral bundled `placeholder-produce.jpg` (real photo of assorted produce, generated once and committed).
-- Update demo seed (`src/lib/demo-seed.functions.ts`) so each of the 5 seeded listings has 5 real Unsplash photo URLs in `image_urls` matching the product (maïs, soja, riz, manioc, tomates).
-- Marketplace card and detail page read from `image_urls[0]` first, falling back to `image_url`, then the placeholder photo.
-- Add a small "photo carousel" component on the detail page to browse all `image_urls`.
+## Détails techniques
 
----
+- Toutes les tables référentielles : `GRANT SELECT ... TO anon, authenticated`
+- Tables de contenu utilisateur : RLS existante conservée, on ajoute juste des colonnes nullables
+- Le seed géo + produits est dans une **migration** (pas seed runtime), donc reproductible
+- Les colonnes ajoutées sont nullables → aucune annonce/profil existant n'est cassé
+- `search_tsv` : colonne `GENERATED ALWAYS AS (...) STORED` — pas de trigger à maintenir
 
-## Technical details
+## Volume approximatif
 
-- **Files created**
-  - `src/lib/notchpay.server.ts` — `finalizeNotchpayReference(ref)` shared helper.
-  - `src/lib/notchpay-admin.functions.ts` — `reconcileNotchpayNow` (admin) server fn.
-  - `src/routes/api/public/notchpay-reconcile.ts` — cron endpoint.
-  - `src/components/listing-image-uploader.tsx` — multi-image uploader.
-  - `src/components/product-carousel.tsx` — detail-page carousel.
-  - `src/assets/placeholder-produce.jpg` — real produce photo (generated once).
-  - Two migrations: (a) `image_urls` column + trigger + CHECK, (b) `pg_cron` schedule for the reconciler.
-- **Files edited**
-  - `src/routes/api/public/notchpay-webhook.ts` — call shared helper.
-  - `src/routes/cms.tsx` — swap Image URL input for uploader; require ≥5 images before publish.
-  - `src/routes/index.tsx`, `src/routes/listings.$id.tsx` — use `image_urls[0]` and placeholder photo.
-  - `src/routes/orders.$id.tsx`, `src/routes/deliveries.tsx`, `src/routes/dashboard.tsx` — status-aware live map + seller link.
-  - `src/lib/demo-seed.functions.ts` — real image URLs on demo listings.
-  - `src/routes/admin.tsx` — "Réconcilier les paiements" button in Transactions tab.
-- **Secrets**
-  - Request `CRON_SECRET` via `add_secret` (used to authenticate the pg_cron POST).
-- **Tests**
-  - Extend `src/components/role-access.test.ts` with a case asserting non-authorized roles cannot access CMS actions (already covered indirectly; add explicit assertion for the uploader-bearing route).
-  - Add a small unit test for the client-side image guard (size/MIME/count).
+- 1 grosse migration référentiels + seed (~400 lignes SQL)
+- 1 migration confiance
+- 1 migration recherche
+- ~6 nouveaux composants React
+- ~4 routes modifiées (`listings`, `orders.$id`, `sell` ou équivalent, `profile`)
 
-- Migrating to signed URLs / private bucket — public bucket is fine for a marketplace and matches current UX.
-- Replacing NotchPay reference format — reconciler works with today's `ord_*` / `wal_*` refs.
-- Image compression on upload — client just rejects >5 MB; automatic resize/webp conversion is a separate enhancement.
-
-&nbsp;
+Confirme et je lance étape par étape (chaque migration passe par ton approbation).

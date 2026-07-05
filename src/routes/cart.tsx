@@ -41,7 +41,7 @@ function CartPage() {
   });
 
   const total = items.reduce((s, i) => s + i.quantity * (i.listings?.price_cfa ?? 0), 0);
-  const MIN_ORDER = 10_000; // Montant minimum de commande en FCFA
+  const MIN_ORDER = 1_000; // Montant minimum de commande en FCFA
   const belowMin = total < MIN_ORDER;
   const missing = Math.max(0, MIN_ORDER - total);
 

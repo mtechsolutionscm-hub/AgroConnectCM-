@@ -63,7 +63,7 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       0,
     );
     if (subtotal <= 0) throw new Error("Sous-total invalide");
-    if (subtotal < 5000) throw new Error("Montant minimum de commande : 5 000 FCFA");
+    if (subtotal < 1000) throw new Error("Montant minimum de commande : 1 000 FCFA");
 
     // 2. Fetch settings + delivery agency
     const [{ data: settings }, { data: agency }, { data: coop }] = await Promise.all([

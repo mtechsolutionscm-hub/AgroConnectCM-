@@ -576,7 +576,7 @@ function AdminPage() {
             </p>
             <ul className="mb-4 space-y-1 text-xs text-muted-foreground">
               <li>• Coopératives, prix, formations, alertes, emplois, transporteurs, produits</li>
-              <li>• Montant minimum de commande&nbsp;: 5 000 FCFA (déjà appliqué au checkout)</li>
+              <li>• Montant minimum de commande&nbsp;: 1 000 FCFA (déjà appliqué au checkout)</li>
               <li>• Les nouveaux enregistrements sont attribués à votre compte administrateur</li>
             </ul>
             <Button onClick={() => seedMut.mutate()} disabled={seedMut.isPending}>

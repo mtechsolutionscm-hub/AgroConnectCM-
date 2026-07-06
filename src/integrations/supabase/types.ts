@@ -1277,11 +1277,15 @@ export type Database = {
         Row: {
           category: string
           created_at: string
+          default_unit_label: string | null
+          description: string | null
           id: string
           image_url: string | null
+          image_urls: string[]
           name_en: string | null
           name_fr: string
           name_local: string | null
+          reference_price_cfa: number | null
           season_end_month: number | null
           season_start_month: number | null
           slug: string
@@ -1291,11 +1295,15 @@ export type Database = {
         Insert: {
           category: string
           created_at?: string
+          default_unit_label?: string | null
+          description?: string | null
           id?: string
           image_url?: string | null
+          image_urls?: string[]
           name_en?: string | null
           name_fr: string
           name_local?: string | null
+          reference_price_cfa?: number | null
           season_end_month?: number | null
           season_start_month?: number | null
           slug: string
@@ -1305,11 +1313,15 @@ export type Database = {
         Update: {
           category?: string
           created_at?: string
+          default_unit_label?: string | null
+          description?: string | null
           id?: string
           image_url?: string | null
+          image_urls?: string[]
           name_en?: string | null
           name_fr?: string
           name_local?: string | null
+          reference_price_cfa?: number | null
           season_end_month?: number | null
           season_start_month?: number | null
           slug?: string

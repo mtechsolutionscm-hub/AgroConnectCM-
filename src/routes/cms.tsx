@@ -674,6 +674,7 @@ function AdminCms() {
       </Card>
       <Tabs defaultValue="prices">
         <TabsList>{ADMIN_TABS.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}</TabsList>
+        <TabsContent value="catalog" className="mt-4"><AdminCatalog /></TabsContent>
         <TabsContent value="prices" className="mt-4"><AdminPrices /></TabsContent>
         <TabsContent value="trainings" className="mt-4"><AdminTrainings /></TabsContent>
         <TabsContent value="roles" className="mt-4">

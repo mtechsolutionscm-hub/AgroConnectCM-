@@ -652,6 +652,157 @@ function CustomerCms() {
 /* ============ ADMIN ============ */
 type MarketPrice = { id: string; product: string; category: string | null; unit: string; region: string; price_fcfa: number; trend: string; source: string | null };
 type Training = { id: string; title: string; description: string | null; category: string; duration_min: number | null; is_published: boolean };
+type CatalogItem = {
+  id: string; slug: string; name_fr: string; name_en: string | null; name_local: string | null;
+  category: string; unit_default: string; image_url: string | null; image_urls: string[];
+  description: string | null; reference_price_cfa: number | null; default_unit_label: string | null;
+};
+
+function AdminCatalog() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Partial<CatalogItem>>({});
+  const [filter, setFilter] = useState("");
+
+  const { data: items = [] } = useQuery({
+    queryKey: ["cms-catalog"],
+    queryFn: async () => {
+      const { data } = await supabase.from("product_catalog").select("*").order("name_fr");
+      return (data ?? []) as CatalogItem[];
+    },
+  });
+
+  const { data: publishedMap = {} } = useQuery({
+    queryKey: ["cms-catalog-published", user?.id], enabled: !!user,
+    queryFn: async () => {
+      const { data } = await supabase.from("listings").select("id, product_catalog_id").eq("seller_id", user!.id).not("product_catalog_id", "is", null);
+      const map: Record<string, string> = {};
+      for (const r of data ?? []) if (r.product_catalog_id) map[r.product_catalog_id] = r.id;
+      return map;
+    },
+  });
+
+  const save = async () => {
+    if (!editing) return;
+    if (!draft.name_fr?.trim()) return toast.error("Nom FR requis");
+    const { error } = await supabase.from("product_catalog").update({
+      name_fr: draft.name_fr!, name_en: draft.name_en ?? null, name_local: draft.name_local ?? null,
+      category: draft.category!, unit_default: draft.unit_default || "kg",
+      description: draft.description ?? null,
+      reference_price_cfa: draft.reference_price_cfa != null ? Number(draft.reference_price_cfa) : null,
+      default_unit_label: draft.default_unit_label ?? null,
+      image_urls: draft.image_urls ?? [], image_url: (draft.image_urls ?? [])[0] ?? null,
+    }).eq("id", editing);
+    if (error) return toast.error(error.message);
+    toast.success("Produit enregistré"); setEditing(null); setDraft({});
+    qc.invalidateQueries({ queryKey: ["cms-catalog"] });
+  };
+
+  const publish = async (item: CatalogItem) => {
+    if (!user) return;
+    const imgs = item.image_urls ?? [];
+    if (imgs.length < 5) return toast.error(`Ajoutez au moins 5 photos (${imgs.length}/5) avant de publier sur le marché.`);
+    if (!item.reference_price_cfa || item.reference_price_cfa < 1) return toast.error("Renseignez un prix de référence.");
+    const existingId = publishedMap[item.id];
+    const payload = {
+      title: item.name_fr, description: item.description ?? null, category: item.category,
+      unit: item.unit_default || "kg", price_cfa: item.reference_price_cfa, stock: 100,
+      region: null as string | null, image_urls: imgs, image_url: imgs[0] ?? null,
+      is_active: true, product_catalog_id: item.id,
+    };
+    if (existingId) {
+      const { error } = await supabase.from("listings").update(payload).eq("id", existingId);
+      if (error) return toast.error(error.message);
+      toast.success("Fiche marché mise à jour");
+    } else {
+      const { error } = await supabase.from("listings").insert({ seller_id: user.id, ...payload });
+      if (error) return toast.error(error.message);
+      toast.success("Publié sur le marché");
+    }
+    qc.invalidateQueries({ queryKey: ["cms-catalog-published"] });
+    qc.invalidateQueries({ queryKey: ["listings"] });
+  };
+
+  const unpublish = async (item: CatalogItem) => {
+    const existingId = publishedMap[item.id];
+    if (!existingId) return;
+    if (!confirm("Retirer la fiche du marché ?")) return;
+    const { error } = await supabase.from("listings").update({ is_active: false }).eq("id", existingId);
+    if (error) return toast.error(error.message);
+    toast.success("Retirée du marché");
+    qc.invalidateQueries({ queryKey: ["cms-catalog-published"] });
+    qc.invalidateQueries({ queryKey: ["listings"] });
+  };
+
+  const filtered = items.filter((i) => !filter || i.name_fr.toLowerCase().includes(filter.toLowerCase()) || i.slug.includes(filter.toLowerCase()));
+
+  return (
+    <Card className="p-5">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-bold">Catalogue produits ({items.length})</h2>
+        <Input placeholder="Rechercher…" value={filter} onChange={(e) => setFilter(e.target.value)} className="max-w-xs" />
+      </div>
+      <ul className="divide-y divide-border">
+        {filtered.map((it) => {
+          const published = !!publishedMap[it.id];
+          return (
+            <li key={it.id} className="py-4">
+              {editing === it.id ? (
+                <div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div><Label>Nom FR</Label><Input value={draft.name_fr ?? ""} onChange={(e) => setDraft({ ...draft, name_fr: e.target.value })} /></div>
+                    <div><Label>Nom EN</Label><Input value={draft.name_en ?? ""} onChange={(e) => setDraft({ ...draft, name_en: e.target.value })} /></div>
+                    <div><Label>Nom local</Label><Input value={draft.name_local ?? ""} onChange={(e) => setDraft({ ...draft, name_local: e.target.value })} /></div>
+                    <div><Label>Catégorie</Label>
+                      <Select value={draft.category ?? it.category} onValueChange={(v) => setDraft({ ...draft, category: v })}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>{CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                    <div><Label>Unité par défaut</Label><Input value={draft.unit_default ?? "kg"} onChange={(e) => setDraft({ ...draft, unit_default: e.target.value })} /></div>
+                    <div><Label>Libellé unité (affichage)</Label><Input value={draft.default_unit_label ?? ""} onChange={(e) => setDraft({ ...draft, default_unit_label: e.target.value })} placeholder="ex : sac 100 kg" /></div>
+                    <div><Label>Prix de référence (FCFA)</Label><Input type="number" value={draft.reference_price_cfa ?? 0} onChange={(e) => setDraft({ ...draft, reference_price_cfa: +e.target.value })} /></div>
+                    <div className="sm:col-span-2"><Label>Description</Label><Textarea rows={4} value={draft.description ?? ""} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></div>
+                    <div className="sm:col-span-2">
+                      <Label className="mb-2 block">Photos (5 à 10 pour publier sur le marché)</Label>
+                      <ListingImageUploader value={draft.image_urls ?? []} onChange={(urls) => setDraft({ ...draft, image_urls: urls })} />
+                    </div>
+                  </div>
+                  <div className="mt-3 flex gap-2">
+                    <Button onClick={save}><Save className="mr-1 h-4 w-4" /> Enregistrer</Button>
+                    <Button variant="ghost" onClick={() => { setEditing(null); setDraft({}); }}>Annuler</Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded bg-muted">
+                    {it.image_url ? <img src={it.image_url} alt={it.name_fr} className="h-full w-full object-cover" /> : null}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium flex items-center gap-2">
+                      {it.name_fr}
+                      {published && <Badge variant="secondary" className="text-xs">Publié</Badge>}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {it.category} · {it.image_urls?.length ?? 0} photo(s) · {it.reference_price_cfa ? fcfa(it.reference_price_cfa) + "/" + (it.default_unit_label || it.unit_default) : "prix non défini"}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => { setEditing(it.id); setDraft(it); }}><Pencil className="h-4 w-4" /></Button>
+                    <Button size="sm" onClick={() => publish(it)}>{published ? "Mettre à jour marché" : "Publier sur marché"}</Button>
+                    {published && <Button size="sm" variant="outline" onClick={() => unpublish(it)}>Retirer</Button>}
+                  </div>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
 
 const ADMIN_TABS: { key: string; label: string }[] = [
   { key: "catalog", label: "Catalogue produits" },

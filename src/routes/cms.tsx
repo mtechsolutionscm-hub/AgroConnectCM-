@@ -654,6 +654,7 @@ type MarketPrice = { id: string; product: string; category: string | null; unit:
 type Training = { id: string; title: string; description: string | null; category: string; duration_min: number | null; is_published: boolean };
 
 const ADMIN_TABS: { key: string; label: string }[] = [
+  { key: "catalog", label: "Catalogue produits" },
   { key: "prices", label: "Prix marché" },
   { key: "trainings", label: "Formations" },
   { key: "roles", label: "Rôles & focaux" },

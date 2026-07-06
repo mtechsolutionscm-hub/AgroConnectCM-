@@ -1,95 +1,78 @@
-# Plan — 3 axes en parallèle
+## 1. Attribution des photos aux bons produits
 
-Prix minimum de commande passé à **1 000 FCFA** (fait à l'instant : `cart.tsx`, `checkout.tsx`, `checkout.functions.ts`, `admin.tsx`).
+Chaque image uploadée est routée vers le **slug** correct du `product_catalog` (aucun mélange de types) :
 
-## Axe 1 — Base nationale (fondation, à faire en premier techniquement)
+| Image | Slug produit | Type |
+|---|---|---|
+| `2d2.38.49.jpeg` (oignons rouges + sacs) | `oignon` | légume |
+| `22.17.02c.jpeg` (oignons violets tas) | `oignon` (photo alt) | légume |
+| `22.17.02.jpeg` (gros tubercules bruns) | `igname` | tubercule |
+| `22.49d.07.jpeg` (patates douces + sacs) | `patate-douce` | tubercule |
+| `22.25.03.jpeg` (maïs blanc 100 kg) | `mais` (variante blanche) | céréale |
+| `22d.25.03.jpeg` (maïs jaune sacs) | `mais` (variante jaune) | céréale |
+| `22d.34.37.jpeg` (haricots rouge/blanc/coco…) | `haricot` | légumineuse |
+| `22d.34.38.jpeg` (riz bijoux/parfumé/cassé) | `riz` | céréale |
+| `atd_22.52.06.jpeg` (miel bocaux + rayons) | `miel` | transformé |
 
-Nouvelles tables :
+Chaque fichier est poussé sur Lovable Assets (CDN) puis :
+- `product_catalog.image_url` renseigné pour affichage vignette
+- toutes les photos d'un même produit stockées dans `product_catalog.image_urls text[]` (nouvelle colonne) pour la galerie et la publication marché
 
-- `geo_regions` (10 régions du Cameroun) — code, nom
-- `geo_departments` (~58) — code, nom, region_id
-- `geo_communes` (~360) — code, nom, department_id
-- `product_catalog` — slug, nom FR, nom EN, nom local, catégorie, unité par défaut, saisonnalité (mois début/fin), image
+## 2. Enrichir la table `product_catalog`
 
-Ajouts colonnes :
+Migration ajoutant :
+- `description text` — description type (variétés, saisons, conservation)
+- `image_urls text[] default '{}'` — galerie (5–10 photos)
+- `reference_price_cfa integer` — prix de référence indicatif FCFA
+- `default_unit_label text` — libellé unité (« kg », « sac 100 kg », « bocal 500 g »…)
 
-- `listings.region_id`, `listings.department_id`, `listings.commune_id`, `listings.product_catalog_id` (tous nullables pour compatibilité)
-- `profiles.region_id`, `profiles.department_id`, `profiles.commune_id`
-- `market_prices.region_id`, `market_prices.product_catalog_id`
+Puis seed des descriptions + prix de référence pour les 9 produits ci-dessus (ex : Haricot rouge 2000 FCFA/kg, Riz parfumé 1500 FCFA/kg — lus directement sur les cartons des photos).
 
-Seed : 10 régions + 58 départements + ~360 communes + ~40 produits standards (via migration).
+## 3. Nouvel onglet CMS admin « Catalogue produits »
 
-RLS : lecture publique (`TO anon` SELECT) sur les 4 tables référentielles.
+Dans `src/routes/cms.tsx` → `AdminCms`, un onglet **Catalogue** avec :
 
-## Axe 2 — Confiance
+- Liste paginée des 42 produits (vignette, nom, catégorie, prix ref, statut « publié sur marché » ou non)
+- Bouton **Éditer** → formulaire :
+  - Nom FR / EN / local
+  - Catégorie (select existant), unité par défaut
+  - Description longue (Textarea)
+  - Prix de référence FCFA
+  - **Uploader 5–10 photos** (composant `ListingImageUploader` déjà en place)
+- Bouton **Enregistrer** → update `product_catalog`
+- Bouton **Publier sur le marché** :
+  - crée (ou met à jour si déjà lié) un `listings` système appartenant à l'admin, avec `product_catalog_id` renseigné, titre = `name_fr`, description, catégorie, unité, `price_cfa = reference_price_cfa`, `image_urls` = photos du catalogue, `is_active = true` (validation 5–10 photos respectée)
+  - toast « Publié sur le marché » puis la fiche apparaît immédiatement sur `/` (marché) et `/prix`
 
-**Badge "Producteur vérifié" — auto via coopérative :**
+Un badge « Publié » s'affiche sur la ligne quand un listing lié existe déjà ; le bouton devient **Mettre à jour le marché**.
 
-- Nouvelle colonne `cooperatives.is_verified` (bool, admin toggle) + `cooperatives.verified_at`
-- Vue/fonction SQL `is_verified_producer(user_id)` : true si membre approuvé d'une coopérative vérifiée
-- Composant `<VerifiedBadge />` affiché sur fiches profil, cartes vendeur, cartes annonce, page produit
-- Onglet admin "Coopératives à vérifier" avec bouton Vérifier/Retirer vérification
+## 4. Sécurité & accès
 
-**Avis post-livraison :**
+- Édition catalogue : réservée `role = admin` (garde côté RLS + UI cachée sinon)
+- `product_catalog` reste lisible par `anon` (SELECT public déjà en place)
+- La publication marché passe par une **server function** `publishCatalogItem` (`requireSupabaseAuth` + check `has_role('admin')`) — évite d'exposer les writes admin côté client
 
-- La table `reviews` existe déjà — on ajoute :
-  - Bouton "Laisser un avis" sur `/orders/$id` quand `status='settled'` et pas d'avis existant
-  - Formulaire modal (note 1-5 + commentaire)
-  - Agrégat `avg_rating` + `review_count` calculés côté client sur les fiches vendeur et cartes annonce
-
-**Traçabilité commande :**
-
-- Timeline enrichie sur `/orders/$id` : origine (région/commune du vendeur) → récolte (date création annonce) → paiement → transporteur → livraison → règlement
-- Réutilise données existantes, pas de nouvelle table
-
-## Axe 3 — UX
-
-**Recherche full-text :**
-
-- Colonne générée `listings.search_tsv` (tsvector `french`) sur title + description + product_catalog.nom
-- Index GIN
-- Serveur fn `searchListings({ q, filters })` avec `websearch_to_tsquery`
-
-**Filtres avancés sur `/listings` :**
-
-- Sidebar (desktop) / drawer (mobile) : région, département, commune, catégorie, fourchette de prix, bio (checkbox), disponibilité immédiate (stock > 0), vendeur vérifié
-- Chips actifs supprimables au-dessus des résultats
-- URL search params synchronisés
-
-**Tris :**
-
-- Sélecteur : pertinence (par défaut si recherche) / prix ↑ / prix ↓ / plus récent / plus populaire (nb ventes)
-- Proximité laissée hors scope première itération (nécessite geocoding lat/lng)
-
-## Ordre d'exécution
+## 5. Détails techniques
 
 ```text
-1. Migration : geo_regions + geo_departments + geo_communes + product_catalog
-   + colonnes listings/profiles/market_prices + RLS + seed
-2. Migration : cooperatives.is_verified + fn is_verified_producer
-3. Migration : listings.search_tsv + index GIN
-4. UI : sélecteurs cascade région→département→commune (composant réutilisable)
-   utilisé dans formulaire annonce, profil, filtres
-5. UI : badge vérifié partout où on affiche un vendeur
-6. UI : refonte /listings avec filtres + recherche + tris
-7. UI : formulaire avis post-livraison + agrégats
-8. UI : timeline traçabilité enrichie /orders/$id
+supabase/migrations/<ts>_product_catalog_enrich.sql
+  ALTER TABLE product_catalog
+    ADD COLUMN description text,
+    ADD COLUMN image_urls text[] NOT NULL DEFAULT '{}',
+    ADD COLUMN reference_price_cfa integer,
+    ADD COLUMN default_unit_label text;
+  GRANT UPDATE ON product_catalog TO authenticated;  -- RLS policy admin-only
+  CREATE POLICY "product_catalog admin write" ON product_catalog
+    FOR ALL TO authenticated
+    USING (has_role(auth.uid(),'admin'))
+    WITH CHECK (has_role(auth.uid(),'admin'));
+  -- seed image_url + image_urls + description + reference_price_cfa
+  -- pour oignon, igname, patate-douce, mais, haricot, riz, miel
 ```
 
-## Détails techniques
+```text
+src/lib/catalog.functions.ts       (nouveau)  publishCatalogItem, updateCatalogItem
+src/routes/cms.tsx                  ajout onglet Catalogue dans AdminCms
+```
 
-- Toutes les tables référentielles : `GRANT SELECT ... TO anon, authenticated`
-- Tables de contenu utilisateur : RLS existante conservée, on ajoute juste des colonnes nullables
-- Le seed géo + produits est dans une **migration** (pas seed runtime), donc reproductible
-- Les colonnes ajoutées sont nullables → aucune annonce/profil existant n'est cassé
-- `search_tsv` : colonne `GENERATED ALWAYS AS (...) STORED` — pas de trigger à maintenir
-
-## Volume approximatif
-
-- 1 grosse migration référentiels + seed (~400 lignes SQL)
-- 1 migration confiance
-- 1 migration recherche
-- ~6 nouveaux composants React
-- ~4 routes modifiées (`listings`, `orders.$id`, `sell` ou équivalent, `profile`)
-
-Confirme et je lance étape par étape (chaque migration passe par ton approbation).
+Ordre d'exécution : upload assets → migration + seed → server fns → UI onglet Catalogue → test de publication sur `/`.

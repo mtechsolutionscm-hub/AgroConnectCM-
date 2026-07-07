@@ -106,6 +106,7 @@ export const ShoppingCart = makeIcon("fa-solid fa-cart-shopping");
 export const UserMinus = makeIcon("fa-solid fa-user-minus");
 export const UserPlus = makeIcon("fa-solid fa-user-plus");
 export const UserCog = makeIcon("fa-solid fa-user-gear");
+export const UserCheck = makeIcon("fa-solid fa-user-check");
 export const LifeBuoy = makeIcon("fa-solid fa-life-ring");
 export const MessageCircle = makeIcon("fa-solid fa-message");
 export const Mail = makeIcon("fa-solid fa-envelope");

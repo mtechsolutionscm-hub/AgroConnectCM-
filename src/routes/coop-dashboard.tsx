@@ -27,7 +27,7 @@ export const Route = createFileRoute("/coop-dashboard")({
   component: CoopDashboardPage,
 });
 
-function CoopDashboardPage() {
+export function CoopDashboardPage() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const sessionFn = useServerFn(getCoopSession);

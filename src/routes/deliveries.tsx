@@ -201,6 +201,44 @@ function DeliveriesPage() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={!!codOrder} onOpenChange={(v) => { if (!v) { setCodOrder(null); setCodPhone(""); } }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Encaisser Mobile Money</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Envoyer une demande de paiement de <strong>{codOrder && fcfa(codOrder.total)}</strong> sur
+            le téléphone du client. Il devra confirmer sur son mobile avant que vous puissiez marquer la livraison.
+          </p>
+          <div className="space-y-3">
+            <div>
+              <Label>Opérateur</Label>
+              <div className="mt-1 flex gap-2">
+                {[
+                  { v: "cm.mtn" as const, l: "MTN MoMo" },
+                  { v: "cm.orange" as const, l: "Orange Money" },
+                ].map((op) => (
+                  <button key={op.v} type="button"
+                    onClick={() => setCodChannel(op.v)}
+                    className={`flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition ${
+                      codChannel === op.v ? "border-primary bg-primary/10 text-primary" : "border-muted"
+                    }`}>{op.l}</button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <Label>Numéro Mobile Money du client</Label>
+              <Input inputMode="tel" placeholder="6XXXXXXXX" value={codPhone}
+                onChange={(e) => setCodPhone(e.target.value.replace(/\s+/g, ""))} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setCodOrder(null)}>Annuler</Button>
+            <Button onClick={() => codMut.mutate()} disabled={codMut.isPending || codPhone.length < 8}>
+              {codMut.isPending ? "Envoi…" : <><Smartphone className="mr-2 h-4 w-4" />Envoyer la demande</>}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
     </div>
   );
 }

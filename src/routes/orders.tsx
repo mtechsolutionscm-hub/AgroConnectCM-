@@ -84,7 +84,7 @@ function OrdersPage() {
     enabled: !!user,
     queryFn: async () => {
       const { data } = await supabase.from("orders")
-        .select("id,status,total_cfa,created_at,delivery_address, order_items(id, quantity, unit_price_cfa, title_snapshot)")
+        .select("id,status,payment_method,total_cfa,created_at,delivery_address, order_items(id, quantity, unit_price_cfa, title_snapshot)")
         .eq("buyer_id", user!.id).order("created_at", { ascending: false });
       return (data ?? []) as Order[];
     },

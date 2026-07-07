@@ -1869,6 +1869,8 @@ export type Database = {
         | "escrow_hold"
         | "escrow_release"
         | "points_redeem"
+        | "commission_owed"
+        | "commission_refund"
       wallet_tx_direction: "credit" | "debit"
       wallet_tx_status: "pending" | "completed" | "failed" | "cancelled"
     }
@@ -2057,6 +2059,8 @@ export const Constants = {
         "escrow_hold",
         "escrow_release",
         "points_redeem",
+        "commission_owed",
+        "commission_refund",
       ],
       wallet_tx_direction: ["credit", "debit"],
       wallet_tx_status: ["pending", "completed", "failed", "cancelled"],

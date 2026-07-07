@@ -22,7 +22,7 @@ import { generateCoopCredentials } from "@/lib/coop-auth.functions";
 import { seedDemoData } from "@/lib/demo-seed.functions";
 import { reconcileNotchpayNow } from "@/lib/notchpay-admin.functions";
 import { fcfa, dateShort } from "@/lib/format";
-import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet, Database, RefreshCw, UserCog, Check, X, LayoutDashboard } from "lucide-react";
+import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet, Database, RefreshCw, UserCog, Check, X, LayoutDashboard, ImageIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { BackofficeShell } from "@/components/backoffice-shell";
 import { AdminOverview } from "@/components/admin-overview";

@@ -339,6 +339,8 @@ function OrderDetail() {
             />
           </Card>
 
+          <OrderEventsTimeline orderId={id} />
+
           {order.dispute_status === "open" && (
             <Card className="border-amber-400/60 bg-amber-50/50 p-5 dark:bg-amber-900/20">
               <p className="flex items-center gap-2 font-semibold text-amber-700">

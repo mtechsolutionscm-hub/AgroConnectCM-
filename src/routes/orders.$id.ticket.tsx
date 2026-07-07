@@ -263,8 +263,8 @@ function TicketPage() {
           <div className="mb-5 ml-auto max-w-xs space-y-1 text-xs">
             <div className="flex justify-between"><span>Sous-total</span><span>{fcfa(esc?.subtotal_fcfa ?? 0)}</span></div>
             <div className="flex justify-between"><span>Livraison</span><span>{fcfa(order.delivery_fee_fcfa)}</span></div>
-            {esc?.platform_fee_fcfa > 0 && (
-              <div className="flex justify-between text-muted-foreground"><span>Commission plateforme</span><span>{fcfa(esc.platform_fee_fcfa)}</span></div>
+            {(esc?.platform_fee_fcfa ?? 0) > 0 && (
+              <div className="flex justify-between text-muted-foreground"><span>Commission plateforme</span><span>{fcfa(esc!.platform_fee_fcfa)}</span></div>
             )}
             <div className="flex justify-between border-t pt-1 text-sm font-bold">
               <span>Total {isCod ? "à percevoir" : paymentPaid ? "payé" : "à payer"}</span>

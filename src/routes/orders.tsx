@@ -248,14 +248,43 @@ function OrdersPage() {
                     </div>
                   </Link>
                   {["paid","preparing","shipped","delivered_by_agent","delivered_confirmed","settled"].includes(o.status) && (
-                    <div className="border-t bg-accent/30 px-4 py-2">
+                    <div className="grid grid-cols-3 divide-x border-t bg-accent/30 text-xs font-semibold text-primary">
                       <Link
                         to="/orders/$id/ticket"
                         params={{ id: o.id }}
-                        className="flex items-center justify-center gap-1 text-xs font-semibold text-primary hover:underline"
+                        className="flex items-center justify-center gap-1 px-2 py-2 hover:bg-accent/60"
                       >
-                        <Printer className="h-3.5 w-3.5" />Reçu / bon de livraison
+                        <Printer className="h-3.5 w-3.5" />Reçu
                       </Link>
+                      <Link
+                        to="/orders/$id/ticket"
+                        params={{ id: o.id }}
+                        hash="download"
+                        className="flex items-center justify-center gap-1 px-2 py-2 hover:bg-accent/60"
+                      >
+                        <Download className="h-3.5 w-3.5" />PDF
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={async (e) => {
+                          e.preventDefault();
+                          const url = `${window.location.origin}/orders/${o.id}/ticket`;
+                          const data = {
+                            title: `Reçu commande #${o.id.slice(0, 8).toUpperCase()}`,
+                            text: "Voici le reçu de ma commande AgroConnect.",
+                            url,
+                          };
+                          try {
+                            if ((navigator as any).share) await (navigator as any).share(data);
+                            else { await navigator.clipboard.writeText(url); toast.success("Lien copié"); }
+                          } catch (err: any) {
+                            if (err?.name !== "AbortError") toast.error("Partage impossible");
+                          }
+                        }}
+                        className="flex items-center justify-center gap-1 px-2 py-2 hover:bg-accent/60"
+                      >
+                        <Share2 className="h-3.5 w-3.5" />Partager
+                      </button>
                     </div>
                   )}
                 </Card>

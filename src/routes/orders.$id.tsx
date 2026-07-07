@@ -90,6 +90,38 @@ function OrderDetail() {
     },
   });
 
+  const { data: events = [] } = useQuery({
+    queryKey: ["order-events", id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data } = await supabase.from("order_events")
+        .select("kind, created_at").eq("order_id", id)
+        .order("created_at", { ascending: true });
+      return (data ?? []) as { kind: string; created_at: string }[];
+    },
+  });
+  useEffect(() => {
+    if (!user) return;
+    const ch = supabase.channel(`order-events-live-${id}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "order_events", filter: `order_id=eq.${id}` },
+        () => qc.invalidateQueries({ queryKey: ["order-events", id] }))
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [id, user, qc]);
+
+  const stepDates = ((): Record<string, string | null> => {
+    const first = (kinds: string[]) => events.find((e) => kinds.includes(e.kind))?.created_at ?? null;
+    return {
+      created: first(["order_created"]) ?? order?.created_at ?? null,
+      paid: first(["status_paid"]),
+      preparing: first(["status_preparing"]),
+      shipped: first(["status_shipped"]),
+      delivered: first(["signed_by_agent", "status_delivered_by_agent", "signed_by_buyer", "status_delivered_confirmed"])
+        ?? order?.delivered_at ?? null,
+      settled: first(["status_settled"]) ?? order?.settled_at ?? null,
+    };
+  })();
+
 
   const [pin, setPin] = useState("");
   const [open, setOpen] = useState(false);
@@ -333,9 +365,7 @@ function OrderDetail() {
               isCod={isCod}
               hasAgentSig={hasAgentSig}
               hasBuyerSig={hasBuyerSig}
-              createdAt={order.created_at}
-              settledAt={order.settled_at}
-              deliveredAt={order.delivered_at}
+              stepDates={stepDates}
             />
           </Card>
 
@@ -438,9 +468,14 @@ const STEPS = [
   { key: "settled", label: "Réglée au vendeur", icon: CheckCircle2 },
 ] as const;
 
-function OrderStepper({ status, isCod, hasAgentSig, hasBuyerSig, createdAt, settledAt, deliveredAt }: {
+function fmtDT(iso?: string | null) {
+  if (!iso) return null;
+  return new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+}
+
+function OrderStepper({ status, isCod, hasAgentSig, hasBuyerSig, stepDates }: {
   status: string; isCod?: boolean; hasAgentSig: boolean; hasBuyerSig: boolean;
-  createdAt: string; settledAt?: string | null; deliveredAt?: string | null;
+  stepDates: Record<string, string | null>;
 }) {
   const paid = ["paid","preparing","shipped","delivered_by_agent","delivered_confirmed","settled"].includes(status);
   const preparing = ["preparing","shipped","delivered_by_agent","delivered_confirmed","settled"].includes(status);
@@ -451,15 +486,8 @@ function OrderStepper({ status, isCod, hasAgentSig, hasBuyerSig, createdAt, sett
   const done: Record<string, boolean> = {
     created: true, paid, preparing, shipped, delivered, settled,
   };
-  // "Current" = first non-done step; else last done
   const currentIdx = STEPS.findIndex((s) => !done[s.key]);
   const activeIdx = currentIdx === -1 ? STEPS.length - 1 : currentIdx;
-
-  const dates: Record<string, string | null | undefined> = {
-    created: createdAt,
-    delivered: deliveredAt,
-    settled: settledAt,
-  };
 
   return (
     <ol className="relative space-y-4">
@@ -467,7 +495,7 @@ function OrderStepper({ status, isCod, hasAgentSig, hasBuyerSig, createdAt, sett
         const Icon = s.icon;
         const isDone = done[s.key];
         const isActive = i === activeIdx && !isDone;
-        const date = dates[s.key];
+        const date = stepDates[s.key];
         return (
           <li key={s.key} className="relative flex gap-3">
             {i < STEPS.length - 1 && (
@@ -484,9 +512,11 @@ function OrderStepper({ status, isCod, hasAgentSig, hasBuyerSig, createdAt, sett
                 {isCod && s.key === "paid" ? "Commande confirmée (paiement à la livraison)" : s.label}
                 {isActive && <span className="ml-2 text-xs font-normal text-primary">· en cours</span>}
               </p>
-              {date && isDone && (
-                <p className="text-xs text-muted-foreground">{dateShort(date)}</p>
-              )}
+              {isDone && date ? (
+                <p className="text-xs text-muted-foreground">{fmtDT(date)}</p>
+              ) : isActive ? (
+                <p className="text-xs italic text-muted-foreground">En attente…</p>
+              ) : null}
             </div>
           </li>
         );

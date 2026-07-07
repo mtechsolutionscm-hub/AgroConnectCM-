@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { fcfa } from "@/lib/format";
 import { Printer, ArrowLeft, Download, Share2 } from "lucide-react";
+import Barcode from "react-barcode";
 
 export const Route = createFileRoute("/orders/$id/ticket")({
   head: () => ({ meta: [{ title: "Reçu de commande — AgroConnect" }] }),
@@ -295,6 +296,24 @@ function TicketPage() {
                 </tbody>
               </table>
             </div>
+          </div>
+
+          {/* Code-barres commande */}
+          <div className="mt-6 flex flex-col items-center gap-1 border-t border-neutral-200 pt-4">
+            <Barcode
+              value={orderNumber}
+              format="CODE128"
+              height={54}
+              width={1.6}
+              fontSize={12}
+              margin={0}
+              displayValue
+              background="#ffffff"
+              lineColor="#111111"
+            />
+            <p className="text-[10px] uppercase tracking-widest text-neutral-500">
+              Référence commande — scan par le livreur / entrepôt
+            </p>
           </div>
 
           {/* Footer */}

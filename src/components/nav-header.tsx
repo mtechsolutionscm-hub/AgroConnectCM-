@@ -1,12 +1,12 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Leaf, ShoppingBasket, LayoutDashboard, Users, User as UserIcon, Bell, LogOut } from "lucide-react";
+import { Leaf, ShoppingBasket, LayoutDashboard, Users, User as UserIcon, Bell, LogOut, ShieldCheck, FileText } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
 export function NavHeader() {
-  const { user, signOut } = useAuth();
+  const { user, roles, signOut } = useAuth();
   const { location } = useRouterState();
   const [cartCount, setCartCount] = useState(0);
   const [notifCount, setNotifCount] = useState(0);
@@ -19,6 +19,9 @@ export function NavHeader() {
       .eq("user_id", user.id).eq("read", false).then(({ count }) => setNotifCount(count ?? 0));
   }, [user, location.pathname]);
 
+  const isAdmin = roles.includes("admin");
+  const isPro = roles.some((r) => ["farmer", "cooperative", "transformer", "transporter"].includes(r));
+
   const nav = [
     { to: "/", label: "Marché", icon: ShoppingBasket },
     { to: "/cooperatives", label: "Coopératives", icon: Users },
@@ -27,6 +30,7 @@ export function NavHeader() {
     { to: "/alerts", label: "Alertes", icon: Bell },
     { to: "/dashboard", label: "Espace", icon: LayoutDashboard },
   ];
+
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-cream/85 backdrop-blur">
@@ -56,7 +60,20 @@ export function NavHeader() {
         <div className="ml-auto flex items-center gap-1">
           {user ? (
             <>
+              {(isPro || isAdmin) && (
+                <Link to="/cms" className="hidden md:inline-flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-medium text-foreground/70 hover:bg-muted hover:text-foreground" title="Contenu (CMS)">
+                  <FileText className="h-4 w-4" />
+                  <span className="hidden lg:inline">CMS</span>
+                </Link>
+              )}
+              {isAdmin && (
+                <Link to="/admin" className="hidden md:inline-flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-semibold text-primary hover:bg-primary/10" title="Administration">
+                  <ShieldCheck className="h-4 w-4" />
+                  <span className="hidden lg:inline">Admin</span>
+                </Link>
+              )}
               <Link to="/notifications" className="relative rounded-lg p-2 hover:bg-muted" aria-label="Notifications">
+
                 <Bell className="h-5 w-5" />
                 {notifCount > 0 && (
                   <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">

@@ -53,10 +53,13 @@ function Dashboard() {
           <h1 className="font-display text-3xl font-bold">Tableau de bord</h1>
           <p className="text-muted-foreground">Vue unifiée de votre activité sur AgroConnect.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {roles.map((r) => <Badge key={r} variant="outline">{r}</Badge>)}
+          <Button asChild variant="outline" size="sm"><Link to="/cms">Gérer mon contenu →</Link></Button>
         </div>
       </div>
+
+
 
       {tabs.length === 0 ? (
         <Card className="p-10 text-center text-muted-foreground">

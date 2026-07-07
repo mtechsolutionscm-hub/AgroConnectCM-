@@ -1,78 +1,71 @@
-## 1. Attribution des photos aux bons produits
 
-Chaque image uploadée est routée vers le **slug** correct du `product_catalog` (aucun mélange de types) :
+## Goal
 
-| Image | Slug produit | Type |
-|---|---|---|
-| `2d2.38.49.jpeg` (oignons rouges + sacs) | `oignon` | légume |
-| `22.17.02c.jpeg` (oignons violets tas) | `oignon` (photo alt) | légume |
-| `22.17.02.jpeg` (gros tubercules bruns) | `igname` | tubercule |
-| `22.49d.07.jpeg` (patates douces + sacs) | `patate-douce` | tubercule |
-| `22.25.03.jpeg` (maïs blanc 100 kg) | `mais` (variante blanche) | céréale |
-| `22d.25.03.jpeg` (maïs jaune sacs) | `mais` (variante jaune) | céréale |
-| `22d.34.37.jpeg` (haricots rouge/blanc/coco…) | `haricot` | légumineuse |
-| `22d.34.38.jpeg` (riz bijoux/parfumé/cassé) | `riz` | céréale |
-| `atd_22.52.06.jpeg` (miel bocaux + rayons) | `miel` | transformé |
+Transformer `/admin` et `/cms` en un vrai back-office professionnel : navigation homogène, en-têtes riches, KPI en direct, liens croisés vers les dashboards de chaque rôle, et couverture explicite des 6 types d'utilisateur (admin, producteur, coopérative, transformateur, transporteur, acheteur).
 
-Chaque fichier est poussé sur Lovable Assets (CDN) puis :
-- `product_catalog.image_url` renseigné pour affichage vignette
-- toutes les photos d'un même produit stockées dans `product_catalog.image_urls text[]` (nouvelle colonne) pour la galerie et la publication marché
+## Ce qui existe déjà (à conserver)
 
-## 2. Enrichir la table `product_catalog`
+- `/admin` : 9 onglets (paramètres, agences, litiges, coops, commandes, utilisateurs, transactions, demandes de rôle, démo) — logique OK, présentation datée.
+- `/cms` : onglets par rôle avec CRUD annonces, coops, formations, transformations, agences, panier.
+- Dashboards rôle : `/dashboard`, `/coop-dashboard`, `/gic-dashboard`, `/deliveries`, `/orders`, `/wallet`, `/profil`.
 
-Migration ajoutant :
-- `description text` — description type (variétés, saisons, conservation)
-- `image_urls text[] default '{}'` — galerie (5–10 photos)
-- `reference_price_cfa integer` — prix de référence indicatif FCFA
-- `default_unit_label text` — libellé unité (« kg », « sac 100 kg », « bocal 500 g »…)
+## Changements
 
-Puis seed des descriptions + prix de référence pour les 9 produits ci-dessus (ex : Haricot rouge 2000 FCFA/kg, Riz parfumé 1500 FCFA/kg — lus directement sur les cartons des photos).
+### 1. Shell back-office partagé — nouveau `src/components/backoffice-shell.tsx`
+- En-tête sticky : titre + sous-titre + badge rôle + fil d'Ariane.
+- Barre latérale (desktop) / drawer (mobile) commune à `/admin`, `/cms`, `/admin/focal-points`, avec sections :
+  - **Pilotage** (Admin uniquement) : Vue d'ensemble · Commandes · Litiges · Transactions · Utilisateurs · Demandes de rôle · Points focaux · Paramètres
+  - **Contenu** : mes annonces, coop, formations, transformations, agence, panier — filtré selon `roles`
+  - **Mon espace** : liens directs vers `/dashboard`, `/coop-dashboard`, `/deliveries`, `/wallet`, `/profil`, `/notifications`
+- Contrôle actif via `useRouterState`, collapsible mobile.
 
-## 3. Nouvel onglet CMS admin « Catalogue produits »
+### 2. Admin — refonte `src/routes/admin.tsx`
+- Nouvel onglet **Vue d'ensemble** en premier : 6 KPI cards (CA plateforme du jour/semaine/mois, commandes actives, litiges ouverts, agences en attente, demandes de rôle, utilisateurs actifs 7j) alimentés par requêtes existantes + `wallet_transactions`.
+- Sparkline commandes 14 jours (SVG maison, pas de dépendance).
+- File d'action rapide : « À traiter maintenant » regroupant litiges + demandes rôle + agences en attente avec CTA en un clic.
+- Chaque onglet actuel gagne : titre + description + compteur + état vide illustré + tableau zébré cohérent.
+- Suppression du `Tabs` horizontal saturé → passage à la barre latérale du shell ; chaque section devient une sous-vue.
 
-Dans `src/routes/cms.tsx` → `AdminCms`, un onglet **Catalogue** avec :
+### 3. CMS — refonte `src/routes/cms.tsx`
+- Hero : nom, avatar, rôles actifs, CTA « Demander un nouveau rôle » (lie `/profil`).
+- Cartes "Mes espaces" par rôle avec lien direct vers le dashboard correspondant.
+- Section CRUD spécifique par rôle regroupée dans le shell (au lieu des onglets internes).
+- Onglet **Acheteur** enrichi : panier + historique commandes + adresses favorites.
+- Onglet **Transformateur** : lot de transformation + intrants + coûts (déjà partiellement là, on complète l'UI vide).
+- Ajout **Producteur (customer marketplace)** manquant → aucun ; tous les rôles couverts.
 
-- Liste paginée des 42 produits (vignette, nom, catégorie, prix ref, statut « publié sur marché » ou non)
-- Bouton **Éditer** → formulaire :
-  - Nom FR / EN / local
-  - Catégorie (select existant), unité par défaut
-  - Description longue (Textarea)
-  - Prix de référence FCFA
-  - **Uploader 5–10 photos** (composant `ListingImageUploader` déjà en place)
-- Bouton **Enregistrer** → update `product_catalog`
-- Bouton **Publier sur le marché** :
-  - crée (ou met à jour si déjà lié) un `listings` système appartenant à l'admin, avec `product_catalog_id` renseigné, titre = `name_fr`, description, catégorie, unité, `price_cfa = reference_price_cfa`, `image_urls` = photos du catalogue, `is_active = true` (validation 5–10 photos respectée)
-  - toast « Publié sur le marché » puis la fiche apparaît immédiatement sur `/` (marché) et `/prix`
+### 4. Liens transverses
+- Depuis `/admin` : lien vers profil utilisateur, vers commande détail, vers coopérative publique.
+- Depuis `/cms` : chaque item CRUD renvoie vers sa fiche publique (`/listings/$id`, `/cooperatives/$id`, `/trainings`).
+- Depuis les dashboards rôle : bouton « Gérer mon contenu » → `/cms`.
+- Nav header : ajout icône "Back-office" visible pour admin + rôles pro, cachée pour acheteur simple.
 
-Un badge « Publié » s'affiche sur la ligne quand un listing lié existe déjà ; le bouton devient **Mettre à jour le marché**.
+### 5. Design pro
+- Palette back-office neutre (fond `bg-muted/30`, cartes blanches, header foncé `forest`).
+- Typo : titres `font-display`, labels uppercase tracking-wider.
+- Icônes cohérentes lucide, badges statut colorés (vert/ambre/rouge).
+- États vides avec illustration emoji + CTA.
+- Tables responsive (`overflow-x-auto`, sticky header).
 
-## 4. Sécurité & accès
+## Fichiers
 
-- Édition catalogue : réservée `role = admin` (garde côté RLS + UI cachée sinon)
-- `product_catalog` reste lisible par `anon` (SELECT public déjà en place)
-- La publication marché passe par une **server function** `publishCatalogItem` (`requireSupabaseAuth` + check `has_role('admin')`) — évite d'exposer les writes admin côté client
+- `src/components/backoffice-shell.tsx` (nouveau)
+- `src/components/backoffice-nav.ts` (nouveau — items par rôle)
+- `src/routes/admin.tsx` (refonte — garde toute la logique, remplace layout)
+- `src/routes/cms.tsx` (refonte hero + shell, garde les composants CRUD)
+- `src/routes/admin.focal-points.tsx` (adapter au shell)
+- `src/components/nav-header.tsx` (ajout bouton Back-office pour rôles pro)
+- `src/routes/dashboard.tsx`, `src/routes/coop-dashboard.tsx`, `src/routes/gic-dashboard.tsx`, `src/routes/deliveries.tsx` (petit bouton "Gérer mon contenu" → `/cms`)
 
-## 5. Détails techniques
+## Hors périmètre (ne pas toucher)
 
-```text
-supabase/migrations/<ts>_product_catalog_enrich.sql
-  ALTER TABLE product_catalog
-    ADD COLUMN description text,
-    ADD COLUMN image_urls text[] NOT NULL DEFAULT '{}',
-    ADD COLUMN reference_price_cfa integer,
-    ADD COLUMN default_unit_label text;
-  GRANT UPDATE ON product_catalog TO authenticated;  -- RLS policy admin-only
-  CREATE POLICY "product_catalog admin write" ON product_catalog
-    FOR ALL TO authenticated
-    USING (has_role(auth.uid(),'admin'))
-    WITH CHECK (has_role(auth.uid(),'admin'));
-  -- seed image_url + image_urls + description + reference_price_cfa
-  -- pour oignon, igname, patate-douce, mais, haricot, riz, miel
-```
+- Logique métier / serveur / RLS / migrations : aucune modification.
+- Composants `useAgentTracker`, `LiveDeliveryMap`, checkout, paiement Notchpay.
+- Types Supabase.
 
-```text
-src/lib/catalog.functions.ts       (nouveau)  publishCatalogItem, updateCatalogItem
-src/routes/cms.tsx                  ajout onglet Catalogue dans AdminCms
-```
+## Vérification
 
-Ordre d'exécution : upload assets → migration + seed → server fns → UI onglet Catalogue → test de publication sur `/`.
+- Typecheck.
+- Vérif visuelle sur `/admin`, `/cms`, `/dashboard`, `/coop-dashboard` (desktop + mobile viewport).
+- Chaque item du menu latéral doit ouvrir la bonne section.
+

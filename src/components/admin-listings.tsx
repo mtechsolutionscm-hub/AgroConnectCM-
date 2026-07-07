@@ -67,9 +67,9 @@ export function AdminListings() {
         .from("listings")
         .update({
           title: draft.title,
-          description: draft.description,
-          category: draft.category,
-          unit: draft.unit,
+          description: draft.description ?? undefined,
+          category: draft.category ?? undefined,
+          unit: draft.unit ?? undefined,
           price_cfa: Number(draft.price_cfa) || 0,
           stock: Number(draft.stock) || 0,
           region: draft.region,

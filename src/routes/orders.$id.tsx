@@ -17,6 +17,7 @@ import { signDelivery } from "@/lib/checkout.functions";
 import { openDispute } from "@/lib/admin.functions";
 import { ArrowLeft, Package, Truck, ShieldCheck, CheckCircle2, Wallet, AlertTriangle, MapPin, Printer, QrCode } from "lucide-react";
 import { LiveDeliveryMap } from "@/components/live-delivery-map";
+import { OrderEventsTimeline } from "@/components/order-events-timeline";
 import { QRCodeSVG } from "qrcode.react";
 
 
@@ -337,6 +338,8 @@ function OrderDetail() {
               deliveredAt={order.delivered_at}
             />
           </Card>
+
+          <OrderEventsTimeline orderId={id} />
 
           {order.dispute_status === "open" && (
             <Card className="border-amber-400/60 bg-amber-50/50 p-5 dark:bg-amber-900/20">

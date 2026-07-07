@@ -105,6 +105,10 @@ export function CoopDashboardPage() {
           <div>
             <h1 className="font-display text-2xl font-bold">{coop.name}</h1>
             <p className="text-sm text-muted-foreground">
+              <Badge variant="outline" className="mr-2">
+                {(coop as any).entity_type === "gic" ? "GIC" :
+                 (coop as any).entity_type === "association" ? "Association" : "Coopérative"}
+              </Badge>
               {[coop.region, coop.country].filter(Boolean).join(" · ")}
               {" · "}Commission {Number(coop.commission_pct)} %
             </p>

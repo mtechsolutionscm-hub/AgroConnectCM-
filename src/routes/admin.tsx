@@ -247,14 +247,21 @@ function AdminPage() {
     </div>
   );
 
-  return (
-    <div className="container-app py-8">
-      <h1 className="mb-6 flex items-center gap-2 font-display text-3xl font-bold">
-        <ShieldCheck className="h-7 w-7 text-primary" />Administration
-      </h1>
+  const [activeTab, setActiveTab] = useState("overview");
+  const openDisputes = (disputes as any[]).length;
+  const pendingAgencies = (agencies as any[]).filter((a: any) => a.approval_status === "pending").length;
+  const activeOrders = (adminOrders as any[]).filter((o: any) => !["settled", "refunded", "cancelled"].includes(o.status)).length;
 
-      <Tabs defaultValue="settings">
-        <TabsList>
+  return (
+    <BackofficeShell
+      title="Console d'administration"
+      subtitle="Pilotage plateforme : commandes, litiges, utilisateurs, transactions et paramètres."
+      crumbs={[{ label: "Accueil", to: "/" }, { label: "Administration" }]}
+      actions={<Button asChild variant="secondary" size="sm"><Link to="/cms"><LayoutDashboard className="mr-1 h-4 w-4" />CMS</Link></Button>}
+    >
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="flex-wrap h-auto">
+          <TabsTrigger value="overview"><LayoutDashboard className="mr-1 h-4 w-4" />Vue d'ensemble</TabsTrigger>
           <TabsTrigger value="settings"><Settings2 className="mr-1 h-4 w-4" />Paramètres</TabsTrigger>
           <TabsTrigger value="agencies"><Truck className="mr-1 h-4 w-4" />Agences ({agencies.length})</TabsTrigger>
           <TabsTrigger value="disputes"><AlertTriangle className="mr-1 h-4 w-4" />Litiges ({disputes.length})</TabsTrigger>
@@ -267,6 +274,18 @@ function AdminPage() {
           </TabsTrigger>
           <TabsTrigger value="demo"><Database className="mr-1 h-4 w-4" />Démo</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="overview" className="mt-4">
+          <AdminOverview
+            agenciesPending={pendingAgencies}
+            disputesOpen={openDisputes}
+            roleRequestsPending={pendingRoleRequests.length}
+            ordersActive={activeOrders}
+            usersTotal={adminUsers.length}
+            onGoto={setActiveTab}
+          />
+        </TabsContent>
+
 
         <TabsContent value="settings">
           <Card className="max-w-lg p-6">

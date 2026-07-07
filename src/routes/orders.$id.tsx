@@ -90,6 +90,38 @@ function OrderDetail() {
     },
   });
 
+  const { data: events = [] } = useQuery({
+    queryKey: ["order-events", id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data } = await supabase.from("order_events")
+        .select("kind, created_at").eq("order_id", id)
+        .order("created_at", { ascending: true });
+      return (data ?? []) as { kind: string; created_at: string }[];
+    },
+  });
+  useEffect(() => {
+    if (!user) return;
+    const ch = supabase.channel(`order-events-live-${id}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "order_events", filter: `order_id=eq.${id}` },
+        () => qc.invalidateQueries({ queryKey: ["order-events", id] }))
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [id, user, qc]);
+
+  const stepDates = ((): Record<string, string | null> => {
+    const first = (kinds: string[]) => events.find((e) => kinds.includes(e.kind))?.created_at ?? null;
+    return {
+      created: first(["order_created"]) ?? order?.created_at ?? null,
+      paid: first(["status_paid"]),
+      preparing: first(["status_preparing"]),
+      shipped: first(["status_shipped"]),
+      delivered: first(["signed_by_agent", "status_delivered_by_agent", "signed_by_buyer", "status_delivered_confirmed"])
+        ?? order?.delivered_at ?? null,
+      settled: first(["status_settled"]) ?? order?.settled_at ?? null,
+    };
+  })();
+
 
   const [pin, setPin] = useState("");
   const [open, setOpen] = useState(false);

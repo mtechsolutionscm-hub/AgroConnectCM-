@@ -306,10 +306,17 @@ export const signDelivery = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     if (data.role === "agent") {
-      if (!order.delivery_agency_id) throw new Error("Aucune agence assignée");
-      const { data: agency } = await supabase.from("delivery_agencies")
-        .select("owner_id").eq("id", order.delivery_agency_id).single();
-      if (!agency || agency.owner_id !== userId) throw new Error("Agent non autorisé");
+      // Admins can always sign as agent (fallback livreur) — allows the platform
+      // to handle deliveries when no real agency exists yet.
+      const { data: adminRow } = await supabase
+        .from("user_roles").select("user_id").eq("user_id", userId).eq("role", "admin").maybeSingle();
+      const isAdmin = !!adminRow;
+      if (!isAdmin) {
+        if (!order.delivery_agency_id) throw new Error("Aucune agence assignée");
+        const { data: agency } = await supabase.from("delivery_agencies")
+          .select("owner_id").eq("id", order.delivery_agency_id).single();
+        if (!agency || agency.owner_id !== userId) throw new Error("Agent non autorisé");
+      }
       if (!data.pin) throw new Error("Code de livraison à 8 chiffres requis");
       const expected = hashPin(data.pin, "delivery");
       if (expected !== order.buyer_pin_hash) throw new Error("Code de livraison incorrect");

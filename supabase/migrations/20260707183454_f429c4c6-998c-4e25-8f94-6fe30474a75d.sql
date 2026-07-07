@@ -1,0 +1,1 @@
+ALTER TABLE public.wallet_transactions ALTER COLUMN created_by DROP NOT NULL;

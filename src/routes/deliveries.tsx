@@ -102,23 +102,29 @@ function DeliveriesPage() {
 
   if (!user) return null;
 
-  if (!agency) return <AgencySetup onSaved={() => refetchAgency()} upsertFn={upsertFn} />;
+  if (!agency && !isAdmin) return <AgencySetup onSaved={() => refetchAgency()} upsertFn={upsertFn} />;
 
   return (
     <div className="container-app py-8">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold">Mes livraisons</h1>
+          <h1 className="font-display text-3xl font-bold">
+            {isAdmin && !agency ? "Livraisons (mode admin)" : "Mes livraisons"}
+          </h1>
           <p className="text-sm text-muted-foreground">
-            {agency.name} · Frais de base : {fcfa(agency.base_fee_fcfa)}
+            {agency
+              ? <>{agency.name} · Frais de base : {fcfa(agency.base_fee_fcfa)}</>
+              : "Vous supervisez toutes les livraisons actives de la plateforme."}
           </p>
         </div>
-        <Badge className={agency.is_active ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-700"}>
-          {agency.is_active ? "Active" : "En attente d'activation admin"}
-        </Badge>
+        {agency && (
+          <Badge className={agency.is_active ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-700"}>
+            {agency.is_active ? "Active" : "En attente d'activation admin"}
+          </Badge>
+        )}
       </header>
 
-      {!agency.is_active && (
+      {agency && !agency.is_active && !isAdmin && (
         <Card className="mb-6 border-amber-500/30 bg-amber-50/50 p-4 text-sm">
           Votre agence est en attente d'activation par un administrateur.
           Une fois activée, elle apparaîtra dans la liste des agences que les acheteurs peuvent choisir.

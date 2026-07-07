@@ -11,7 +11,7 @@ import { fcfa, dateShort } from "@/lib/format";
 import {
   Wallet, Package, Truck, Star, RotateCcw,
   ShoppingBasket, Users, MapPinned, Headphones,
-  ChevronRight, Settings,
+  ChevronRight, Settings, Printer,
 } from "lucide-react";
 import { RedirectRoles } from "@/components/redirect-roles";
 import { LiveDeliveryMap } from "@/components/live-delivery-map";

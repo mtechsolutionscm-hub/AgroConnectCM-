@@ -334,6 +334,92 @@ export const signDelivery = createServerFn({ method: "POST" })
 
 
 // ---------------------------------------------------------------
+// Charge Mobile Money at delivery time (agent-triggered for a COD order)
+//  - only the assigned delivery agent may trigger the charge
+//  - initializes + completes a NotchPay Mobile Money payment for the total
+//  - webhook flips the wallet_transactions row to completed
+// ---------------------------------------------------------------
+const chargeCodSchema = z.object({
+  order_id: z.string().uuid(),
+  momo_channel: z.enum(["cm.mtn", "cm.orange"]),
+  momo_phone: z.string().min(8).max(20),
+});
+
+export const chargeCodOrderMomo = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => chargeCodSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+
+    const { data: order } = await supabase
+      .from("orders")
+      .select("id, buyer_id, delivery_agency_id, total_cfa, payment_method, status")
+      .eq("id", data.order_id).single();
+    if (!order) throw new Error("Commande introuvable");
+    if (order.payment_method !== "cod") throw new Error("Cette commande n'est pas en paiement à la livraison");
+    if (["settled","refunded","cancelled"].includes(order.status)) {
+      throw new Error("Commande déjà clôturée");
+    }
+
+    const { data: agency } = await supabase.from("delivery_agencies")
+      .select("owner_id").eq("id", order.delivery_agency_id!).single();
+    if (!agency || agency.owner_id !== userId) throw new Error("Agent non autorisé");
+
+    const publicKey = process.env.NOTCHPAY_PUBLIC_KEY;
+    const secretKey = process.env.NOTCHPAY_SECRET_KEY;
+    if (!publicKey || !secretKey) throw new Error("NotchPay non configuré");
+
+    const reference = `codord_${order.id}_${Date.now()}`;
+    const phone = data.momo_phone.replace(/\s+/g, "");
+
+    const initRes = await fetch(`${NOTCHPAY_BASE}/payments/initialize`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: publicKey, "X-Grant": secretKey },
+      body: JSON.stringify({
+        amount: order.total_cfa, currency: "XAF",
+        description: `Paiement livraison ${order.id.slice(0,8)}`,
+        reference,
+        customer: { email: `${order.buyer_id}@order.agroconnect`, phone },
+      }),
+    });
+    const initJson: any = await initRes.json().catch(() => ({}));
+    if (!initRes.ok || !initJson?.transaction?.reference) {
+      throw new Error(initJson?.message || `Échec initialisation (${initRes.status})`);
+    }
+    const trxRef = initJson.transaction.reference;
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("wallet_transactions").insert({
+      wallet_id: PLATFORM_WALLET_ID,
+      direction: "credit",
+      amount_fcfa: order.total_cfa,
+      category: "cod_collect",
+      status: "pending",
+      description: `Encaissement livraison ${order.id.slice(0,8)}`,
+      related_order_id: order.id,
+      provider: "notchpay",
+      provider_ref: reference,
+      metadata: { trx_ref: trxRef, channel: data.momo_channel, phone, order_id: order.id, cod: true },
+    });
+
+    const chargeRes = await fetch(`${NOTCHPAY_BASE}/payments/${trxRef}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Authorization: publicKey, "X-Grant": secretKey },
+      body: JSON.stringify({ channel: data.momo_channel, data: { phone } }),
+    });
+    if (!chargeRes.ok) {
+      const j: any = await chargeRes.json().catch(() => ({}));
+      await supabaseAdmin.from("wallet_transactions")
+        .update({ status: "failed", metadata: { error: j } })
+        .eq("provider", "notchpay").eq("provider_ref", reference);
+      throw new Error(j?.message || `Échec du paiement (${chargeRes.status})`);
+    }
+
+    return { reference, trx_ref: trxRef, status: "pending" as const };
+  });
+
+
+// ---------------------------------------------------------------
 // Redeem points → wallet credit (100 pts = 100 FCFA)
 // ---------------------------------------------------------------
 const redeemSchema = z.object({ points: z.number().int().positive().max(1_000_000) });

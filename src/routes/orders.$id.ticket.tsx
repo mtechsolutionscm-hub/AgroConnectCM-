@@ -67,6 +67,16 @@ function TicketPage() {
     },
   });
 
+  const { data: deliveryCode } = useQuery({
+    queryKey: ["ticket-delivery-code", id, user?.id],
+    enabled: !!user && !!order && (order as any).buyer_id === user?.id,
+    queryFn: async () => {
+      const { data } = await supabase.from("order_delivery_codes")
+        .select("code").eq("order_id", id).maybeSingle();
+      return data?.code ?? null;
+    },
+  });
+
   const printRef = useRef<HTMLDivElement>(null);
   const [pdfBusy, setPdfBusy] = useState(false);
 

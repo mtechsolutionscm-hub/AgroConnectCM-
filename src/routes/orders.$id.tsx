@@ -329,6 +329,7 @@ function OrderDetail() {
             </h2>
             <OrderStepper
               status={order.status}
+              isCod={isCod}
               hasAgentSig={hasAgentSig}
               hasBuyerSig={hasBuyerSig}
               createdAt={order.created_at}

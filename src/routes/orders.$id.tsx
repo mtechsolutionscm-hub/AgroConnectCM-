@@ -388,6 +388,29 @@ function OrderDetail() {
               <p className="mt-1 text-muted-foreground">Statut : {esc.status}</p>
             </div>
           )}
+
+          {/* QR receipt / packing ticket */}
+          <div className="mt-4 rounded-lg border-2 border-dashed border-primary/30 bg-primary/5 p-3">
+            <p className="mb-2 flex items-center gap-1 text-xs font-bold text-primary">
+              <QrCode className="h-3.5 w-3.5" />Reçu QR
+            </p>
+            <div className="flex items-center gap-3">
+              <div className="shrink-0 rounded bg-white p-1.5">
+                <QRCodeSVG
+                  value={`${typeof window !== "undefined" ? window.location.origin : ""}/track?order=${order.id}`}
+                  size={80} level="M"
+                />
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Scannez pour suivre la commande en direct. Le QR figure aussi sur le bon d'emballage.
+              </p>
+            </div>
+            <Button asChild size="sm" variant="outline" className="mt-3 w-full">
+              <Link to="/orders/$id/ticket" params={{ id: order.id }}>
+                <Printer className="mr-1 h-3.5 w-3.5" />Bon d'emballage / Reçu
+              </Link>
+            </Button>
+          </div>
         </Card>
       </div>
     </div>

@@ -14,6 +14,7 @@ import {
   ChevronRight, Settings,
 } from "lucide-react";
 import { RedirectRoles } from "@/components/redirect-roles";
+import { LiveDeliveryMap } from "@/components/live-delivery-map";
 
 export const Route = createFileRoute("/orders")({
   head: () => ({ meta: [{ title: "Mes commandes — AgroConnect" }] }),

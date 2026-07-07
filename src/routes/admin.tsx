@@ -134,6 +134,16 @@ function AdminPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const takeoverFn = useServerFn(adminTakeoverDelivery);
+  const takeoverMut = useMutation({
+    mutationFn: (order_id: string) => takeoverFn({ data: { order_id } }),
+    onSuccess: () => {
+      toast.success("Commande prise en charge — visible dans /deliveries");
+      qc.invalidateQueries({ queryKey: ["admin-orders"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   // Demandes de rôle (validation admin)
   const { data: roleRequests = [] } = useQuery({
     queryKey: ["admin-role-requests"],

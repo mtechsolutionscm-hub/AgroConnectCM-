@@ -73,6 +73,20 @@ function DeliveriesPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const [codOrder, setCodOrder] = useState<{ id: string; total: number } | null>(null);
+  const [codChannel, setCodChannel] = useState<"cm.mtn" | "cm.orange">("cm.mtn");
+  const [codPhone, setCodPhone] = useState("");
+  const codMut = useMutation({
+    mutationFn: async () => chargeCodFn({ data: {
+      order_id: codOrder!.id, momo_channel: codChannel, momo_phone: codPhone,
+    }}),
+    onSuccess: () => {
+      toast.success("Demande Mobile Money envoyée au client. Confirmation en cours…");
+      setCodOrder(null); setCodPhone("");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   if (!user) return null;
 
   if (!agency) return <AgencySetup onSaved={() => refetchAgency()} upsertFn={upsertFn} />;

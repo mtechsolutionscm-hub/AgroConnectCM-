@@ -60,7 +60,20 @@ export function NavHeader() {
         <div className="ml-auto flex items-center gap-1">
           {user ? (
             <>
+              {(isPro || isAdmin) && (
+                <Link to="/cms" className="hidden md:inline-flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-medium text-foreground/70 hover:bg-muted hover:text-foreground" title="Contenu (CMS)">
+                  <FileText className="h-4 w-4" />
+                  <span className="hidden lg:inline">CMS</span>
+                </Link>
+              )}
+              {isAdmin && (
+                <Link to="/admin" className="hidden md:inline-flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-semibold text-primary hover:bg-primary/10" title="Administration">
+                  <ShieldCheck className="h-4 w-4" />
+                  <span className="hidden lg:inline">Admin</span>
+                </Link>
+              )}
               <Link to="/notifications" className="relative rounded-lg p-2 hover:bg-muted" aria-label="Notifications">
+
                 <Bell className="h-5 w-5" />
                 {notifCount > 0 && (
                   <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">

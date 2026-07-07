@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { fcfa, dateShort } from "@/lib/format";
-import { MapPin, Star, ShoppingBasket, Zap, Minus, Plus, Truck, ShieldCheck } from "lucide-react";
+import { MapPin, Star, ShoppingBasket, Zap, Minus, Plus, Truck, ShieldCheck, QrCode } from "lucide-react";
 import { toast } from "sonner";
+import { QRCodeSVG } from "qrcode.react";
 
 import { RedirectRoles } from "@/components/redirect-roles";
 import { canShop, type Role } from "@/components/app-nav";

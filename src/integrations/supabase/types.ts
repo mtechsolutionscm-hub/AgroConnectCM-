@@ -293,6 +293,7 @@ export type Database = {
           created_at: string
           department: string | null
           description: string | null
+          entity_type: string
           filieres: string[]
           id: string
           logo_url: string | null
@@ -309,6 +310,7 @@ export type Database = {
           created_at?: string
           department?: string | null
           description?: string | null
+          entity_type?: string
           filieres?: string[]
           id?: string
           logo_url?: string | null
@@ -325,6 +327,7 @@ export type Database = {
           created_at?: string
           department?: string | null
           description?: string | null
+          entity_type?: string
           filieres?: string[]
           id?: string
           logo_url?: string | null

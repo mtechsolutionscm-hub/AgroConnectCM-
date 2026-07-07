@@ -289,6 +289,7 @@ const signSchema = z.object({
   role: z.enum(["agent", "buyer"]),
   pin: z.string().regex(/^\d{8}$/).optional(),
   notes: z.string().max(300).optional(),
+  proof_url: z.string().max(600).optional(),
 });
 
 export const signDelivery = createServerFn({ method: "POST" })

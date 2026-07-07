@@ -227,7 +227,7 @@ function QuickAction({
   to, icon: Icon, label, color,
 }: { to: string; icon: React.ComponentType<{ className?: string }>; label: string; color: string }) {
   return (
-    <Link to={to} className="group">
+    <Link to={to as "/cart"} className="group">
       <Card className="flex flex-col items-center gap-1.5 p-3 transition-all group-hover:-translate-y-0.5 group-hover:shadow-lift">
         <div className={`grid h-10 w-10 place-items-center rounded-2xl ${color}`}>
           <Icon className="h-5 w-5" />
@@ -237,3 +237,4 @@ function QuickAction({
     </Link>
   );
 }
+

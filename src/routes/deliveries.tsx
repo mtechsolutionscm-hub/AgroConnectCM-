@@ -134,19 +134,17 @@ function DeliveriesPage() {
 
   if (!user) return null;
 
-  if (!agency && !isAdmin) return <AgencySetup onSaved={() => refetchAgency()} upsertFn={upsertFn} />;
-
   return (
     <div className="container-app py-8">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-bold">
-            {isAdmin && !agency ? "Livraisons (mode admin)" : "Mes livraisons"}
+            {isAdmin && !agency ? "Livraisons (mode admin)" : agency ? "Mes livraisons" : "Livraisons disponibles"}
           </h1>
           <p className="text-sm text-muted-foreground">
             {agency
               ? <>{agency.name} · Frais de base : {fcfa(agency.base_fee_fcfa)}</>
-              : "Vous supervisez toutes les livraisons actives de la plateforme."}
+              : "Toutes les commandes actives de la plateforme. Créez votre agence pour être assigné officiellement."}
           </p>
         </div>
         {agency && (
@@ -155,6 +153,18 @@ function DeliveriesPage() {
           </Badge>
         )}
       </header>
+
+      {!agency && !isAdmin && (
+        <Card className="mb-6 border-primary/30 bg-primary/5 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-semibold text-primary">Vous n'avez pas encore d'agence</p>
+              <p className="text-sm text-muted-foreground">Créez votre agence pour recevoir les affectations et signer les livraisons.</p>
+            </div>
+            <AgencyInlineCreate upsertFn={upsertFn} onSaved={() => refetchAgency()} />
+          </div>
+        </Card>
+      )}
 
       {agency && !agency.is_active && !isAdmin && (
         <Card className="mb-6 border-amber-500/30 bg-amber-50/50 p-4 text-sm">

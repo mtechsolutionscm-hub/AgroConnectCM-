@@ -365,9 +365,7 @@ function OrderDetail() {
               isCod={isCod}
               hasAgentSig={hasAgentSig}
               hasBuyerSig={hasBuyerSig}
-              createdAt={order.created_at}
-              settledAt={order.settled_at}
-              deliveredAt={order.delivered_at}
+              stepDates={stepDates}
             />
           </Card>
 

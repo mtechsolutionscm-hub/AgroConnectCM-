@@ -15,8 +15,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { useServerFn } from "@tanstack/react-start";
 import { signDelivery } from "@/lib/checkout.functions";
 import { openDispute } from "@/lib/admin.functions";
-import { ArrowLeft, Package, Truck, ShieldCheck, CheckCircle2, Wallet, AlertTriangle, MapPin } from "lucide-react";
+import { ArrowLeft, Package, Truck, ShieldCheck, CheckCircle2, Wallet, AlertTriangle, MapPin, Printer, QrCode } from "lucide-react";
 import { LiveDeliveryMap } from "@/components/live-delivery-map";
+import { QRCodeSVG } from "qrcode.react";
 
 import { RedirectRoles } from "@/components/redirect-roles";
 

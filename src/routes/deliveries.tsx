@@ -12,8 +12,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { fcfa, dateShort } from "@/lib/format";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
-import { signDelivery, upsertMyDeliveryAgency } from "@/lib/checkout.functions";
-import { Truck, Building2, CheckCircle2, Radio } from "lucide-react";
+import { signDelivery, upsertMyDeliveryAgency, chargeCodOrderMomo } from "@/lib/checkout.functions";
+import { Truck, Building2, CheckCircle2, Radio, Smartphone } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useAgentTracker } from "@/hooks/use-agent-tracker";
 import { LiveDeliveryMap } from "@/components/live-delivery-map";
@@ -31,6 +31,7 @@ function DeliveriesPage() {
   const qc = useQueryClient();
   const signFn = useServerFn(signDelivery);
   const upsertFn = useServerFn(upsertMyDeliveryAgency);
+  const chargeCodFn = useServerFn(chargeCodOrderMomo);
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
 
@@ -50,7 +51,7 @@ function DeliveriesPage() {
     refetchInterval: 8000,
     queryFn: async () => {
       const { data } = await supabase.from("orders")
-        .select("id, created_at, status, delivery_address, total_cfa, delivery_fee_fcfa, order_signatures(role)")
+        .select("id, created_at, status, delivery_address, total_cfa, delivery_fee_fcfa, payment_method, order_signatures(role)")
         .eq("delivery_agency_id", agency!.id)
         .in("status", ["paid","shipped","delivered_by_agent"])
         .order("created_at", { ascending: false });
@@ -68,6 +69,20 @@ function DeliveriesPage() {
       toast.success("Livraison confirmée. En attente de la confirmation client.");
       setSignOrderId(null); setPin("");
       qc.invalidateQueries({ queryKey: ["agent-orders"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const [codOrder, setCodOrder] = useState<{ id: string; total: number } | null>(null);
+  const [codChannel, setCodChannel] = useState<"cm.mtn" | "cm.orange">("cm.mtn");
+  const [codPhone, setCodPhone] = useState("");
+  const codMut = useMutation({
+    mutationFn: async () => chargeCodFn({ data: {
+      order_id: codOrder!.id, momo_channel: codChannel, momo_phone: codPhone,
+    }}),
+    onSuccess: () => {
+      toast.success("Demande Mobile Money envoyée au client. Confirmation en cours…");
+      setCodOrder(null); setCodPhone("");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -129,6 +144,11 @@ function DeliveriesPage() {
                           onCheckedChange={(v) => setTrackingOrderId(v ? o.id : null)} />
                       </label>
                     )}
+                    {!agentSigned && o.payment_method === "cod" && (
+                      <Button variant="outline" onClick={() => setCodOrder({ id: o.id, total: o.total_cfa })}>
+                        <Smartphone className="mr-2 h-4 w-4" />Encaisser Mobile Money
+                      </Button>
+                    )}
                     {!agentSigned && (
                       <Button onClick={() => setSignOrderId(o.id)}>
                         <CheckCircle2 className="mr-2 h-4 w-4" />Marquer livré
@@ -176,6 +196,44 @@ function DeliveriesPage() {
             <Button variant="ghost" onClick={() => setSignOrderId(null)}>Annuler</Button>
             <Button onClick={() => sig.mutate()} disabled={sig.isPending || pin.length !== 8}>
               {sig.isPending ? "…" : "Confirmer"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!codOrder} onOpenChange={(v) => { if (!v) { setCodOrder(null); setCodPhone(""); } }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Encaisser Mobile Money</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Envoyer une demande de paiement de <strong>{codOrder && fcfa(codOrder.total)}</strong> sur
+            le téléphone du client. Il devra confirmer sur son mobile avant que vous puissiez marquer la livraison.
+          </p>
+          <div className="space-y-3">
+            <div>
+              <Label>Opérateur</Label>
+              <div className="mt-1 flex gap-2">
+                {[
+                  { v: "cm.mtn" as const, l: "MTN MoMo" },
+                  { v: "cm.orange" as const, l: "Orange Money" },
+                ].map((op) => (
+                  <button key={op.v} type="button"
+                    onClick={() => setCodChannel(op.v)}
+                    className={`flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition ${
+                      codChannel === op.v ? "border-primary bg-primary/10 text-primary" : "border-muted"
+                    }`}>{op.l}</button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <Label>Numéro Mobile Money du client</Label>
+              <Input inputMode="tel" placeholder="6XXXXXXXX" value={codPhone}
+                onChange={(e) => setCodPhone(e.target.value.replace(/\s+/g, ""))} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setCodOrder(null)}>Annuler</Button>
+            <Button onClick={() => codMut.mutate()} disabled={codMut.isPending || codPhone.length < 8}>
+              {codMut.isPending ? "Envoi…" : <><Smartphone className="mr-2 h-4 w-4" />Envoyer la demande</>}
             </Button>
           </DialogFooter>
         </DialogContent>

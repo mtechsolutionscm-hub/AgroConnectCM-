@@ -22,7 +22,11 @@ export const Route = createFileRoute("/api/public/notchpay-webhook")({
 
         const event: string = payload?.event ?? "";
         const data = payload?.data ?? {};
-        const reference: string | undefined = data.reference || data.merchant_reference;
+        // Prefer OUR merchant_reference (matches provider_ref like `ord_xxx_ts`)
+        // over Notchpay's own reference (`trx.xxx`) which never matches our rows.
+        const reference: string | undefined =
+          data.merchant_reference || data.trxref || data.reference;
+        console.log("[notchpay-webhook]", { event, reference, has_data: !!data });
         if (!reference) return new Response("Missing reference", { status: 400 });
 
         const { finalizeNotchpayReference } = await import("@/lib/notchpay.server");

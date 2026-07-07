@@ -23,6 +23,7 @@ export const Route = createFileRoute("/orders")({
 type Order = {
   id: string; status: string; total_cfa: number; created_at: string;
   delivery_address: string | null;
+  payment_method: string | null;
   order_items: { id: string; quantity: number; unit_price_cfa: number; title_snapshot: string }[];
 };
 

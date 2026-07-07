@@ -74,13 +74,29 @@ function DeliveriesPage() {
 
   const [signOrderId, setSignOrderId] = useState<string | null>(null);
   const [pin, setPin] = useState("");
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofLink, setProofLink] = useState("");
+  const [proofUploading, setProofUploading] = useState(false);
   const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null);
   const trackStatus = useAgentTracker(trackingOrderId, !!trackingOrderId);
   const sig = useMutation({
-    mutationFn: async () => signFn({ data: { order_id: signOrderId!, role: "agent", pin } }),
+    mutationFn: async () => {
+      let proof_url: string | undefined = proofLink.trim() || undefined;
+      if (proofFile && signOrderId) {
+        setProofUploading(true);
+        const ext = proofFile.name.split(".").pop()?.toLowerCase() || "bin";
+        const path = `${signOrderId}/${Date.now()}.${ext}`;
+        const { error: upErr } = await supabase.storage
+          .from("delivery-proofs").upload(path, proofFile, { upsert: false, contentType: proofFile.type || undefined });
+        setProofUploading(false);
+        if (upErr) throw new Error("Envoi de la preuve : " + upErr.message);
+        proof_url = path; // storage path, resolved to signed URL at display
+      }
+      return signFn({ data: { order_id: signOrderId!, role: "agent", pin, proof_url } });
+    },
     onSuccess: () => {
       toast.success("Livraison confirmée. En attente de la confirmation client.");
-      setSignOrderId(null); setPin("");
+      setSignOrderId(null); setPin(""); setProofFile(null); setProofLink("");
       qc.invalidateQueries({ queryKey: ["agent-orders"] });
     },
     onError: (e: Error) => toast.error(e.message),

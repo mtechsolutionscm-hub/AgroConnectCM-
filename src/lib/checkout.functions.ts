@@ -306,10 +306,17 @@ export const signDelivery = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     if (data.role === "agent") {
-      if (!order.delivery_agency_id) throw new Error("Aucune agence assignée");
-      const { data: agency } = await supabase.from("delivery_agencies")
-        .select("owner_id").eq("id", order.delivery_agency_id).single();
-      if (!agency || agency.owner_id !== userId) throw new Error("Agent non autorisé");
+      // Admins can always sign as agent (fallback livreur) — allows the platform
+      // to handle deliveries when no real agency exists yet.
+      const { data: adminRow } = await supabase
+        .from("user_roles").select("user_id").eq("user_id", userId).eq("role", "admin").maybeSingle();
+      const isAdmin = !!adminRow;
+      if (!isAdmin) {
+        if (!order.delivery_agency_id) throw new Error("Aucune agence assignée");
+        const { data: agency } = await supabase.from("delivery_agencies")
+          .select("owner_id").eq("id", order.delivery_agency_id).single();
+        if (!agency || agency.owner_id !== userId) throw new Error("Agent non autorisé");
+      }
       if (!data.pin) throw new Error("Code de livraison à 8 chiffres requis");
       const expected = hashPin(data.pin, "delivery");
       if (expected !== order.buyer_pin_hash) throw new Error("Code de livraison incorrect");
@@ -361,9 +368,15 @@ export const chargeCodOrderMomo = createServerFn({ method: "POST" })
       throw new Error("Commande déjà clôturée");
     }
 
-    const { data: agency } = await supabase.from("delivery_agencies")
-      .select("owner_id").eq("id", order.delivery_agency_id!).single();
-    if (!agency || agency.owner_id !== userId) throw new Error("Agent non autorisé");
+    const { data: adminRow } = await supabase
+      .from("user_roles").select("user_id").eq("user_id", userId).eq("role", "admin").maybeSingle();
+    const isAdmin = !!adminRow;
+    if (!isAdmin) {
+      if (!order.delivery_agency_id) throw new Error("Aucune agence assignée");
+      const { data: agency } = await supabase.from("delivery_agencies")
+        .select("owner_id").eq("id", order.delivery_agency_id!).single();
+      if (!agency || agency.owner_id !== userId) throw new Error("Agent non autorisé");
+    }
 
     const publicKey = process.env.NOTCHPAY_PUBLIC_KEY;
     const secretKey = process.env.NOTCHPAY_SECRET_KEY;
@@ -482,4 +495,48 @@ export const upsertMyDeliveryAgency = createServerFn({ method: "POST" })
     const { data: row, error } = await supabase.from("delivery_agencies").insert(payload).select("id").single();
     if (error || !row) throw new Error(error?.message ?? "Erreur");
     return { id: row.id };
+  });
+
+// ---------------------------------------------------------------
+// Admin takeover: create/reuse the admin's fallback agency and assign it
+// to the target order so the platform can act as delivery agent.
+// ---------------------------------------------------------------
+const takeoverSchema = z.object({ order_id: z.string().uuid() });
+
+export const adminTakeoverDelivery = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => takeoverSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: adminRow } = await supabase
+      .from("user_roles").select("user_id").eq("user_id", userId).eq("role", "admin").maybeSingle();
+    if (!adminRow) throw new Error("Réservé aux administrateurs");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Get or create admin fallback agency
+    let { data: agency } = await supabaseAdmin
+      .from("delivery_agencies")
+      .select("id").eq("owner_id", userId).maybeSingle();
+    if (!agency) {
+      const { data: created, error: cErr } = await supabaseAdmin
+        .from("delivery_agencies")
+        .insert({
+          owner_id: userId,
+          name: "AgroConnect (livraison plateforme)",
+          region: null, zone: null, phone: null,
+          base_fee_fcfa: 1000, is_active: true, approval_status: "approved" as any,
+        })
+        .select("id").single();
+      if (cErr || !created) throw new Error(cErr?.message ?? "Impossible de créer l'agence");
+      agency = created;
+    }
+
+    const { error: uErr } = await supabaseAdmin
+      .from("orders")
+      .update({ delivery_agency_id: agency.id })
+      .eq("id", data.order_id);
+    if (uErr) throw new Error(uErr.message);
+
+    return { ok: true, agency_id: agency.id };
   });

@@ -19,11 +19,11 @@ import { ArrowLeft, Package, Truck, ShieldCheck, CheckCircle2, Wallet, AlertTria
 import { LiveDeliveryMap } from "@/components/live-delivery-map";
 import { QRCodeSVG } from "qrcode.react";
 
-import { RedirectRoles } from "@/components/redirect-roles";
+
 
 export const Route = createFileRoute("/orders/$id")({
   head: () => ({ meta: [{ title: "Commande — AgroConnect" }] }),
-  component: () => <RedirectRoles roles={["admin"]} to="/admin"><OrderDetail /></RedirectRoles>,
+  component: OrderDetail,
 });
 
 const STATUS_META: Record<string, { label: string; className: string }> = {

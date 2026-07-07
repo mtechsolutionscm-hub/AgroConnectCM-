@@ -33,6 +33,7 @@ import { Route as AlertsRouteImport } from './routes/alerts'
 import { Route as AgribotRouteImport } from './routes/agribot'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as VerifyIdRouteImport } from './routes/verify.$id'
 import { Route as OrdersIdRouteImport } from './routes/orders.$id'
 import { Route as ListingsIdRouteImport } from './routes/listings.$id'
 import { Route as CooperativesIdRouteImport } from './routes/cooperatives.$id'
@@ -41,6 +42,7 @@ import { Route as AdminFocalPointsRouteImport } from './routes/admin.focal-point
 import { Route as OrdersIdTicketRouteImport } from './routes/orders.$id.ticket'
 import { Route as ApiPublicNotchpayWebhookRouteImport } from './routes/api/public/notchpay-webhook'
 import { Route as ApiPublicNotchpayReconcileRouteImport } from './routes/api/public/notchpay-reconcile'
+import { Route as ApiPublicVerifyOrderIdRouteImport } from './routes/api/public/verify-order.$id'
 
 const WalletRoute = WalletRouteImport.update({
   id: '/wallet',
@@ -162,6 +164,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VerifyIdRoute = VerifyIdRouteImport.update({
+  id: '/verify/$id',
+  path: '/verify/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrdersIdRoute = OrdersIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -204,6 +211,11 @@ const ApiPublicNotchpayReconcileRoute =
     path: '/api/public/notchpay-reconcile',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicVerifyOrderIdRoute = ApiPublicVerifyOrderIdRouteImport.update({
+  id: '/api/public/verify-order/$id',
+  path: '/api/public/verify-order/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -235,9 +247,11 @@ export interface FileRoutesByFullPath {
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
   '/orders/$id': typeof OrdersIdRouteWithChildren
+  '/verify/$id': typeof VerifyIdRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
   '/orders/$id/ticket': typeof OrdersIdTicketRoute
+  '/api/public/verify-order/$id': typeof ApiPublicVerifyOrderIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -269,9 +283,11 @@ export interface FileRoutesByTo {
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
   '/orders/$id': typeof OrdersIdRouteWithChildren
+  '/verify/$id': typeof VerifyIdRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
   '/orders/$id/ticket': typeof OrdersIdTicketRoute
+  '/api/public/verify-order/$id': typeof ApiPublicVerifyOrderIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -304,9 +320,11 @@ export interface FileRoutesById {
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
   '/orders/$id': typeof OrdersIdRouteWithChildren
+  '/verify/$id': typeof VerifyIdRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
   '/orders/$id/ticket': typeof OrdersIdTicketRoute
+  '/api/public/verify-order/$id': typeof ApiPublicVerifyOrderIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -340,9 +358,11 @@ export interface FileRouteTypes {
     | '/cooperatives/$id'
     | '/listings/$id'
     | '/orders/$id'
+    | '/verify/$id'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
     | '/orders/$id/ticket'
+    | '/api/public/verify-order/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -374,9 +394,11 @@ export interface FileRouteTypes {
     | '/cooperatives/$id'
     | '/listings/$id'
     | '/orders/$id'
+    | '/verify/$id'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
     | '/orders/$id/ticket'
+    | '/api/public/verify-order/$id'
   id:
     | '__root__'
     | '/'
@@ -408,9 +430,11 @@ export interface FileRouteTypes {
     | '/cooperatives/$id'
     | '/listings/$id'
     | '/orders/$id'
+    | '/verify/$id'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
     | '/orders/$id/ticket'
+    | '/api/public/verify-order/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -440,8 +464,10 @@ export interface RootRouteChildren {
   WalletRoute: typeof WalletRoute
   ApiChatRoute: typeof ApiChatRoute
   ListingsIdRoute: typeof ListingsIdRoute
+  VerifyIdRoute: typeof VerifyIdRoute
   ApiPublicNotchpayReconcileRoute: typeof ApiPublicNotchpayReconcileRoute
   ApiPublicNotchpayWebhookRoute: typeof ApiPublicNotchpayWebhookRoute
+  ApiPublicVerifyOrderIdRoute: typeof ApiPublicVerifyOrderIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -614,6 +640,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/verify/$id': {
+      id: '/verify/$id'
+      path: '/verify/$id'
+      fullPath: '/verify/$id'
+      preLoaderRoute: typeof VerifyIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/orders/$id': {
       id: '/orders/$id'
       path: '/$id'
@@ -668,6 +701,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/notchpay-reconcile'
       fullPath: '/api/public/notchpay-reconcile'
       preLoaderRoute: typeof ApiPublicNotchpayReconcileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/verify-order/$id': {
+      id: '/api/public/verify-order/$id'
+      path: '/api/public/verify-order/$id'
+      fullPath: '/api/public/verify-order/$id'
+      preLoaderRoute: typeof ApiPublicVerifyOrderIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -745,8 +785,10 @@ const rootRouteChildren: RootRouteChildren = {
   WalletRoute: WalletRoute,
   ApiChatRoute: ApiChatRoute,
   ListingsIdRoute: ListingsIdRoute,
+  VerifyIdRoute: VerifyIdRoute,
   ApiPublicNotchpayReconcileRoute: ApiPublicNotchpayReconcileRoute,
   ApiPublicNotchpayWebhookRoute: ApiPublicNotchpayWebhookRoute,
+  ApiPublicVerifyOrderIdRoute: ApiPublicVerifyOrderIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

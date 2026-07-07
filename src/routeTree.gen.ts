@@ -38,6 +38,7 @@ import { Route as ListingsIdRouteImport } from './routes/listings.$id'
 import { Route as CooperativesIdRouteImport } from './routes/cooperatives.$id'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as AdminFocalPointsRouteImport } from './routes/admin.focal-points'
+import { Route as OrdersIdTicketRouteImport } from './routes/orders.$id.ticket'
 import { Route as ApiPublicNotchpayWebhookRouteImport } from './routes/api/public/notchpay-webhook'
 import { Route as ApiPublicNotchpayReconcileRouteImport } from './routes/api/public/notchpay-reconcile'
 
@@ -186,6 +187,11 @@ const AdminFocalPointsRoute = AdminFocalPointsRouteImport.update({
   path: '/focal-points',
   getParentRoute: () => AdminRoute,
 } as any)
+const OrdersIdTicketRoute = OrdersIdTicketRouteImport.update({
+  id: '/ticket',
+  path: '/ticket',
+  getParentRoute: () => OrdersIdRoute,
+} as any)
 const ApiPublicNotchpayWebhookRoute =
   ApiPublicNotchpayWebhookRouteImport.update({
     id: '/api/public/notchpay-webhook',
@@ -228,9 +234,10 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
-  '/orders/$id': typeof OrdersIdRoute
+  '/orders/$id': typeof OrdersIdRouteWithChildren
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
+  '/orders/$id/ticket': typeof OrdersIdTicketRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -261,9 +268,10 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
-  '/orders/$id': typeof OrdersIdRoute
+  '/orders/$id': typeof OrdersIdRouteWithChildren
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
+  '/orders/$id/ticket': typeof OrdersIdTicketRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -295,9 +303,10 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
-  '/orders/$id': typeof OrdersIdRoute
+  '/orders/$id': typeof OrdersIdRouteWithChildren
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
+  '/orders/$id/ticket': typeof OrdersIdTicketRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -333,6 +342,7 @@ export interface FileRouteTypes {
     | '/orders/$id'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
+    | '/orders/$id/ticket'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -366,6 +376,7 @@ export interface FileRouteTypes {
     | '/orders/$id'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
+    | '/orders/$id/ticket'
   id:
     | '__root__'
     | '/'
@@ -399,6 +410,7 @@ export interface FileRouteTypes {
     | '/orders/$id'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
+    | '/orders/$id/ticket'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -637,6 +649,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminFocalPointsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/orders/$id/ticket': {
+      id: '/orders/$id/ticket'
+      path: '/ticket'
+      fullPath: '/orders/$id/ticket'
+      preLoaderRoute: typeof OrdersIdTicketRouteImport
+      parentRoute: typeof OrdersIdRoute
+    }
     '/api/public/notchpay-webhook': {
       id: '/api/public/notchpay-webhook'
       path: '/api/public/notchpay-webhook'
@@ -676,12 +695,24 @@ const CooperativesRouteWithChildren = CooperativesRoute._addFileChildren(
   CooperativesRouteChildren,
 )
 
+interface OrdersIdRouteChildren {
+  OrdersIdTicketRoute: typeof OrdersIdTicketRoute
+}
+
+const OrdersIdRouteChildren: OrdersIdRouteChildren = {
+  OrdersIdTicketRoute: OrdersIdTicketRoute,
+}
+
+const OrdersIdRouteWithChildren = OrdersIdRoute._addFileChildren(
+  OrdersIdRouteChildren,
+)
+
 interface OrdersRouteChildren {
-  OrdersIdRoute: typeof OrdersIdRoute
+  OrdersIdRoute: typeof OrdersIdRouteWithChildren
 }
 
 const OrdersRouteChildren: OrdersRouteChildren = {
-  OrdersIdRoute: OrdersIdRoute,
+  OrdersIdRoute: OrdersIdRouteWithChildren,
 }
 
 const OrdersRouteWithChildren =

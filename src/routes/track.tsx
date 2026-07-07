@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { z } from "zod";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,7 +9,10 @@ import { MapPin, Search } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
+const searchSchema = z.object({ order: z.string().optional() });
+
 export const Route = createFileRoute("/track")({
+  validateSearch: (s) => searchSchema.parse(s),
   head: () => ({
     meta: [
       { title: "Suivre une commande — AgroConnect" },
@@ -20,8 +24,18 @@ export const Route = createFileRoute("/track")({
 
 function TrackPage() {
   const nav = useNavigate();
-  const [id, setId] = useState("");
+  const { order: orderParam } = Route.useSearch();
+  const [id, setId] = useState(orderParam ?? "");
   const [loading, setLoading] = useState(false);
+
+  // Auto-redirect when landing from a QR scan
+  useEffect(() => {
+    if (!orderParam) return;
+    (async () => {
+      const { data } = await supabase.from("orders").select("id").eq("id", orderParam).maybeSingle();
+      if (data) nav({ to: "/orders/$id", params: { id: data.id }, replace: true });
+    })();
+  }, [orderParam, nav]);
 
   const go = async () => {
     const clean = id.trim();

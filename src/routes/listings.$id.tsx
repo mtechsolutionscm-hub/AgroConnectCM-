@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { fcfa, dateShort } from "@/lib/format";
-import { MapPin, Star, ShoppingBasket, Zap, Minus, Plus, Truck, ShieldCheck } from "lucide-react";
+import { MapPin, Star, ShoppingBasket, Zap, Minus, Plus, Truck, ShieldCheck, QrCode } from "lucide-react";
 import { toast } from "sonner";
+import { QRCodeSVG } from "qrcode.react";
 
 import { RedirectRoles } from "@/components/redirect-roles";
 import { canShop, type Role } from "@/components/app-nav";
@@ -98,6 +99,12 @@ function ListingDetail() {
     qc.invalidateQueries({ queryKey: ["reviews", id] });
   };
 
+  const productUrl = useMemo(() => {
+    if (typeof window === "undefined") return `https://agroconnectcm.com/listings/${id}`;
+    return `${window.location.origin}/listings/${id}`;
+  }, [id]);
+  const shortId = id.slice(0, 8).toUpperCase();
+
   if (!l) return <div className="container-app py-16 text-center text-muted-foreground">Chargement…</div>;
 
   const total = qty * l.price_cfa;
@@ -172,6 +179,20 @@ function ListingDetail() {
             <div className="flex items-center gap-2"><Truck className="h-4 w-4 text-primary" />Livraison via agences partenaires</div>
             <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" />Paiement sécurisé (escrow)</div>
           </div>
+
+          {/* Product QR — stable, cache-friendly (deterministic URL) */}
+          <Card className="mt-4 flex items-center gap-3 p-3">
+            <div className="shrink-0 rounded bg-white p-1.5">
+              <QRCodeSVG value={productUrl} size={72} level="M" />
+            </div>
+            <div className="min-w-0 flex-1 text-xs">
+              <p className="flex items-center gap-1 font-bold text-primary">
+                <QrCode className="h-3.5 w-3.5" />QR produit
+              </p>
+              <p className="text-muted-foreground">Réf. <span className="font-mono font-semibold">#{shortId}</span></p>
+              <p className="mt-0.5 text-muted-foreground">Scannez pour partager la fiche produit ou vérifier la référence.</p>
+            </div>
+          </Card>
         </div>
       </div>
 

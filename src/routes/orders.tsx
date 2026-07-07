@@ -246,6 +246,17 @@ function OrdersPage() {
                       </div>
                     </div>
                   </Link>
+                  {["paid","preparing","shipped","delivered_by_agent","delivered_confirmed","settled"].includes(o.status) && (
+                    <div className="border-t bg-accent/30 px-4 py-2">
+                      <Link
+                        to="/orders/$id/ticket"
+                        params={{ id: o.id }}
+                        className="flex items-center justify-center gap-1 text-xs font-semibold text-primary hover:underline"
+                      >
+                        <Printer className="h-3.5 w-3.5" />Reçu / bon de livraison
+                      </Link>
+                    </div>
+                  )}
                 </Card>
               );
             })}

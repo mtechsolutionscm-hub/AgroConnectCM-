@@ -1,16 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
 import { fcfa, dateShort } from "@/lib/format";
 import {
   Printer, ArrowLeft, Package, Truck, MapPin, ShieldCheck,
   CheckCircle2, Clock, User, Phone, Wallet, CreditCard, Banknote,
-  CalendarClock, Building2,
+  CalendarClock, Building2, Download, Share2,
 } from "lucide-react";
 
 export const Route = createFileRoute("/orders/$id/ticket")({

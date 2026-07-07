@@ -35,6 +35,16 @@ function DeliveriesPage() {
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
 
+  const { data: isAdmin } = useQuery({
+    queryKey: ["is-admin", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data } = await supabase.from("user_roles")
+        .select("user_id").eq("user_id", user!.id).eq("role", "admin").maybeSingle();
+      return !!data;
+    },
+  });
+
   const { data: agency, refetch: refetchAgency } = useQuery({
     queryKey: ["my-agency", user?.id],
     enabled: !!user,
@@ -46,15 +56,18 @@ function DeliveriesPage() {
   });
 
   const { data: orders = [] } = useQuery({
-    queryKey: ["agent-orders", agency?.id],
-    enabled: !!agency,
+    queryKey: ["agent-orders", agency?.id, isAdmin],
+    enabled: !!user && (!!agency || !!isAdmin),
     refetchInterval: 8000,
     queryFn: async () => {
-      const { data } = await supabase.from("orders")
-        .select("id, created_at, status, delivery_address, total_cfa, delivery_fee_fcfa, payment_method, order_signatures(role)")
-        .eq("delivery_agency_id", agency!.id)
+      let q = supabase.from("orders")
+        .select("id, created_at, status, delivery_address, total_cfa, delivery_fee_fcfa, payment_method, delivery_agency_id, order_signatures(role)")
         .in("status", ["paid","shipped","delivered_by_agent"])
         .order("created_at", { ascending: false });
+      // Admins see everything (they can take over any delivery).
+      // Regular agents see only their agency's orders.
+      if (!isAdmin && agency) q = q.eq("delivery_agency_id", agency.id);
+      const { data } = await q;
       return data ?? [];
     },
   });

@@ -496,3 +496,47 @@ export const upsertMyDeliveryAgency = createServerFn({ method: "POST" })
     if (error || !row) throw new Error(error?.message ?? "Erreur");
     return { id: row.id };
   });
+
+// ---------------------------------------------------------------
+// Admin takeover: create/reuse the admin's fallback agency and assign it
+// to the target order so the platform can act as delivery agent.
+// ---------------------------------------------------------------
+const takeoverSchema = z.object({ order_id: z.string().uuid() });
+
+export const adminTakeoverDelivery = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => takeoverSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: adminRow } = await supabase
+      .from("user_roles").select("user_id").eq("user_id", userId).eq("role", "admin").maybeSingle();
+    if (!adminRow) throw new Error("Réservé aux administrateurs");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Get or create admin fallback agency
+    let { data: agency } = await supabaseAdmin
+      .from("delivery_agencies")
+      .select("id").eq("owner_id", userId).maybeSingle();
+    if (!agency) {
+      const { data: created, error: cErr } = await supabaseAdmin
+        .from("delivery_agencies")
+        .insert({
+          owner_id: userId,
+          name: "AgroConnect (livraison plateforme)",
+          region: null, zone: null, phone: null,
+          base_fee_fcfa: 1000, is_active: true, approval_status: "approved" as any,
+        })
+        .select("id").single();
+      if (cErr || !created) throw new Error(cErr?.message ?? "Impossible de créer l'agence");
+      agency = created;
+    }
+
+    const { error: uErr } = await supabaseAdmin
+      .from("orders")
+      .update({ delivery_agency_id: agency.id })
+      .eq("id", data.order_id);
+    if (uErr) throw new Error(uErr.message);
+
+    return { ok: true, agency_id: agency.id };
+  });

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { dateShort } from "@/lib/format";
 import {
   FileText, Package, Truck, CheckCircle2, ShieldCheck,
-  Wallet, XCircle, AlertTriangle, UserCheck,
+  Wallet, XCircle, AlertTriangle, UserCheck, Paperclip, Image as ImageIcon,
 } from "lucide-react";
 
 type OrderEvent = {

@@ -13,9 +13,11 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CATEGORIES, fcfa, dateShort } from "@/lib/format";
-import { Pencil, Save, Trash2, Check, X, ShieldCheck, Truck, Factory, Users, ShoppingBasket, Sprout } from "lucide-react";
+import { Pencil, Save, Trash2, Check, X, ShieldCheck, Truck, Factory, Users, ShoppingBasket, Sprout, LayoutDashboard, Wallet, Bell, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { ListingImageUploader } from "@/components/listing-image-uploader";
+import { BackofficeShell } from "@/components/backoffice-shell";
+
 
 export const Route = createFileRoute("/cms")({
   head: () => ({ meta: [{ title: "CMS — Gérer mon contenu | AgroConnect" }, { name: "description", content: "Espace de gestion de contenu adapté à chaque type d'utilisateur AgroConnect." }] }),

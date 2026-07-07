@@ -41,13 +41,14 @@ function CmsPage() {
   if (roles.includes("transporter")) tabs.push({ key: "transporter", label: "Transporteur", icon: Truck });
   if (roles.includes("customer")) tabs.push({ key: "customer", label: "Acheteur", icon: ShoppingBasket });
 
-  const roleDashboards: { role: AppRole; label: string; to: string; icon: typeof Users; color: string }[] = [
-    { role: "farmer", label: "Espace producteur", to: "/dashboard", icon: Sprout, color: "bg-emerald-500/15 text-emerald-700" },
-    { role: "cooperative", label: "Espace coopérative", to: "/coop-dashboard", icon: Users, color: "bg-primary/15 text-primary" },
-    { role: "transformer", label: "Espace transformateur", to: "/dashboard", icon: Factory, color: "bg-amber-500/15 text-amber-700" },
-    { role: "transporter", label: "Espace livreur", to: "/deliveries", icon: Truck, color: "bg-sky-500/15 text-sky-700" },
-    { role: "customer", label: "Mes commandes", to: "/orders", icon: ShoppingBasket, color: "bg-rose-500/15 text-rose-700" },
-  ].filter((c) => roles.includes(c.role));
+  const roleDashboards: { role: AppRole; label: string; to: string; icon: typeof Users; color: string }[] = ([
+    { role: "farmer" as AppRole, label: "Espace producteur", to: "/dashboard", icon: Sprout, color: "bg-emerald-500/15 text-emerald-700" },
+    { role: "cooperative" as AppRole, label: "Espace coopérative", to: "/coop-dashboard", icon: Users, color: "bg-primary/15 text-primary" },
+    { role: "transformer" as AppRole, label: "Espace transformateur", to: "/dashboard", icon: Factory, color: "bg-amber-500/15 text-amber-700" },
+    { role: "transporter" as AppRole, label: "Espace livreur", to: "/deliveries", icon: Truck, color: "bg-sky-500/15 text-sky-700" },
+    { role: "customer" as AppRole, label: "Mes commandes", to: "/orders", icon: ShoppingBasket, color: "bg-rose-500/15 text-rose-700" },
+  ]).filter((c) => roles.includes(c.role));
+
 
   return (
     <BackofficeShell

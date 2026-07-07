@@ -213,7 +213,7 @@ function DeliveriesPage() {
         </div>
       )}
 
-      <Dialog open={!!signOrderId} onOpenChange={(v) => { if (!v) { setSignOrderId(null); setPin(""); } }}>
+      <Dialog open={!!signOrderId} onOpenChange={(v) => { if (!v) { setSignOrderId(null); setPin(""); setProofFile(null); setProofLink(""); } }}>
         <DialogContent>
           <DialogHeader><DialogTitle>Confirmer la livraison</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">
@@ -227,10 +227,20 @@ function DeliveriesPage() {
               className="text-center font-mono text-xl tracking-widest"
               onChange={(e) => setPin(e.target.value.replace(/\D/g,""))} />
           </div>
+          <div className="space-y-2 border-t pt-3">
+            <Label>Preuve de remise (facultatif)</Label>
+            <Input type="file" accept="image/*,application/pdf"
+              onChange={(e) => setProofFile(e.target.files?.[0] ?? null)} />
+            <Input placeholder="ou coller un lien (ex : https://…)"
+              value={proofLink} onChange={(e) => setProofLink(e.target.value)} />
+            <p className="text-[11px] text-muted-foreground">
+              Photo du colis remis, bon signé ou lien vers un document. Horodaté automatiquement.
+            </p>
+          </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setSignOrderId(null)}>Annuler</Button>
-            <Button onClick={() => sig.mutate()} disabled={sig.isPending || pin.length !== 8}>
-              {sig.isPending ? "…" : "Confirmer"}
+            <Button onClick={() => sig.mutate()} disabled={sig.isPending || proofUploading || pin.length !== 8}>
+              {sig.isPending || proofUploading ? "…" : "Confirmer"}
             </Button>
           </DialogFooter>
         </DialogContent>

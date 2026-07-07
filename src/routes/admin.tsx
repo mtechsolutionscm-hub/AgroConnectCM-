@@ -290,6 +290,11 @@ function AdminPage() {
           />
         </TabsContent>
 
+        <TabsContent value="listings" className="mt-4">
+          <AdminListings />
+        </TabsContent>
+
+
 
         <TabsContent value="settings">
           <Card className="max-w-lg p-6">

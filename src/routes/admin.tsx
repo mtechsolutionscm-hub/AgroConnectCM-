@@ -18,6 +18,7 @@ import {
   listAdminDisputes, resolveDispute, createAgency, reviewAgency,
   listAdminOrders, listAdminUsers, setUserRole, listAdminTransactions,
 } from "@/lib/admin.functions";
+import { adminTakeoverDelivery } from "@/lib/checkout.functions";
 import { generateCoopCredentials } from "@/lib/coop-auth.functions";
 import { seedDemoData } from "@/lib/demo-seed.functions";
 import { reconcileNotchpayNow } from "@/lib/notchpay-admin.functions";

@@ -97,6 +97,7 @@ export const Pencil = makeIcon("fa-solid fa-pen");
 export const Percent = makeIcon("fa-solid fa-percent");
 export const Plus = makeIcon("fa-solid fa-plus");
 export const Printer = makeIcon("fa-solid fa-print");
+export const Paperclip = makeIcon("fa-solid fa-paperclip");
 export const QrCode = makeIcon("fa-solid fa-qrcode");
 export const Radio = makeIcon("fa-solid fa-tower-broadcast");
 export const RefreshCw = makeIcon("fa-solid fa-arrows-rotate");

@@ -23,6 +23,7 @@ export const Route = createFileRoute("/orders")({
 type Order = {
   id: string; status: string; total_cfa: number; created_at: string;
   delivery_address: string | null;
+  payment_method: string | null;
   order_items: { id: string; quantity: number; unit_price_cfa: number; title_snapshot: string }[];
 };
 
@@ -52,6 +53,16 @@ const STATUS_META: Record<string, { label: string; className: string }> = {
   refunded: { label: "Remboursée", className: "bg-red-500/15 text-red-700 border-red-500/30" },
 };
 
+// COD orders are marked "paid" internally so the delivery agency can see them
+// and prepare the package, but for the buyer the money is not yet paid —
+// display "Paiement à la livraison" until delivery is signed.
+function statusMetaFor(o: { status: string; payment_method?: string | null }) {
+  if (o.payment_method === "cod" && (o.status === "paid" || o.status === "preparing" || o.status === "shipped")) {
+    return { label: "Paiement à la livraison", className: "bg-amber-500/15 text-amber-700 border-amber-500/30" };
+  }
+  return STATUS_META[o.status] ?? { label: o.status, className: "" };
+}
+
 function OrdersPage() {
   const { user, loading } = useAuth();
   const nav = useNavigate();
@@ -73,7 +84,7 @@ function OrdersPage() {
     enabled: !!user,
     queryFn: async () => {
       const { data } = await supabase.from("orders")
-        .select("id,status,total_cfa,created_at,delivery_address, order_items(id, quantity, unit_price_cfa, title_snapshot)")
+        .select("id,status,payment_method,total_cfa,created_at,delivery_address, order_items(id, quantity, unit_price_cfa, title_snapshot)")
         .eq("buyer_id", user!.id).order("created_at", { ascending: false });
       return (data ?? []) as Order[];
     },
@@ -172,7 +183,7 @@ function OrdersPage() {
         ) : (
           <div className="space-y-3">
             {orders.map((o) => {
-              const meta = STATUS_META[o.status] ?? STATUS_META.pending;
+              const meta = statusMetaFor(o);
               const firstItem = o.order_items?.[0];
               const otherCount = Math.max(0, (o.order_items?.length ?? 0) - 1);
               return (

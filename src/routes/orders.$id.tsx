@@ -121,7 +121,11 @@ function OrderDetail() {
 
   if (!user || !order) return <div className="container-app py-16 text-center text-muted-foreground">Chargement…</div>;
 
-  const status = STATUS_META[order.status] ?? { label: order.status, className: "" };
+  const isCod = order.payment_method === "cod";
+  const baseStatus = STATUS_META[order.status] ?? { label: order.status, className: "" };
+  const status = isCod && ["paid","preparing","shipped"].includes(order.status)
+    ? { label: "Paiement à la livraison", className: "bg-amber-500/15 text-amber-700" }
+    : baseStatus;
   const esc = order.order_escrow;
 
   // Progress %: 0=created, 20=paid, 40=preparing, 65=shipped, 90=delivered, 100=settled
@@ -136,8 +140,8 @@ function OrderDetail() {
   const showMap = ["paid","preparing","shipped","delivered_by_agent"].includes(order.status);
   const eta = order.status === "shipped" ? "Livraison prévue aujourd'hui"
     : order.status === "preparing" ? "Emballage en cours — expédition sous 24h"
-    : order.status === "paid" ? "Paiement confirmé — préparation à venir"
-    : order.status === "delivered_by_agent" ? "Livrée — confirmez la réception"
+    : order.status === "paid" ? (isCod ? "Commande confirmée — paiement à la livraison" : "Paiement confirmé — préparation à venir")
+    : order.status === "delivered_by_agent" ? (isCod ? "Livrée — payez le livreur puis confirmez" : "Livrée — confirmez la réception")
     : order.status === "settled" ? "Commande réglée ✓"
     : status.label;
 
@@ -325,6 +329,7 @@ function OrderDetail() {
             </h2>
             <OrderStepper
               status={order.status}
+              isCod={isCod}
               hasAgentSig={hasAgentSig}
               hasBuyerSig={hasBuyerSig}
               createdAt={order.created_at}
@@ -430,8 +435,8 @@ const STEPS = [
   { key: "settled", label: "Réglée au vendeur", icon: CheckCircle2 },
 ] as const;
 
-function OrderStepper({ status, hasAgentSig, hasBuyerSig, createdAt, settledAt, deliveredAt }: {
-  status: string; hasAgentSig: boolean; hasBuyerSig: boolean;
+function OrderStepper({ status, isCod, hasAgentSig, hasBuyerSig, createdAt, settledAt, deliveredAt }: {
+  status: string; isCod?: boolean; hasAgentSig: boolean; hasBuyerSig: boolean;
   createdAt: string; settledAt?: string | null; deliveredAt?: string | null;
 }) {
   const paid = ["paid","preparing","shipped","delivered_by_agent","delivered_confirmed","settled"].includes(status);
@@ -473,7 +478,7 @@ function OrderStepper({ status, hasAgentSig, hasBuyerSig, createdAt, settledAt, 
             </span>
             <div className="flex-1 pb-2">
               <p className={`text-sm font-medium ${isDone ? "text-foreground" : isActive ? "text-primary" : "text-muted-foreground"}`}>
-                {s.label}
+                {isCod && s.key === "paid" ? "Commande confirmée (paiement à la livraison)" : s.label}
                 {isActive && <span className="ml-2 text-xs font-normal text-primary">· en cours</span>}
               </p>
               {date && isDone && (

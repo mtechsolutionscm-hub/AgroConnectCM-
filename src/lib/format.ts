@@ -5,13 +5,16 @@ export const dateShort = (d: string | Date) =>
   new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
 
 export const CATEGORIES = [
-  "Céréales",
-  "Légumes",
   "Fruits",
+  "Céréales",
+  "Légumineuses",
+  "Tubercules",
+  "Maraîchage",
+  "Cultures de rente",
   "Élevage",
   "Pêche",
+  "Apiculture",
   "Transformés",
-  "Intrants",
 ] as const;
 
 export type Category = (typeof CATEGORIES)[number];

@@ -8,6 +8,11 @@ import {
   Settings2, MapPin, FileText, Bell, ExternalLink,
 } from "lucide-react";
 import { useAuth, type AppRole } from "@/hooks/use-auth";
+import {
+  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
+  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger,
+  SidebarInset, SidebarHeader, useSidebar,
+} from "@/components/ui/sidebar";
 
 type QuickLink = {
   to: string;

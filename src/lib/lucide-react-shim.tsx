@@ -65,7 +65,10 @@ export const Clock = makeIcon("fa-solid fa-clock");
 export const CloudRain = makeIcon("fa-solid fa-cloud-rain");
 export const Copy = makeIcon("fa-solid fa-copy");
 export const Database = makeIcon("fa-solid fa-database");
+export const ExternalLink = makeIcon("fa-solid fa-arrow-up-right-from-square");
 export const Factory = makeIcon("fa-solid fa-industry");
+export const FileText = makeIcon("fa-solid fa-file-lines");
+
 export const GraduationCap = makeIcon("fa-solid fa-graduation-cap");
 export const GripVertical = makeIcon("fa-solid fa-grip-vertical");
 export const HandCoins = makeIcon("fa-solid fa-hand-holding-dollar");

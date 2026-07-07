@@ -999,6 +999,47 @@ export type Database = {
           },
         ]
       }
+      order_events: {
+        Row: {
+          actor_id: string | null
+          actor_role: string | null
+          created_at: string
+          id: string
+          kind: string
+          message: string | null
+          metadata: Json
+          order_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          actor_role?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          message?: string | null
+          metadata?: Json
+          order_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          actor_role?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          message?: string | null
+          metadata?: Json
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           id: string
@@ -1749,6 +1790,21 @@ export type Database = {
       is_coop_member: {
         Args: { _coop: string; _user: string }
         Returns: boolean
+      }
+      is_order_party: {
+        Args: { _order: string; _user: string }
+        Returns: boolean
+      }
+      log_order_event: {
+        Args: {
+          _actor: string
+          _actor_role: string
+          _kind: string
+          _message: string
+          _meta: Json
+          _order: string
+        }
+        Returns: undefined
       }
       refund_order: { Args: { _order_id: string }; Returns: undefined }
       settle_order: { Args: { _order_id: string }; Returns: undefined }

@@ -67,10 +67,59 @@ function TicketPage() {
     },
   });
 
-  useEffect(() => {
-    if (order && typeof window !== "undefined" && window.location.hash === "#print") {
-      setTimeout(() => window.print(), 400);
+  const printRef = useRef<HTMLDivElement>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+
+  async function handleDownloadPdf() {
+    if (!printRef.current) return;
+    setPdfBusy(true);
+    try {
+      const mod: any = await import("html2pdf.js");
+      const html2pdf = mod.default ?? mod;
+      await html2pdf()
+        .set({
+          margin: 10,
+          filename: `recu-commande-${id.slice(0, 8).toUpperCase()}.pdf`,
+          image: { type: "jpeg", quality: 0.95 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+          pagebreak: { mode: ["css", "legacy"] },
+        })
+        .from(printRef.current)
+        .save();
+    } catch (e: any) {
+      toast.error("Téléchargement PDF impossible", { description: e?.message });
+    } finally {
+      setPdfBusy(false);
     }
+  }
+
+  async function handleShare() {
+    const url = typeof window !== "undefined" ? `${window.location.origin}/orders/${id}/ticket` : "";
+    const shareData = {
+      title: `Reçu commande #${id.slice(0, 8).toUpperCase()} — AgroConnect`,
+      text: "Voici le reçu de ma commande AgroConnect.",
+      url,
+    };
+    try {
+      if (typeof navigator !== "undefined" && (navigator as any).share) {
+        await (navigator as any).share(shareData);
+      } else if (typeof navigator !== "undefined" && navigator.clipboard) {
+        await navigator.clipboard.writeText(url);
+        toast.success("Lien du reçu copié");
+      }
+    } catch (e: any) {
+      if (e?.name !== "AbortError") toast.error("Partage impossible");
+    }
+  }
+
+  useEffect(() => {
+    if (order && typeof window !== "undefined") {
+      const h = window.location.hash;
+      if (h === "#print") setTimeout(() => window.print(), 400);
+      else if (h === "#download") setTimeout(() => handleDownloadPdf(), 600);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [order]);
 
   const trackUrl = useMemo(() => {

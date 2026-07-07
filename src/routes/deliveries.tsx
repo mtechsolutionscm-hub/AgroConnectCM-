@@ -144,6 +144,11 @@ function DeliveriesPage() {
                           onCheckedChange={(v) => setTrackingOrderId(v ? o.id : null)} />
                       </label>
                     )}
+                    {!agentSigned && o.payment_method === "cod" && (
+                      <Button variant="outline" onClick={() => setCodOrder({ id: o.id, total: o.total_cfa })}>
+                        <Smartphone className="mr-2 h-4 w-4" />Encaisser Mobile Money
+                      </Button>
+                    )}
                     {!agentSigned && (
                       <Button onClick={() => setSignOrderId(o.id)}>
                         <CheckCircle2 className="mr-2 h-4 w-4" />Marquer livré

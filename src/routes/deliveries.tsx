@@ -57,7 +57,7 @@ function DeliveriesPage() {
 
   const { data: orders = [] } = useQuery({
     queryKey: ["agent-orders", agency?.id, isAdmin],
-    enabled: !!user && (!!agency || !!isAdmin),
+    enabled: !!user,
     refetchInterval: 8000,
     queryFn: async () => {
       let q = supabase.from("orders")

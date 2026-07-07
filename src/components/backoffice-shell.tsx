@@ -57,9 +57,9 @@ export function BackofficeShell({
     <div className="min-h-[calc(100vh-4rem)] bg-muted/30">
       {/* Hero */}
       <div className="border-b border-border/60 bg-gradient-to-r from-forest via-forest to-primary/90 text-primary-foreground">
-        <div className="container-app py-8">
+        <div className="container-app py-5 sm:py-6">
           {crumbs.length > 0 && (
-            <nav aria-label="Fil d'Ariane" className="mb-3 flex flex-wrap items-center gap-1 text-xs text-primary-foreground/70">
+            <nav aria-label="Fil d'Ariane" className="mb-2 flex flex-wrap items-center gap-1 text-[11px] text-primary-foreground/70">
               {crumbs.map((c, i) => (
                 <span key={i} className="flex items-center gap-1">
                   {c.to ? <Link to={c.to} className="hover:text-primary-foreground hover:underline">{c.label}</Link> : <span>{c.label}</span>}
@@ -68,31 +68,22 @@ export function BackofficeShell({
               ))}
             </nav>
           )}
-          <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
             <div className="min-w-0">
-              <h1 className="flex items-center gap-2 font-display text-3xl font-black tracking-tight">
-                <Sparkles className="h-7 w-7 text-gold" />
-                {title}
+              <h1 className="flex items-center gap-2 font-display text-xl font-black tracking-tight sm:text-2xl">
+                <Sparkles className="h-5 w-5 shrink-0 text-gold" />
+                <span className="truncate">{title}</span>
               </h1>
-              {subtitle && <p className="mt-1 max-w-2xl text-sm text-primary-foreground/80">{subtitle}</p>}
-              {roles.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {roles.map((r) => (
-                    <Badge key={r} variant="outline" className="border-primary-foreground/30 bg-primary-foreground/10 text-primary-foreground uppercase tracking-wider text-[10px]">
-                      {r}
-                    </Badge>
-                  ))}
-                </div>
-              )}
+              {subtitle && <p className="mt-1 line-clamp-1 max-w-2xl text-xs text-primary-foreground/75 sm:text-sm">{subtitle}</p>}
             </div>
-            {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+            {actions && <div className="flex shrink-0 flex-wrap justify-end gap-2">{actions}</div>}
           </div>
         </div>
       </div>
 
       {/* Main */}
-      <div className="container-app grid gap-6 py-6 lg:grid-cols-[240px_1fr]">
-        {/* Side nav (desktop) */}
+      <div className="container-app grid gap-6 py-6 lg:grid-cols-[220px_1fr]">
+        {/* Side nav (desktop only — mobile users navigate via the header menu) */}
         <aside className="hidden lg:block">
           <Card className="sticky top-20 p-3">
             <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -120,26 +111,6 @@ export function BackofficeShell({
         </aside>
 
         <div className="min-w-0 space-y-6">
-          {/* Mobile quick chips */}
-          <div className="lg:hidden -mx-4 overflow-x-auto px-4">
-            <div className="flex gap-2 pb-2">
-              {links.map((l) => {
-                const active = location.pathname === l.to;
-                return (
-                  <Link
-                    key={l.to}
-                    to={l.to}
-                    className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${
-                      active ? "border-primary bg-primary/10 text-primary" : "border-border bg-background text-muted-foreground"
-                    }`}
-                  >
-                    <l.icon className="h-3.5 w-3.5" />
-                    {l.label}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
           {children}
         </div>
       </div>

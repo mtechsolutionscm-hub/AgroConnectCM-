@@ -179,6 +179,20 @@ function ListingDetail() {
             <div className="flex items-center gap-2"><Truck className="h-4 w-4 text-primary" />Livraison via agences partenaires</div>
             <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" />Paiement sécurisé (escrow)</div>
           </div>
+
+          {/* Product QR — stable, cache-friendly (deterministic URL) */}
+          <Card className="mt-4 flex items-center gap-3 p-3">
+            <div className="shrink-0 rounded bg-white p-1.5">
+              <QRCodeSVG value={productUrl} size={72} level="M" />
+            </div>
+            <div className="min-w-0 flex-1 text-xs">
+              <p className="flex items-center gap-1 font-bold text-primary">
+                <QrCode className="h-3.5 w-3.5" />QR produit
+              </p>
+              <p className="text-muted-foreground">Réf. <span className="font-mono font-semibold">#{shortId}</span></p>
+              <p className="mt-0.5 text-muted-foreground">Scannez pour partager la fiche produit ou vérifier la référence.</p>
+            </div>
+          </Card>
         </div>
       </div>
 

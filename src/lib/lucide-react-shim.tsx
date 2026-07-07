@@ -77,6 +77,7 @@ export const ImageIcon = makeIcon("fa-solid fa-image");
 export const Image = ImageIcon;
 export const KeyRound = makeIcon("fa-solid fa-key");
 export const LayoutDashboard = makeIcon("fa-solid fa-table-columns");
+export const Layers = makeIcon("fa-solid fa-layer-group");
 export const Leaf = makeIcon("fa-solid fa-leaf");
 export const Loader2 = makeIcon("fa-solid fa-spinner", "fa-spin");
 export const LogIn = makeIcon("fa-solid fa-right-to-bracket");

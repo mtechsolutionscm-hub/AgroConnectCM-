@@ -33,6 +33,7 @@ import { Route as AlertsRouteImport } from './routes/alerts'
 import { Route as AgribotRouteImport } from './routes/agribot'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as OrdersIndexRouteImport } from './routes/orders.index'
 import { Route as VerifyIdRouteImport } from './routes/verify.$id'
 import { Route as OrdersIdRouteImport } from './routes/orders.$id'
 import { Route as ListingsIdRouteImport } from './routes/listings.$id'
@@ -164,6 +165,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrdersIndexRoute = OrdersIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => OrdersRoute,
+} as any)
 const VerifyIdRoute = VerifyIdRouteImport.update({
   id: '/verify/$id',
   path: '/verify/$id',
@@ -248,6 +254,7 @@ export interface FileRoutesByFullPath {
   '/listings/$id': typeof ListingsIdRoute
   '/orders/$id': typeof OrdersIdRouteWithChildren
   '/verify/$id': typeof VerifyIdRoute
+  '/orders/': typeof OrdersIndexRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
   '/orders/$id/ticket': typeof OrdersIdTicketRoute
@@ -271,7 +278,6 @@ export interface FileRoutesByTo {
   '/gic-dashboard': typeof GicDashboardRoute
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
-  '/orders': typeof OrdersRouteWithChildren
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/support': typeof SupportRoute
@@ -284,6 +290,7 @@ export interface FileRoutesByTo {
   '/listings/$id': typeof ListingsIdRoute
   '/orders/$id': typeof OrdersIdRouteWithChildren
   '/verify/$id': typeof VerifyIdRoute
+  '/orders': typeof OrdersIndexRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
   '/orders/$id/ticket': typeof OrdersIdTicketRoute
@@ -321,6 +328,7 @@ export interface FileRoutesById {
   '/listings/$id': typeof ListingsIdRoute
   '/orders/$id': typeof OrdersIdRouteWithChildren
   '/verify/$id': typeof VerifyIdRoute
+  '/orders/': typeof OrdersIndexRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
   '/orders/$id/ticket': typeof OrdersIdTicketRoute
@@ -359,6 +367,7 @@ export interface FileRouteTypes {
     | '/listings/$id'
     | '/orders/$id'
     | '/verify/$id'
+    | '/orders/'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
     | '/orders/$id/ticket'
@@ -382,7 +391,6 @@ export interface FileRouteTypes {
     | '/gic-dashboard'
     | '/jobs'
     | '/notifications'
-    | '/orders'
     | '/prix'
     | '/profil'
     | '/support'
@@ -395,6 +403,7 @@ export interface FileRouteTypes {
     | '/listings/$id'
     | '/orders/$id'
     | '/verify/$id'
+    | '/orders'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
     | '/orders/$id/ticket'
@@ -431,6 +440,7 @@ export interface FileRouteTypes {
     | '/listings/$id'
     | '/orders/$id'
     | '/verify/$id'
+    | '/orders/'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
     | '/orders/$id/ticket'
@@ -640,6 +650,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/orders/': {
+      id: '/orders/'
+      path: '/'
+      fullPath: '/orders/'
+      preLoaderRoute: typeof OrdersIndexRouteImport
+      parentRoute: typeof OrdersRoute
+    }
     '/verify/$id': {
       id: '/verify/$id'
       path: '/verify/$id'
@@ -749,10 +766,12 @@ const OrdersIdRouteWithChildren = OrdersIdRoute._addFileChildren(
 
 interface OrdersRouteChildren {
   OrdersIdRoute: typeof OrdersIdRouteWithChildren
+  OrdersIndexRoute: typeof OrdersIndexRoute
 }
 
 const OrdersRouteChildren: OrdersRouteChildren = {
   OrdersIdRoute: OrdersIdRouteWithChildren,
+  OrdersIndexRoute: OrdersIndexRoute,
 }
 
 const OrdersRouteWithChildren =
@@ -793,13 +812,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

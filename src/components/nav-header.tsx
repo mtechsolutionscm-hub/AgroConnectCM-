@@ -1,12 +1,12 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Leaf, ShoppingBasket, LayoutDashboard, Users, User as UserIcon, Bell, LogOut } from "lucide-react";
+import { Leaf, ShoppingBasket, LayoutDashboard, Users, User as UserIcon, Bell, LogOut, ShieldCheck, FileText } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
 export function NavHeader() {
-  const { user, signOut } = useAuth();
+  const { user, roles, signOut } = useAuth();
   const { location } = useRouterState();
   const [cartCount, setCartCount] = useState(0);
   const [notifCount, setNotifCount] = useState(0);
@@ -19,6 +19,9 @@ export function NavHeader() {
       .eq("user_id", user.id).eq("read", false).then(({ count }) => setNotifCount(count ?? 0));
   }, [user, location.pathname]);
 
+  const isAdmin = roles.includes("admin");
+  const isPro = roles.some((r) => ["farmer", "cooperative", "transformer", "transporter"].includes(r));
+
   const nav = [
     { to: "/", label: "Marché", icon: ShoppingBasket },
     { to: "/cooperatives", label: "Coopératives", icon: Users },
@@ -27,6 +30,7 @@ export function NavHeader() {
     { to: "/alerts", label: "Alertes", icon: Bell },
     { to: "/dashboard", label: "Espace", icon: LayoutDashboard },
   ];
+
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-cream/85 backdrop-blur">

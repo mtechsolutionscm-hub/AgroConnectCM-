@@ -61,14 +61,30 @@ function DeliveriesPage() {
     refetchInterval: 8000,
     queryFn: async () => {
       let q = supabase.from("orders")
-        .select("id, created_at, status, delivery_address, total_cfa, delivery_fee_fcfa, payment_method, delivery_agency_id, order_signatures(role)")
+        .select(`
+          id, created_at, status, delivery_address, total_cfa, delivery_fee_fcfa,
+          payment_method, delivery_agency_id, notes, buyer_id, seller_id,
+          order_signatures(role),
+          order_items(id, quantity, unit_price_cfa, title_snapshot)
+        `)
         .in("status", ["paid","shipped","delivered_by_agent"])
         .order("created_at", { ascending: false });
-      // Admins see everything (they can take over any delivery).
-      // Regular agents see only their agency's orders.
       if (!isAdmin && agency) q = q.eq("delivery_agency_id", agency.id);
       const { data } = await q;
-      return data ?? [];
+      const rows = data ?? [];
+      // Fetch buyer/seller profiles in a second lookup (RLS now allows agents).
+      const ids = Array.from(new Set(rows.flatMap((o: any) => [o.buyer_id, o.seller_id]).filter(Boolean))) as string[];
+      const map = new Map<string, { full_name: string | null; phone: string | null }>();
+      if (ids.length) {
+        const { data: profs } = await supabase.from("profiles")
+          .select("id, full_name, phone").in("id", ids);
+        (profs ?? []).forEach((p: any) => map.set(p.id, { full_name: p.full_name, phone: p.phone }));
+      }
+      return rows.map((o: any) => ({
+        ...o,
+        buyer: o.buyer_id ? map.get(o.buyer_id) ?? null : null,
+        seller: o.seller_id ? map.get(o.seller_id) ?? null : null,
+      }));
     },
   });
 

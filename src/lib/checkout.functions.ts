@@ -368,9 +368,15 @@ export const chargeCodOrderMomo = createServerFn({ method: "POST" })
       throw new Error("Commande déjà clôturée");
     }
 
-    const { data: agency } = await supabase.from("delivery_agencies")
-      .select("owner_id").eq("id", order.delivery_agency_id!).single();
-    if (!agency || agency.owner_id !== userId) throw new Error("Agent non autorisé");
+    const { data: adminRow } = await supabase
+      .from("user_roles").select("user_id").eq("user_id", userId).eq("role", "admin").maybeSingle();
+    const isAdmin = !!adminRow;
+    if (!isAdmin) {
+      if (!order.delivery_agency_id) throw new Error("Aucune agence assignée");
+      const { data: agency } = await supabase.from("delivery_agencies")
+        .select("owner_id").eq("id", order.delivery_agency_id!).single();
+      if (!agency || agency.owner_id !== userId) throw new Error("Agent non autorisé");
+    }
 
     const publicKey = process.env.NOTCHPAY_PUBLIC_KEY;
     const secretKey = process.env.NOTCHPAY_SECRET_KEY;

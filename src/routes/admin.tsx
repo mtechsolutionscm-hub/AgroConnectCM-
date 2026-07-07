@@ -263,21 +263,21 @@ function AdminPage() {
       actions={<Button asChild variant="secondary" size="sm"><Link to="/cms"><LayoutDashboard className="mr-1 h-4 w-4" />CMS</Link></Button>}
     >
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="flex-wrap h-auto">
-          <TabsTrigger value="overview"><LayoutDashboard className="mr-1 h-4 w-4" />Vue d'ensemble</TabsTrigger>
-          <TabsTrigger value="settings"><Settings2 className="mr-1 h-4 w-4" />Paramètres</TabsTrigger>
-          <TabsTrigger value="agencies"><Truck className="mr-1 h-4 w-4" />Agences ({agencies.length})</TabsTrigger>
-          <TabsTrigger value="disputes"><AlertTriangle className="mr-1 h-4 w-4" />Litiges ({disputes.length})</TabsTrigger>
-          <TabsTrigger value="coops"><Building2 className="mr-1 h-4 w-4" />Coopératives ({coops.length})</TabsTrigger>
-          <TabsTrigger value="orders"><Package className="mr-1 h-4 w-4" />Commandes ({adminOrders.length})</TabsTrigger>
-          <TabsTrigger value="listings"><ImageIcon className="mr-1 h-4 w-4" />Produits</TabsTrigger>
-          <TabsTrigger value="users"><Users className="mr-1 h-4 w-4" />Utilisateurs ({adminUsers.length})</TabsTrigger>
-          <TabsTrigger value="transactions"><Wallet className="mr-1 h-4 w-4" />Transactions</TabsTrigger>
-          <TabsTrigger value="role-requests">
-            <UserCog className="mr-1 h-4 w-4" />Demandes de rôle ({pendingRoleRequests.length})
-          </TabsTrigger>
-          <TabsTrigger value="demo"><Database className="mr-1 h-4 w-4" />Démo</TabsTrigger>
-        </TabsList>
+        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <TabsList className="inline-flex w-max">
+            <TabsTrigger value="overview"><LayoutDashboard className="mr-1 h-4 w-4" />Vue d'ensemble</TabsTrigger>
+            <TabsTrigger value="orders"><Package className="mr-1 h-4 w-4" />Commandes ({adminOrders.length})</TabsTrigger>
+            <TabsTrigger value="listings"><ImageIcon className="mr-1 h-4 w-4" />Produits</TabsTrigger>
+            <TabsTrigger value="disputes"><AlertTriangle className="mr-1 h-4 w-4" />Litiges ({disputes.length})</TabsTrigger>
+            <TabsTrigger value="agencies"><Truck className="mr-1 h-4 w-4" />Agences ({agencies.length})</TabsTrigger>
+            <TabsTrigger value="coops"><Building2 className="mr-1 h-4 w-4" />Coopératives ({coops.length})</TabsTrigger>
+            <TabsTrigger value="users"><Users className="mr-1 h-4 w-4" />Utilisateurs ({adminUsers.length})</TabsTrigger>
+            <TabsTrigger value="role-requests"><UserCog className="mr-1 h-4 w-4" />Rôles ({pendingRoleRequests.length})</TabsTrigger>
+            <TabsTrigger value="transactions"><Wallet className="mr-1 h-4 w-4" />Transactions</TabsTrigger>
+            <TabsTrigger value="settings"><Settings2 className="mr-1 h-4 w-4" />Paramètres</TabsTrigger>
+            <TabsTrigger value="demo"><Database className="mr-1 h-4 w-4" />Démo</TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="overview" className="mt-4">
           <AdminOverview

@@ -26,6 +26,7 @@ import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { BackofficeShell } from "@/components/backoffice-shell";
 import { AdminOverview } from "@/components/admin-overview";
+import { AdminListings } from "@/components/admin-listings";
 
 
 

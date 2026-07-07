@@ -92,20 +92,25 @@ export function AdminOverview({
   const max = Math.max(1, ...(revenue?.spark ?? [1]));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* Revenue row */}
       <div>
-        <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-bold">
-          <TrendingUp className="h-5 w-5 text-primary" />
-          Vue d'ensemble
-        </h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          <KpiCard label="Commissions 24h" value={fcfa(revenue?.today ?? 0)} hint="Plateforme" icon={Wallet} tone="emerald" />
-          <KpiCard label="Commissions 7j" value={fcfa(revenue?.week ?? 0)} hint="Semaine glissante" icon={Wallet} tone="emerald" />
-          <KpiCard label="Commissions 30j" value={fcfa(revenue?.month ?? 0)} hint="Mois glissant" icon={Wallet} tone="primary" />
-          <KpiCard label="Commandes actives" value={ordersActive} hint="En cours ou en escrow" icon={Package} tone="sky" />
-          <KpiCard label="Litiges ouverts" value={disputesOpen} hint="À arbitrer" icon={AlertTriangle} tone="rose" />
-          <KpiCard label="Agences en attente" value={agenciesPending} hint="À approuver" icon={Truck} tone="amber" />
-          <KpiCard label="Demandes de rôle" value={roleRequestsPending} hint="À valider" icon={UserCog} tone="amber" />
+        <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Revenus plateforme</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <KpiCard label="24 h" value={fcfa(revenue?.today ?? 0)} hint="Commissions du jour" icon={Wallet} tone="emerald" />
+          <KpiCard label="7 jours" value={fcfa(revenue?.week ?? 0)} hint="Semaine glissante" icon={Wallet} tone="emerald" />
+          <KpiCard label="30 jours" value={fcfa(revenue?.month ?? 0)} hint="Mois glissant" icon={TrendingUp} tone="primary" />
+        </div>
+      </div>
+
+      {/* Operations row */}
+      <div>
+        <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Opérations</p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <KpiCard label="Commandes actives" value={ordersActive} hint="En cours" icon={Package} tone="sky" />
+          <KpiCard label="Litiges" value={disputesOpen} hint="À arbitrer" icon={AlertTriangle} tone="rose" />
+          <KpiCard label="Agences" value={agenciesPending} hint="En attente" icon={Truck} tone="amber" />
+          <KpiCard label="Demandes rôle" value={roleRequestsPending} hint="À valider" icon={UserCog} tone="amber" />
           <KpiCard label="Utilisateurs" value={usersTotal} hint="Comptes créés" icon={Users} tone="primary" />
         </div>
       </div>
@@ -115,11 +120,11 @@ export function AdminOverview({
         <div className="mb-3 flex items-center justify-between">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Commissions plateforme</p>
-            <p className="font-display text-lg font-bold">14 derniers jours</p>
+            <p className="font-display text-base font-bold">14 derniers jours</p>
           </div>
           <Badge variant="secondary">Total {fcfa((revenue?.spark ?? []).reduce((a, b) => a + b, 0))}</Badge>
         </div>
-        <svg viewBox="0 0 280 60" className="h-16 w-full">
+        <svg viewBox="0 0 280 60" className="h-14 w-full">
           {(revenue?.spark ?? Array(14).fill(0)).map((v, i, arr) => {
             const x = (i / (arr.length - 1)) * 280;
             const y = 55 - (v / max) * 50;

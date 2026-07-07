@@ -21,10 +21,15 @@ function TicketPage() {
     queryKey: ["ticket-order", id],
     enabled: !!user,
     queryFn: async () => {
-      const { data } = await supabase.from("orders")
-        .select("*, order_items(*), order_escrow(*), delivery_agencies(name, phone), profiles!orders_buyer_id_fkey(full_name, phone), seller:profiles!orders_seller_id_fkey(full_name, phone)")
+      const { data: ord } = await supabase.from("orders")
+        .select("*, order_items(*), order_escrow(*), delivery_agencies(name, phone)")
         .eq("id", id).single();
-      return data;
+      if (!ord) return null;
+      const ids = [ord.buyer_id, ord.seller_id].filter(Boolean) as string[];
+      const { data: profs } = await supabase.from("profiles")
+        .select("id, full_name, phone").in("id", ids);
+      const map = new Map((profs ?? []).map((p) => [p.id, p]));
+      return { ...ord, buyer: map.get(ord.buyer_id) ?? null, seller: ord.seller_id ? map.get(ord.seller_id) ?? null : null };
     },
   });
 

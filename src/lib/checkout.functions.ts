@@ -393,7 +393,7 @@ export const chargeCodOrderMomo = createServerFn({ method: "POST" })
       wallet_id: PLATFORM_WALLET_ID,
       direction: "credit",
       amount_fcfa: order.total_cfa,
-      category: "cod_collect",
+      category: "escrow_hold",
       status: "pending",
       description: `Encaissement livraison ${order.id.slice(0,8)}`,
       related_order_id: order.id,

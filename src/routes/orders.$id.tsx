@@ -121,7 +121,11 @@ function OrderDetail() {
 
   if (!user || !order) return <div className="container-app py-16 text-center text-muted-foreground">Chargement…</div>;
 
-  const status = STATUS_META[order.status] ?? { label: order.status, className: "" };
+  const isCod = order.payment_method === "cod";
+  const baseStatus = STATUS_META[order.status] ?? { label: order.status, className: "" };
+  const status = isCod && ["paid","preparing","shipped"].includes(order.status)
+    ? { label: "Paiement à la livraison", className: "bg-amber-500/15 text-amber-700" }
+    : baseStatus;
   const esc = order.order_escrow;
 
   // Progress %: 0=created, 20=paid, 40=preparing, 65=shipped, 90=delivered, 100=settled

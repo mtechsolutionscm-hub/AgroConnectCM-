@@ -51,7 +51,7 @@ function DeliveriesPage() {
     refetchInterval: 8000,
     queryFn: async () => {
       const { data } = await supabase.from("orders")
-        .select("id, created_at, status, delivery_address, total_cfa, delivery_fee_fcfa, order_signatures(role)")
+        .select("id, created_at, status, delivery_address, total_cfa, delivery_fee_fcfa, payment_method, order_signatures(role)")
         .eq("delivery_agency_id", agency!.id)
         .in("status", ["paid","shipped","delivered_by_agent"])
         .order("created_at", { ascending: false });

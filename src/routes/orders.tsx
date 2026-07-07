@@ -183,7 +183,7 @@ function OrdersPage() {
         ) : (
           <div className="space-y-3">
             {orders.map((o) => {
-              const meta = STATUS_META[o.status] ?? STATUS_META.pending;
+              const meta = statusMetaFor(o);
               const firstItem = o.order_items?.[0];
               const otherCount = Math.max(0, (o.order_items?.length ?? 0) - 1);
               return (

@@ -202,14 +202,17 @@ function OrderDetail() {
 
 
           <Card className="p-5">
-            <h2 className="mb-3 font-semibold">Traçabilité</h2>
-            <ol className="space-y-2 text-sm">
-              <TraceItem done label="Commande créée" date={order.created_at} />
-              <TraceItem done={["paid","shipped","delivered_by_agent","delivered_confirmed","settled"].includes(order.status)} label="Paiement confirmé" />
-              <TraceItem done={hasAgentSig} label="Livrée par l'agent" />
-              <TraceItem done={hasBuyerSig} label="Réception confirmée par le client" />
-              <TraceItem done={order.status === "settled"} label="Règlement vendeur" date={order.settled_at} />
-            </ol>
+            <h2 className="mb-4 flex items-center gap-2 font-semibold">
+              <Truck className="h-4 w-4 text-primary" />Suivi de la commande
+            </h2>
+            <OrderStepper
+              status={order.status}
+              hasAgentSig={hasAgentSig}
+              hasBuyerSig={hasBuyerSig}
+              createdAt={order.created_at}
+              settledAt={order.settled_at}
+              deliveredAt={order.delivered_at}
+            />
           </Card>
 
           {order.dispute_status === "open" && (

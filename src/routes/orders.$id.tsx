@@ -140,8 +140,8 @@ function OrderDetail() {
   const showMap = ["paid","preparing","shipped","delivered_by_agent"].includes(order.status);
   const eta = order.status === "shipped" ? "Livraison prévue aujourd'hui"
     : order.status === "preparing" ? "Emballage en cours — expédition sous 24h"
-    : order.status === "paid" ? "Paiement confirmé — préparation à venir"
-    : order.status === "delivered_by_agent" ? "Livrée — confirmez la réception"
+    : order.status === "paid" ? (isCod ? "Commande confirmée — paiement à la livraison" : "Paiement confirmé — préparation à venir")
+    : order.status === "delivered_by_agent" ? (isCod ? "Livrée — payez le livreur puis confirmez" : "Livrée — confirmez la réception")
     : order.status === "settled" ? "Commande réglée ✓"
     : status.label;
 

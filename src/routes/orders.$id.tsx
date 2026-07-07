@@ -435,8 +435,8 @@ const STEPS = [
   { key: "settled", label: "Réglée au vendeur", icon: CheckCircle2 },
 ] as const;
 
-function OrderStepper({ status, hasAgentSig, hasBuyerSig, createdAt, settledAt, deliveredAt }: {
-  status: string; hasAgentSig: boolean; hasBuyerSig: boolean;
+function OrderStepper({ status, isCod, hasAgentSig, hasBuyerSig, createdAt, settledAt, deliveredAt }: {
+  status: string; isCod?: boolean; hasAgentSig: boolean; hasBuyerSig: boolean;
   createdAt: string; settledAt?: string | null; deliveredAt?: string | null;
 }) {
   const paid = ["paid","preparing","shipped","delivered_by_agent","delivered_confirmed","settled"].includes(status);

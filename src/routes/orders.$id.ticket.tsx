@@ -1,16 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
 import { fcfa, dateShort } from "@/lib/format";
 import {
   Printer, ArrowLeft, Package, Truck, MapPin, ShieldCheck,
   CheckCircle2, Clock, User, Phone, Wallet, CreditCard, Banknote,
-  CalendarClock, Building2,
+  CalendarClock, Building2, Download, Share2,
 } from "lucide-react";
 
 export const Route = createFileRoute("/orders/$id/ticket")({
@@ -66,10 +67,59 @@ function TicketPage() {
     },
   });
 
-  useEffect(() => {
-    if (order && typeof window !== "undefined" && window.location.hash === "#print") {
-      setTimeout(() => window.print(), 400);
+  const printRef = useRef<HTMLDivElement>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+
+  async function handleDownloadPdf() {
+    if (!printRef.current) return;
+    setPdfBusy(true);
+    try {
+      const mod: any = await import("html2pdf.js");
+      const html2pdf = mod.default ?? mod;
+      await html2pdf()
+        .set({
+          margin: 10,
+          filename: `recu-commande-${id.slice(0, 8).toUpperCase()}.pdf`,
+          image: { type: "jpeg", quality: 0.95 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+          pagebreak: { mode: ["css", "legacy"] },
+        })
+        .from(printRef.current)
+        .save();
+    } catch (e: any) {
+      toast.error("Téléchargement PDF impossible", { description: e?.message });
+    } finally {
+      setPdfBusy(false);
     }
+  }
+
+  async function handleShare() {
+    const url = typeof window !== "undefined" ? `${window.location.origin}/orders/${id}/ticket` : "";
+    const shareData = {
+      title: `Reçu commande #${id.slice(0, 8).toUpperCase()} — AgroConnect`,
+      text: "Voici le reçu de ma commande AgroConnect.",
+      url,
+    };
+    try {
+      if (typeof navigator !== "undefined" && (navigator as any).share) {
+        await (navigator as any).share(shareData);
+      } else if (typeof navigator !== "undefined" && navigator.clipboard) {
+        await navigator.clipboard.writeText(url);
+        toast.success("Lien du reçu copié");
+      }
+    } catch (e: any) {
+      if (e?.name !== "AbortError") toast.error("Partage impossible");
+    }
+  }
+
+  useEffect(() => {
+    if (order && typeof window !== "undefined") {
+      const h = window.location.hash;
+      if (h === "#print") setTimeout(() => window.print(), 400);
+      else if (h === "#download") setTimeout(() => handleDownloadPdf(), 600);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [order]);
 
   const trackUrl = useMemo(() => {
@@ -154,19 +204,27 @@ function TicketPage() {
     <div className="min-h-screen bg-muted/40 print:bg-white">
       {/* Toolbar */}
       <div className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur print:hidden">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-2">
           <Button variant="ghost" size="sm" asChild>
             <Link to="/orders/$id" params={{ id }}><ArrowLeft className="mr-1 h-4 w-4" />Retour</Link>
           </Button>
-          <p className="text-sm text-muted-foreground">Reçu de commande</p>
-          <Button size="sm" onClick={() => window.print()}>
-            <Printer className="mr-1 h-4 w-4" />Imprimer
-          </Button>
+          <p className="hidden text-sm text-muted-foreground sm:block">Reçu de commande</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" onClick={handleShare}>
+              <Share2 className="mr-1 h-4 w-4" />Partager
+            </Button>
+            <Button size="sm" variant="outline" onClick={handleDownloadPdf} disabled={pdfBusy}>
+              <Download className="mr-1 h-4 w-4" />{pdfBusy ? "Génération…" : "PDF"}
+            </Button>
+            <Button size="sm" onClick={() => window.print()}>
+              <Printer className="mr-1 h-4 w-4" />Imprimer
+            </Button>
+          </div>
         </div>
       </div>
 
       <div className="mx-auto max-w-3xl px-4 py-6 print:px-0 print:py-0">
-        <div className="rounded-lg border-2 border-dashed bg-white p-6 shadow-sm print:border print:shadow-none">
+        <div ref={printRef} className="rounded-lg border-2 border-dashed bg-white p-6 shadow-sm print:border print:shadow-none">
           {/* Header */}
           <div className="mb-6 flex items-start justify-between gap-6 border-b pb-4">
             <div className="min-w-0">

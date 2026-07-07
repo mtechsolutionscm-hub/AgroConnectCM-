@@ -61,14 +61,30 @@ function DeliveriesPage() {
     refetchInterval: 8000,
     queryFn: async () => {
       let q = supabase.from("orders")
-        .select("id, created_at, status, delivery_address, total_cfa, delivery_fee_fcfa, payment_method, delivery_agency_id, order_signatures(role)")
+        .select(`
+          id, created_at, status, delivery_address, total_cfa, delivery_fee_fcfa,
+          payment_method, delivery_agency_id, notes, buyer_id, seller_id,
+          order_signatures(role),
+          order_items(id, quantity, unit_price_cfa, title_snapshot)
+        `)
         .in("status", ["paid","shipped","delivered_by_agent"])
         .order("created_at", { ascending: false });
-      // Admins see everything (they can take over any delivery).
-      // Regular agents see only their agency's orders.
       if (!isAdmin && agency) q = q.eq("delivery_agency_id", agency.id);
       const { data } = await q;
-      return data ?? [];
+      const rows = data ?? [];
+      // Fetch buyer/seller profiles in a second lookup (RLS now allows agents).
+      const ids = Array.from(new Set(rows.flatMap((o: any) => [o.buyer_id, o.seller_id]).filter(Boolean))) as string[];
+      const map = new Map<string, { full_name: string | null; phone: string | null }>();
+      if (ids.length) {
+        const { data: profs } = await supabase.from("profiles")
+          .select("id, full_name, phone").in("id", ids);
+        (profs ?? []).forEach((p: any) => map.set(p.id, { full_name: p.full_name, phone: p.phone }));
+      }
+      return rows.map((o: any) => ({
+        ...o,
+        buyer: o.buyer_id ? map.get(o.buyer_id) ?? null : null,
+        seller: o.seller_id ? map.get(o.seller_id) ?? null : null,
+      }));
     },
   });
 
@@ -156,21 +172,54 @@ function DeliveriesPage() {
             const tracking = trackingOrderId === o.id;
             return (
               <Card key={o.id} className="p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">
                       <Link to="/orders/$id" params={{ id: o.id }} className="hover:underline">
                         Commande #{o.id.slice(0, 8)}
                       </Link>
+                      {o.payment_method === "cod" && (
+                        <Badge className="ml-2 bg-amber-500/15 text-amber-700">COD</Badge>
+                      )}
                     </p>
                     <p className="text-xs text-muted-foreground">{dateShort(o.created_at)}</p>
-                    <p className="mt-1 text-sm">{o.delivery_address}</p>
+                    <p className="mt-2 text-sm"><strong>📍 Adresse :</strong> {o.delivery_address || "—"}</p>
+                    {o.notes && <p className="mt-1 text-xs text-muted-foreground">✏️ {o.notes}</p>}
+                    <div className="mt-2 grid gap-1 text-xs sm:grid-cols-2">
+                      <div>
+                        <span className="font-semibold">Acheteur :</span>{" "}
+                        {o.buyer?.full_name ?? "—"}
+                        {o.buyer?.phone && <> · <a href={`tel:${o.buyer.phone}`} className="text-primary hover:underline">{o.buyer.phone}</a></>}
+                      </div>
+                      <div>
+                        <span className="font-semibold">Vendeur :</span>{" "}
+                        {o.seller?.full_name ?? "—"}
+                        {o.seller?.phone && <> · <a href={`tel:${o.seller.phone}`} className="text-primary hover:underline">{o.seller.phone}</a></>}
+                      </div>
+                    </div>
+                    {(o.order_items ?? []).length > 0 && (
+                      <details className="mt-2 text-xs">
+                        <summary className="cursor-pointer font-semibold text-primary">
+                          {o.order_items.length} article{o.order_items.length > 1 ? "s" : ""} à livrer
+                        </summary>
+                        <ul className="mt-1 divide-y rounded-md border">
+                          {o.order_items.map((it: any) => (
+                            <li key={it.id} className="flex justify-between px-2 py-1">
+                              <span>{it.title_snapshot} × {it.quantity}</span>
+                              <span className="font-medium">{fcfa(it.quantity * it.unit_price_cfa)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
                   </div>
                   <div className="text-right">
-                    <p className="text-xs text-muted-foreground">Livraison</p>
-                    <p className="font-display text-lg font-bold">{fcfa(o.delivery_fee_fcfa)}</p>
+                    <p className="text-xs text-muted-foreground">Total commande</p>
+                    <p className="font-display text-base font-semibold">{fcfa(o.total_cfa)}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Frais livraison</p>
+                    <p className="font-display text-lg font-bold text-primary">{fcfa(o.delivery_fee_fcfa)}</p>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex w-full flex-wrap items-center gap-2 border-t pt-3">
                     {!agentSigned && (
                       <label className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs">
                         <Radio className={`h-4 w-4 ${tracking ? "animate-pulse text-emerald-600" : "text-muted-foreground"}`} />
@@ -180,19 +229,24 @@ function DeliveriesPage() {
                       </label>
                     )}
                     {!agentSigned && o.payment_method === "cod" && (
-                      <Button variant="outline" onClick={() => setCodOrder({ id: o.id, total: o.total_cfa })}>
-                        <Smartphone className="mr-2 h-4 w-4" />Encaisser Mobile Money
+                      <Button variant="outline" size="sm" onClick={() => setCodOrder({ id: o.id, total: o.total_cfa })}>
+                        <Smartphone className="mr-2 h-4 w-4" />Encaisser MoMo
                       </Button>
                     )}
                     {!agentSigned && (
-                      <Button onClick={() => setSignOrderId(o.id)}>
+                      <Button size="sm" onClick={() => setSignOrderId(o.id)}>
                         <CheckCircle2 className="mr-2 h-4 w-4" />Marquer livré
                       </Button>
                     )}
                     {agentSigned && <Badge className="bg-blue-500/15 text-blue-700">En attente client</Badge>}
                     <Button asChild size="sm" variant="outline">
                       <Link to="/orders/$id" params={{ id: o.id }}>
-                        <Radio className="mr-1 h-3.5 w-3.5" />Suivre
+                        <Radio className="mr-1 h-3.5 w-3.5" />Détails
+                      </Link>
+                    </Button>
+                    <Button asChild size="sm" variant="ghost">
+                      <Link to="/orders/$id/ticket" params={{ id: o.id }}>
+                        Reçu
                       </Link>
                     </Button>
                   </div>

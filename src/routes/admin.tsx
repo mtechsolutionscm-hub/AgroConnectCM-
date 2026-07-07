@@ -239,6 +239,8 @@ function AdminPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const [activeTab, setActiveTab] = useState("overview");
+
   if (!user || adminLoading) return <div className="container-app py-16 text-center text-muted-foreground">Chargement…</div>;
   if (!isAdmin) return (
     <div className="container-app py-16 text-center">
@@ -247,10 +249,10 @@ function AdminPage() {
     </div>
   );
 
-  const [activeTab, setActiveTab] = useState("overview");
   const openDisputes = (disputes as any[]).length;
   const pendingAgencies = (agencies as any[]).filter((a: any) => a.approval_status === "pending").length;
   const activeOrders = (adminOrders as any[]).filter((o: any) => !["settled", "refunded", "cancelled"].includes(o.status)).length;
+
 
   return (
     <BackofficeShell

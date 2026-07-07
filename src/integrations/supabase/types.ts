@@ -1683,7 +1683,7 @@ export type Database = {
           amount_fcfa: number
           category: Database["public"]["Enums"]["wallet_tx_category"]
           created_at: string
-          created_by: string
+          created_by: string | null
           description: string | null
           direction: Database["public"]["Enums"]["wallet_tx_direction"]
           id: string
@@ -1699,7 +1699,7 @@ export type Database = {
           amount_fcfa: number
           category?: Database["public"]["Enums"]["wallet_tx_category"]
           created_at?: string
-          created_by?: string
+          created_by?: string | null
           description?: string | null
           direction: Database["public"]["Enums"]["wallet_tx_direction"]
           id?: string
@@ -1715,7 +1715,7 @@ export type Database = {
           amount_fcfa?: number
           category?: Database["public"]["Enums"]["wallet_tx_category"]
           created_at?: string
-          created_by?: string
+          created_by?: string | null
           description?: string | null
           direction?: Database["public"]["Enums"]["wallet_tx_direction"]
           id?: string

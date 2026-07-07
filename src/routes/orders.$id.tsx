@@ -105,22 +105,127 @@ function OrderDetail() {
   const status = STATUS_META[order.status] ?? { label: order.status, className: "" };
   const esc = order.order_escrow;
 
-  return (
-    <div className="container-app py-8">
-      <Button variant="ghost" size="sm" asChild className="mb-4">
-        <Link to="/orders"><ArrowLeft className="mr-1 h-4 w-4" />Mes commandes</Link>
-      </Button>
+  // Progress %: 0=created, 20=paid, 40=preparing, 65=shipped, 90=delivered, 100=settled
+  const progress =
+    order.status === "settled" ? 100
+    : hasBuyerSig || order.status === "delivered_confirmed" ? 95
+    : hasAgentSig || order.status === "delivered_by_agent" ? 85
+    : order.status === "shipped" ? 65
+    : order.status === "preparing" ? 40
+    : order.status === "paid" ? 20
+    : 5;
+  const showMap = ["paid","preparing","shipped","delivered_by_agent"].includes(order.status);
+  const eta = order.status === "shipped" ? "Livraison prévue aujourd'hui"
+    : order.status === "preparing" ? "Emballage en cours — expédition sous 24h"
+    : order.status === "paid" ? "Paiement confirmé — préparation à venir"
+    : order.status === "delivered_by_agent" ? "Livrée — confirmez la réception"
+    : order.status === "settled" ? "Commande réglée ✓"
+    : status.label;
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-bold">Commande #{id.slice(0, 8)}</h1>
-          <p className="text-sm text-muted-foreground">{dateShort(order.created_at)}</p>
+  return (
+    <div className="min-h-screen bg-cream/40 pb-24">
+      {/* Top bar */}
+      <div className="sticky top-0 z-20 border-b bg-background/95 px-4 py-2 backdrop-blur">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
+          <Button variant="ghost" size="sm" asChild className="-ml-2">
+            <Link to="/orders"><ArrowLeft className="mr-1 h-4 w-4" />Retour</Link>
+          </Button>
+          <div className="min-w-0 text-center">
+            <p className="truncate font-display text-sm font-bold">Commande #{id.slice(0,8)}</p>
+            <p className="text-[10px] text-muted-foreground">{dateShort(order.created_at)}</p>
+          </div>
+          <Badge className={status.className}>{status.label}</Badge>
         </div>
-        <Badge className={status.className}>{status.label}</Badge>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
+      {/* Hero suivi — carte + bulle statut + barre progression */}
+      <section className="mx-auto max-w-4xl px-4 pt-4">
+        <Card className="relative overflow-hidden p-0 shadow-lift">
+          {showMap ? (
+            <div className="h-56 md:h-72">
+              <LiveDeliveryMap orderId={id} />
+            </div>
+          ) : (
+            <div className="relative h-40 bg-gradient-to-br from-forest to-forest/80 md:h-52">
+              <svg className="absolute inset-0 h-full w-full opacity-20" viewBox="0 0 400 200" fill="none">
+                <path d="M0,140 Q100,80 200,150 T400,120" stroke="oklch(0.96 0.02 85)" strokeWidth="2" strokeDasharray="4 6" />
+                <circle cx="60" cy="140" r="5" fill="oklch(0.72 0.13 80)" />
+                <circle cx="340" cy="130" r="5" fill="oklch(0.72 0.12 155)" />
+              </svg>
+              <div className="absolute inset-0 grid place-items-center text-center text-cream">
+                <div>
+                  <div className="mx-auto mb-2 grid h-14 w-14 place-items-center rounded-2xl bg-cream/10 backdrop-blur">
+                    <Truck className="h-7 w-7 text-gold" />
+                  </div>
+                  <p className="font-display text-base font-bold">{eta}</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Bulle statut flottante */}
+          <div className="absolute right-4 top-4 z-[1000] rounded-2xl bg-forest px-3 py-2 text-cream shadow-lift">
+            <p className="text-[9px] font-bold uppercase tracking-wider text-gold">Statut</p>
+            <p className="text-xs font-bold leading-tight">{eta}</p>
+          </div>
+
+          {/* Barre progression */}
+          <div className="border-t bg-background p-4">
+            <div className="mb-2 flex items-end justify-between">
+              <div>
+                <p className="font-display text-3xl font-black text-forest">{progress}%</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Trajet parcouru</p>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-leaf">Prochaine étape</p>
+                <p className="text-sm font-semibold">
+                  {progress < 20 ? "Confirmation paiement"
+                    : progress < 40 ? "Préparation"
+                    : progress < 65 ? "Expédition"
+                    : progress < 85 ? "Livraison"
+                    : progress < 100 ? "Confirmation réception"
+                    : "Terminée"}
+                </p>
+              </div>
+            </div>
+            <div className="relative h-2.5 overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-leaf via-primary to-gold transition-all duration-700"
+                style={{ width: `${progress}%` }}
+              >
+                <div className="h-full w-full animate-pulse bg-white/20" />
+              </div>
+            </div>
+
+            {/* Route pill départ → arrivée */}
+            <div className="mt-4 flex items-center justify-between gap-2">
+              <div className="text-center">
+                <div className="mx-auto mb-1 grid h-9 w-9 place-items-center rounded-full border-2 border-leaf/40 bg-leaf/10 font-black text-forest">
+                  <MapPin className="h-4 w-4" />
+                </div>
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">Départ</p>
+              </div>
+              <div className="relative flex-1">
+                <div className="h-0.5 bg-gradient-to-r from-leaf via-primary to-gold" />
+                <span
+                  className="absolute -top-2 text-lg transition-all duration-700"
+                  style={{ left: `calc(${progress}% - 12px)` }}
+                >🚚</span>
+              </div>
+              <div className="text-center">
+                <div className="mx-auto mb-1 grid h-9 w-9 place-items-center rounded-full border-2 border-gold/50 bg-gold/10 font-black text-forest">
+                  <MapPin className="h-4 w-4" />
+                </div>
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">Arrivée</p>
+              </div>
+            </div>
+          </div>
+        </Card>
+      </section>
+
+      <div className="mx-auto mt-4 grid max-w-4xl gap-4 px-4 lg:grid-cols-[1fr_360px]">
         <div className="space-y-4">
+
           <Card className="p-5">
             <h2 className="mb-3 flex items-center gap-2 font-semibold"><Package className="h-4 w-4" />Articles</h2>
             <ul className="divide-y text-sm">

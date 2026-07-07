@@ -47,7 +47,7 @@ function TicketPage() {
   const origin = typeof window !== "undefined" ? window.location.origin : "https://agroconnectcm.com";
   const trackUrl = `${origin}/track?order=${order.id}`;
   const items = order.order_items ?? [];
-  const buyer = (order as any).profiles;
+  const buyer = (order as any).buyer;
   const seller = (order as any).seller;
   const agency = order.delivery_agencies;
 

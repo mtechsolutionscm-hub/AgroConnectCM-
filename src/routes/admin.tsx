@@ -22,10 +22,11 @@ import { generateCoopCredentials } from "@/lib/coop-auth.functions";
 import { seedDemoData } from "@/lib/demo-seed.functions";
 import { reconcileNotchpayNow } from "@/lib/notchpay-admin.functions";
 import { fcfa, dateShort } from "@/lib/format";
-import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet, Database, RefreshCw, UserCog, Check, X, LayoutDashboard } from "lucide-react";
+import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet, Database, RefreshCw, UserCog, Check, X, LayoutDashboard, ImageIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { BackofficeShell } from "@/components/backoffice-shell";
 import { AdminOverview } from "@/components/admin-overview";
+import { AdminListings } from "@/components/admin-listings";
 
 
 
@@ -269,6 +270,7 @@ function AdminPage() {
           <TabsTrigger value="disputes"><AlertTriangle className="mr-1 h-4 w-4" />Litiges ({disputes.length})</TabsTrigger>
           <TabsTrigger value="coops"><Building2 className="mr-1 h-4 w-4" />Coopératives ({coops.length})</TabsTrigger>
           <TabsTrigger value="orders"><Package className="mr-1 h-4 w-4" />Commandes ({adminOrders.length})</TabsTrigger>
+          <TabsTrigger value="listings"><ImageIcon className="mr-1 h-4 w-4" />Produits</TabsTrigger>
           <TabsTrigger value="users"><Users className="mr-1 h-4 w-4" />Utilisateurs ({adminUsers.length})</TabsTrigger>
           <TabsTrigger value="transactions"><Wallet className="mr-1 h-4 w-4" />Transactions</TabsTrigger>
           <TabsTrigger value="role-requests">
@@ -287,6 +289,11 @@ function AdminPage() {
             onGoto={setActiveTab}
           />
         </TabsContent>
+
+        <TabsContent value="listings" className="mt-4">
+          <AdminListings />
+        </TabsContent>
+
 
 
         <TabsContent value="settings">

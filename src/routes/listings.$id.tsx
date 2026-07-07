@@ -99,6 +99,12 @@ function ListingDetail() {
     qc.invalidateQueries({ queryKey: ["reviews", id] });
   };
 
+  const productUrl = useMemo(() => {
+    if (typeof window === "undefined") return `https://agroconnectcm.com/listings/${id}`;
+    return `${window.location.origin}/listings/${id}`;
+  }, [id]);
+  const shortId = id.slice(0, 8).toUpperCase();
+
   if (!l) return <div className="container-app py-16 text-center text-muted-foreground">Chargement…</div>;
 
   const total = qty * l.price_cfa;

@@ -385,11 +385,56 @@ function TicketPage() {
                 </p>
               </div>
             ) : (
-              <p className="mt-1 text-muted-foreground">
-                L'acheteur communique son <strong>code de livraison à 8 chiffres</strong> (visible dans son
-                espace « Mes commandes ») au moment de la remise. Le livreur saisit ce code dans
-                « Mes livraisons » pour valider la remise et débloquer le paiement au vendeur.
-              </p>
+              <div className="mt-2 space-y-2">
+                {deliveryCode ? (
+                  <div className="rounded-md border-2 border-dashed border-primary/40 bg-white p-3 print:border-primary">
+                    <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">
+                      Votre code de livraison
+                    </p>
+                    <p className="mt-1 select-all font-mono text-3xl font-black tracking-[0.35em] text-forest">
+                      {deliveryCode}
+                    </p>
+                    <p className="mt-1 text-[10px] text-muted-foreground">
+                      Montrez ce code au livreur au moment de la remise. Ne le partagez avec personne d'autre.
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2 print:hidden">
+                      <Button
+                        type="button" size="sm" variant="outline"
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(deliveryCode);
+                            toast.success("Code copié");
+                          } catch { toast.error("Copie impossible"); }
+                        }}
+                      >
+                        <ShieldCheck className="mr-1 h-3.5 w-3.5" />Copier le code
+                      </Button>
+                      <Button
+                        type="button" size="sm" variant="outline"
+                        onClick={async () => {
+                          const text = `Code de livraison AgroConnect : ${deliveryCode}\nCommande #${id.slice(0,8).toUpperCase()}`;
+                          try {
+                            if ((navigator as any).share) {
+                              await (navigator as any).share({ title: "Code de livraison", text });
+                            } else {
+                              await navigator.clipboard.writeText(text);
+                              toast.success("Code copié");
+                            }
+                          } catch (e: any) {
+                            if (e?.name !== "AbortError") toast.error("Partage impossible");
+                          }
+                        }}
+                      >
+                        <Share2 className="mr-1 h-3.5 w-3.5" />Partager
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+                <p className="text-muted-foreground">
+                  Le livreur saisit ce <strong>code à 8 chiffres</strong> dans son espace « Mes livraisons »
+                  pour valider la remise et débloquer le paiement au vendeur.
+                </p>
+              </div>
             )}
           </div>
 

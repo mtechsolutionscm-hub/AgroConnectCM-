@@ -52,7 +52,8 @@ function OrderDetail() {
   const { data: order } = useQuery({
     queryKey: ["order", id],
     enabled: !!user,
-    refetchInterval: 5000,
+    // Filet de sécurité si la connexion realtime tombe.
+    refetchInterval: 30000,
     queryFn: async () => {
       const { data } = await supabase.from("orders")
         .select("*, order_items(*), order_escrow(*), order_signatures(*), delivery_agencies(name, phone)")
@@ -60,6 +61,22 @@ function OrderDetail() {
       return data;
     },
   });
+
+  // Realtime : chaque changement de la commande / signature / expédition
+  // invalide immédiatement le cache — le stepper et la barre passent à l'étape
+  // suivante sans attendre le prochain poll.
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase.channel(`order-live-${id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `id=eq.${id}` },
+        () => qc.invalidateQueries({ queryKey: ["order", id] }))
+      .on("postgres_changes", { event: "*", schema: "public", table: "order_signatures", filter: `order_id=eq.${id}` },
+        () => qc.invalidateQueries({ queryKey: ["order", id] }))
+      .on("postgres_changes", { event: "*", schema: "public", table: "shipments", filter: `order_id=eq.${id}` },
+        () => qc.invalidateQueries({ queryKey: ["order", id] }))
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [id, user, qc]);
 
   const { data: deliveryCode } = useQuery({
     queryKey: ["order-code", id],
@@ -70,6 +87,7 @@ function OrderDetail() {
       return data?.code ?? null;
     },
   });
+
 
   const [pin, setPin] = useState("");
   const [open, setOpen] = useState(false);

@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
+
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
@@ -54,6 +55,7 @@ const STATUS_META: Record<string, { label: string; className: string }> = {
 function OrdersPage() {
   const { user, loading } = useAuth();
   const nav = useNavigate();
+  const qc = useQueryClient();
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
 
   const { data: profile } = useQuery({
@@ -76,6 +78,19 @@ function OrdersPage() {
       return (data ?? []) as Order[];
     },
   });
+
+  // Realtime : dès qu'une commande de l'utilisateur change de statut,
+  // la liste et les compteurs d'onglets se mettent à jour instantanément.
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase.channel(`orders-live-${user.id}`)
+      .on("postgres_changes",
+        { event: "*", schema: "public", table: "orders", filter: `buyer_id=eq.${user.id}` },
+        () => qc.invalidateQueries({ queryKey: ["orders", user.id] }))
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [user, qc]);
+
 
   const counts = useMemo(() => {
     const c = { pay: 0, prep: 0, ship: 0, review: 0 };

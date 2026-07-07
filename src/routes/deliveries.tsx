@@ -57,7 +57,7 @@ function DeliveriesPage() {
 
   const { data: orders = [] } = useQuery({
     queryKey: ["agent-orders", agency?.id, isAdmin],
-    enabled: !!user && (!!agency || !!isAdmin),
+    enabled: !!user,
     refetchInterval: 8000,
     queryFn: async () => {
       let q = supabase.from("orders")
@@ -134,19 +134,17 @@ function DeliveriesPage() {
 
   if (!user) return null;
 
-  if (!agency && !isAdmin) return <AgencySetup onSaved={() => refetchAgency()} upsertFn={upsertFn} />;
-
   return (
     <div className="container-app py-8">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-bold">
-            {isAdmin && !agency ? "Livraisons (mode admin)" : "Mes livraisons"}
+            {isAdmin && !agency ? "Livraisons (mode admin)" : agency ? "Mes livraisons" : "Livraisons disponibles"}
           </h1>
           <p className="text-sm text-muted-foreground">
             {agency
               ? <>{agency.name} · Frais de base : {fcfa(agency.base_fee_fcfa)}</>
-              : "Vous supervisez toutes les livraisons actives de la plateforme."}
+              : "Toutes les commandes actives de la plateforme. Créez votre agence pour être assigné officiellement."}
           </p>
         </div>
         {agency && (
@@ -155,6 +153,18 @@ function DeliveriesPage() {
           </Badge>
         )}
       </header>
+
+      {!agency && !isAdmin && (
+        <Card className="mb-6 border-primary/30 bg-primary/5 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-semibold text-primary">Vous n'avez pas encore d'agence</p>
+              <p className="text-sm text-muted-foreground">Créez votre agence pour recevoir les affectations et signer les livraisons.</p>
+            </div>
+            <AgencyInlineCreate upsertFn={upsertFn} onSaved={() => refetchAgency()} />
+          </div>
+        </Card>
+      )}
 
       {agency && !agency.is_active && !isAdmin && (
         <Card className="mb-6 border-amber-500/30 bg-amber-50/50 p-4 text-sm">
@@ -376,5 +386,43 @@ function AgencySetup({ onSaved, upsertFn }: { onSaved: () => void; upsertFn: any
         </div>
       </Card>
     </div>
+  );
+}
+
+function AgencyInlineCreate({ upsertFn, onSaved }: { upsertFn: any; onSaved: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [region, setRegion] = useState("");
+  const [fee, setFee] = useState("1000");
+  const mut = useMutation({
+    mutationFn: async () => upsertFn({ data: {
+      name, phone: phone || undefined, region: region || undefined,
+      base_fee_fcfa: Math.round(Number(fee) || 0),
+    }}),
+    onSuccess: () => { toast.success("Agence créée. En attente d'activation."); setOpen(false); onSaved(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button><Building2 className="mr-2 h-4 w-4" />Créer mon agence</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Créer mon agence</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div><Label>Nom *</Label><Input value={name} onChange={(e)=>setName(e.target.value)} /></div>
+          <div><Label>Téléphone</Label><Input value={phone} onChange={(e)=>setPhone(e.target.value)} /></div>
+          <div><Label>Région</Label><Input value={region} onChange={(e)=>setRegion(e.target.value)} placeholder="Centre, Littoral…" /></div>
+          <div><Label>Frais de base (FCFA)</Label><Input type="number" value={fee} onChange={(e)=>setFee(e.target.value)} /></div>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => setOpen(false)}>Annuler</Button>
+          <Button onClick={() => mut.mutate()} disabled={mut.isPending || !name}>
+            {mut.isPending ? "…" : "Créer"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

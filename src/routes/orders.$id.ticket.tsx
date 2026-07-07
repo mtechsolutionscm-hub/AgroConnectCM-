@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { fcfa } from "@/lib/format";
 import { Printer, ArrowLeft, Download, Share2 } from "lucide-react";
+import Barcode from "react-barcode";
 
 export const Route = createFileRoute("/orders/$id/ticket")({
   head: () => ({ meta: [{ title: "Reçu de commande — AgroConnect" }] }),

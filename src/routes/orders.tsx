@@ -53,6 +53,16 @@ const STATUS_META: Record<string, { label: string; className: string }> = {
   refunded: { label: "Remboursée", className: "bg-red-500/15 text-red-700 border-red-500/30" },
 };
 
+// COD orders are marked "paid" internally so the delivery agency can see them
+// and prepare the package, but for the buyer the money is not yet paid —
+// display "Paiement à la livraison" until delivery is signed.
+function statusMetaFor(o: { status: string; payment_method?: string | null }) {
+  if (o.payment_method === "cod" && (o.status === "paid" || o.status === "preparing" || o.status === "shipped")) {
+    return { label: "Paiement à la livraison", className: "bg-amber-500/15 text-amber-700 border-amber-500/30" };
+  }
+  return STATUS_META[o.status] ?? { label: o.status, className: "" };
+}
+
 function OrdersPage() {
   const { user, loading } = useAuth();
   const nav = useNavigate();

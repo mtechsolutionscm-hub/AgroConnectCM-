@@ -74,7 +74,7 @@ function TicketPage() {
 
   const trackUrl = useMemo(() => {
     const origin = typeof window !== "undefined" ? window.location.origin : "https://agroconnectcm.com";
-    return `${origin}/orders/${id}`;
+    return `${origin}/verify/${id}`;
   }, [id]);
 
   if (loading) return null;

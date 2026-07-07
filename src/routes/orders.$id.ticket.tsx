@@ -44,6 +44,27 @@ function TicketPage() {
   if (!user) return <div className="container-app py-16 text-center">Connexion requise.</div>;
   if (!order) return <div className="container-app py-16 text-center text-muted-foreground">Chargement…</div>;
 
+  // Ticket only valid after payment / order confirmation.
+  const PAID_STATUSES = ["paid","preparing","shipped","delivered_by_agent","delivered_confirmed","settled"];
+  const isPaid = PAID_STATUSES.includes(order.status);
+  if (!isPaid) {
+    return (
+      <div className="container-app py-16">
+        <div className="mx-auto max-w-md rounded-lg border-2 border-dashed border-amber-400/60 bg-amber-50/50 p-6 text-center">
+          <ShieldCheck className="mx-auto mb-2 h-8 w-8 text-amber-600" />
+          <p className="font-display text-lg font-bold">Ticket verrouillé</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Le bon d'emballage sera généré dès que le paiement de la commande sera confirmé.
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground">Statut actuel : <span className="font-semibold">{order.status}</span></p>
+          <Button asChild variant="outline" size="sm" className="mt-4">
+            <Link to="/orders/$id" params={{ id }}><ArrowLeft className="mr-1 h-4 w-4" />Retour à la commande</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   const origin = typeof window !== "undefined" ? window.location.origin : "https://agroconnectcm.com";
   const trackUrl = `${origin}/track?order=${order.id}`;
   const items = order.order_items ?? [];

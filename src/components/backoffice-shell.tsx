@@ -1,18 +1,13 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { type ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   LayoutDashboard, ShieldCheck, Sparkles, Users, Truck, Wallet,
-  Settings2, MapPin, FileText, Bell, ExternalLink,
+  Settings2, MapPin, FileText, Bell, ExternalLink, PanelLeftClose, PanelLeftOpen,
 } from "lucide-react";
 import { useAuth, type AppRole } from "@/hooks/use-auth";
-import {
-  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
-  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger,
-  SidebarInset, SidebarHeader, useSidebar,
-} from "@/components/ui/sidebar";
+import { cn } from "@/lib/utils";
 
 type QuickLink = {
   to: string;
@@ -51,6 +46,8 @@ export function BackofficeShell({
   const { user, roles } = useAuth();
   const isAdmin = roles.includes("admin");
   const { location } = useRouterState();
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const links = QUICK_LINKS.filter((l) => {
     if (l.adminOnly) return isAdmin;
@@ -58,94 +55,143 @@ export function BackofficeShell({
     return !!user;
   });
 
-  return (
-    <SidebarProvider>
-      <div className="flex min-h-[calc(100vh-4rem)] w-full bg-muted/30">
-        <BackofficeSidebar links={links} activePath={location.pathname} />
-        <SidebarInset className="min-w-0 bg-transparent">
-          {/* Hero */}
-          <div className="border-b border-border/60 bg-gradient-to-r from-forest via-forest to-primary/90 text-primary-foreground">
-            <div className="container-app py-5 sm:py-6">
-              <div className="mb-2 flex items-center gap-2">
-                <SidebarTrigger className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground" />
-                {crumbs.length > 0 && (
-                  <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-1 text-[11px] text-primary-foreground/70">
-                    {crumbs.map((c, i) => (
-                      <span key={i} className="flex items-center gap-1">
-                        {c.to ? <Link to={c.to} className="hover:text-primary-foreground hover:underline">{c.label}</Link> : <span>{c.label}</span>}
-                        {i < crumbs.length - 1 && <span>›</span>}
-                      </span>
-                    ))}
-                  </nav>
-                )}
-              </div>
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-                <div className="min-w-0">
-                  <h1 className="flex items-center gap-2 font-display text-xl font-black tracking-tight sm:text-2xl">
-                    <Sparkles className="h-5 w-5 shrink-0 text-gold" />
-                    <span className="truncate">{title}</span>
-                  </h1>
-                  {subtitle && <p className="mt-1 line-clamp-1 max-w-2xl text-xs text-primary-foreground/75 sm:text-sm">{subtitle}</p>}
-                </div>
-                {actions && <div className="flex shrink-0 flex-wrap justify-end gap-2">{actions}</div>}
-              </div>
-            </div>
-          </div>
+  const activePath = location.pathname;
 
-          {/* Main */}
-          <div className="container-app py-6">
-            <div className="min-w-0 space-y-6">{children}</div>
-          </div>
-        </SidebarInset>
-      </div>
-    </SidebarProvider>
-  );
-}
-
-function BackofficeSidebar({
-  links, activePath,
-}: {
-  links: QuickLink[];
-  activePath: string;
-}) {
-  const { state } = useSidebar();
-  const collapsed = state === "collapsed";
   return (
-    <Sidebar
-      collapsible="icon"
-      className="top-14 !h-[calc(100svh-3.5rem)] lg:top-16 lg:!h-[calc(100svh-4rem)]"
-    >
-      <SidebarHeader className="border-b">
-        <div className="flex items-center gap-2 px-2 py-1.5">
-          <Sparkles className="h-4 w-4 shrink-0 text-primary" />
-          {!collapsed && (
-            <span className="truncate font-display text-sm font-bold">Back-office</span>
-          )}
+    <div className="flex min-h-[calc(100vh-3.5rem)] w-full bg-muted/30 lg:min-h-[calc(100vh-4rem)]">
+      {/* Desktop sidebar — sticky inside the app-shell main column, no fixed positioning */}
+      <aside
+        className={cn(
+          "sticky top-14 hidden shrink-0 self-start border-r border-border/60 bg-sidebar transition-[width] duration-200 md:block lg:top-16",
+          collapsed ? "w-14" : "w-60",
+        )}
+        style={{ height: "calc(100vh - 3.5rem)" }}
+      >
+        <div className="flex h-full flex-col">
+          <div className="flex items-center justify-between border-b px-3 py-2.5">
+            {!collapsed && (
+              <span className="flex items-center gap-2 truncate font-display text-sm font-bold">
+                <Sparkles className="h-4 w-4 text-primary" />Back-office
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setCollapsed((v) => !v)}
+              className="grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+              aria-label={collapsed ? "Ouvrir la barre latérale" : "Réduire la barre latérale"}
+            >
+              {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </button>
+          </div>
+          <nav className="flex-1 space-y-0.5 overflow-y-auto p-2">
+            <p className={cn("px-2 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground", collapsed && "sr-only")}>
+              Accès rapide
+            </p>
+            {links.map((l) => {
+              const active = activePath === l.to;
+              return (
+                <Link
+                  key={l.to}
+                  to={l.to}
+                  title={collapsed ? l.label : undefined}
+                  className={cn(
+                    "flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium transition-colors",
+                    active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    collapsed && "justify-center",
+                  )}
+                >
+                  <l.icon className="h-4 w-4 shrink-0" />
+                  {!collapsed && <span className="truncate">{l.label}</span>}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
-      </SidebarHeader>
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Accès rapide</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
+      </aside>
+
+      {/* Mobile drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-40 md:hidden" onClick={() => setMobileOpen(false)}>
+          <div className="absolute inset-0 bg-black/50" />
+          <aside
+            className="absolute inset-y-0 left-0 w-64 border-r bg-sidebar shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b px-3 py-2.5">
+              <span className="flex items-center gap-2 font-display text-sm font-bold">
+                <Sparkles className="h-4 w-4 text-primary" />Back-office
+              </span>
+              <button onClick={() => setMobileOpen(false)} className="grid h-8 w-8 place-items-center rounded-md hover:bg-muted" aria-label="Fermer">
+                <PanelLeftClose className="h-4 w-4" />
+              </button>
+            </div>
+            <nav className="space-y-0.5 p-2">
               {links.map((l) => {
                 const active = activePath === l.to;
                 return (
-                  <SidebarMenuItem key={l.to}>
-                    <SidebarMenuButton asChild isActive={active} tooltip={l.label}>
-                      <Link to={l.to} className="flex items-center gap-2">
-                        <l.icon className="h-4 w-4" />
-                        <span className="truncate">{l.label}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
+                  <Link
+                    key={l.to}
+                    to={l.to}
+                    onClick={() => setMobileOpen(false)}
+                    className={cn(
+                      "flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium",
+                      active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    )}
+                  >
+                    <l.icon className="h-4 w-4" />
+                    <span>{l.label}</span>
+                  </Link>
                 );
               })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
-    </Sidebar>
+            </nav>
+          </aside>
+        </div>
+      )}
+
+      {/* Main */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Hero */}
+        <div className="border-b border-border/60 bg-gradient-to-r from-forest via-forest to-primary/90 text-primary-foreground">
+          <div className="container-app py-5 sm:py-6">
+            <div className="mb-2 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                className="grid h-8 w-8 place-items-center rounded-md text-primary-foreground hover:bg-primary-foreground/10 md:hidden"
+                aria-label="Ouvrir le menu"
+              >
+                <PanelLeftOpen className="h-4 w-4" />
+              </button>
+              {crumbs.length > 0 && (
+                <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-1 text-[11px] text-primary-foreground/70">
+                  {crumbs.map((c, i) => (
+                    <span key={i} className="flex items-center gap-1">
+                      {c.to ? <Link to={c.to} className="hover:text-primary-foreground hover:underline">{c.label}</Link> : <span>{c.label}</span>}
+                      {i < crumbs.length - 1 && <span>›</span>}
+                    </span>
+                  ))}
+                </nav>
+              )}
+            </div>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+              <div className="min-w-0">
+                <h1 className="flex items-center gap-2 font-display text-xl font-black tracking-tight sm:text-2xl">
+                  <Sparkles className="h-5 w-5 shrink-0 text-gold" />
+                  <span className="truncate">{title}</span>
+                </h1>
+                {subtitle && <p className="mt-1 line-clamp-1 max-w-2xl text-xs text-primary-foreground/75 sm:text-sm">{subtitle}</p>}
+              </div>
+              {actions && <div className="flex shrink-0 flex-wrap justify-end gap-2">{actions}</div>}
+            </div>
+          </div>
+        </div>
+
+        {/* Main */}
+        <div className="container-app py-6">
+          <div className="min-w-0 space-y-6">{children}</div>
+        </div>
+      </div>
+    </div>
   );
 }
 

@@ -118,3 +118,7 @@ export const Wallet = makeIcon("fa-solid fa-wallet");
 export const X = makeIcon("fa-solid fa-xmark");
 export const XCircle = makeIcon("fa-solid fa-circle-xmark");
 export const Zap = makeIcon("fa-solid fa-bolt");
+export const RotateCcw = makeIcon("fa-solid fa-rotate-left");
+export const MapPinned = makeIcon("fa-solid fa-map-location-dot");
+export const Headphones = makeIcon("fa-solid fa-headphones");
+export const Settings = makeIcon("fa-solid fa-gear");

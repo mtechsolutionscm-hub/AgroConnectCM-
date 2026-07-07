@@ -478,7 +478,7 @@ function OrderStepper({ status, isCod, hasAgentSig, hasBuyerSig, createdAt, sett
             </span>
             <div className="flex-1 pb-2">
               <p className={`text-sm font-medium ${isDone ? "text-foreground" : isActive ? "text-primary" : "text-muted-foreground"}`}>
-                {s.label}
+                {isCod && s.key === "paid" ? "Commande confirmée (paiement à la livraison)" : s.label}
                 {isActive && <span className="ml-2 text-xs font-normal text-primary">· en cours</span>}
               </p>
               {date && isDone && (

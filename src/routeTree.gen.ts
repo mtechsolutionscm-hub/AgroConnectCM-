@@ -18,6 +18,7 @@ import { Route as PrixRouteImport } from './routes/prix'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as JobsRouteImport } from './routes/jobs'
+import { Route as GicDashboardRouteImport } from './routes/gic-dashboard'
 import { Route as DeliveriesRouteImport } from './routes/deliveries'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as CreditRouteImport } from './routes/credit'
@@ -83,6 +84,11 @@ const NotificationsRoute = NotificationsRouteImport.update({
 const JobsRoute = JobsRouteImport.update({
   id: '/jobs',
   path: '/jobs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GicDashboardRoute = GicDashboardRouteImport.update({
+  id: '/gic-dashboard',
+  path: '/gic-dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DeliveriesRoute = DeliveriesRouteImport.update({
@@ -208,6 +214,7 @@ export interface FileRoutesByFullPath {
   '/credit': typeof CreditRoute
   '/dashboard': typeof DashboardRoute
   '/deliveries': typeof DeliveriesRoute
+  '/gic-dashboard': typeof GicDashboardRoute
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRouteWithChildren
@@ -240,6 +247,7 @@ export interface FileRoutesByTo {
   '/credit': typeof CreditRoute
   '/dashboard': typeof DashboardRoute
   '/deliveries': typeof DeliveriesRoute
+  '/gic-dashboard': typeof GicDashboardRoute
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRouteWithChildren
@@ -273,6 +281,7 @@ export interface FileRoutesById {
   '/credit': typeof CreditRoute
   '/dashboard': typeof DashboardRoute
   '/deliveries': typeof DeliveriesRoute
+  '/gic-dashboard': typeof GicDashboardRoute
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRouteWithChildren
@@ -307,6 +316,7 @@ export interface FileRouteTypes {
     | '/credit'
     | '/dashboard'
     | '/deliveries'
+    | '/gic-dashboard'
     | '/jobs'
     | '/notifications'
     | '/orders'
@@ -339,6 +349,7 @@ export interface FileRouteTypes {
     | '/credit'
     | '/dashboard'
     | '/deliveries'
+    | '/gic-dashboard'
     | '/jobs'
     | '/notifications'
     | '/orders'
@@ -371,6 +382,7 @@ export interface FileRouteTypes {
     | '/credit'
     | '/dashboard'
     | '/deliveries'
+    | '/gic-dashboard'
     | '/jobs'
     | '/notifications'
     | '/orders'
@@ -404,6 +416,7 @@ export interface RootRouteChildren {
   CreditRoute: typeof CreditRoute
   DashboardRoute: typeof DashboardRoute
   DeliveriesRoute: typeof DeliveriesRoute
+  GicDashboardRoute: typeof GicDashboardRoute
   JobsRoute: typeof JobsRoute
   NotificationsRoute: typeof NotificationsRoute
   OrdersRoute: typeof OrdersRouteWithChildren
@@ -482,6 +495,13 @@ declare module '@tanstack/react-router' {
       path: '/jobs'
       fullPath: '/jobs'
       preLoaderRoute: typeof JobsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gic-dashboard': {
+      id: '/gic-dashboard'
+      path: '/gic-dashboard'
+      fullPath: '/gic-dashboard'
+      preLoaderRoute: typeof GicDashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/deliveries': {
@@ -682,6 +702,7 @@ const rootRouteChildren: RootRouteChildren = {
   CreditRoute: CreditRoute,
   DashboardRoute: DashboardRoute,
   DeliveriesRoute: DeliveriesRoute,
+  GicDashboardRoute: GicDashboardRoute,
   JobsRoute: JobsRoute,
   NotificationsRoute: NotificationsRoute,
   OrdersRoute: OrdersRouteWithChildren,
@@ -699,13 +720,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

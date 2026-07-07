@@ -202,14 +202,17 @@ function OrderDetail() {
 
 
           <Card className="p-5">
-            <h2 className="mb-3 font-semibold">Traçabilité</h2>
-            <ol className="space-y-2 text-sm">
-              <TraceItem done label="Commande créée" date={order.created_at} />
-              <TraceItem done={["paid","shipped","delivered_by_agent","delivered_confirmed","settled"].includes(order.status)} label="Paiement confirmé" />
-              <TraceItem done={hasAgentSig} label="Livrée par l'agent" />
-              <TraceItem done={hasBuyerSig} label="Réception confirmée par le client" />
-              <TraceItem done={order.status === "settled"} label="Règlement vendeur" date={order.settled_at} />
-            </ol>
+            <h2 className="mb-4 flex items-center gap-2 font-semibold">
+              <Truck className="h-4 w-4 text-primary" />Suivi de la commande
+            </h2>
+            <OrderStepper
+              status={order.status}
+              hasAgentSig={hasAgentSig}
+              hasBuyerSig={hasBuyerSig}
+              createdAt={order.created_at}
+              settledAt={order.settled_at}
+              deliveredAt={order.delivered_at}
+            />
           </Card>
 
           {order.dispute_status === "open" && (
@@ -276,14 +279,69 @@ function OrderDetail() {
 function Row({ label, value }: { label: string; value: string }) {
   return (<div className="flex justify-between"><span className="text-muted-foreground">{label}</span><span>{value}</span></div>);
 }
-function TraceItem({ done, label, date }: { done: boolean; label: string; date?: string | null }) {
+
+const STEPS = [
+  { key: "created", label: "Commande passée", icon: Package },
+  { key: "paid", label: "Paiement confirmé", icon: ShieldCheck },
+  { key: "preparing", label: "Préparation / Emballage", icon: Package },
+  { key: "shipped", label: "Expédiée · en route", icon: Truck },
+  { key: "delivered", label: "Livrée", icon: MapPin },
+  { key: "settled", label: "Réglée au vendeur", icon: CheckCircle2 },
+] as const;
+
+function OrderStepper({ status, hasAgentSig, hasBuyerSig, createdAt, settledAt, deliveredAt }: {
+  status: string; hasAgentSig: boolean; hasBuyerSig: boolean;
+  createdAt: string; settledAt?: string | null; deliveredAt?: string | null;
+}) {
+  const paid = ["paid","preparing","shipped","delivered_by_agent","delivered_confirmed","settled"].includes(status);
+  const preparing = ["preparing","shipped","delivered_by_agent","delivered_confirmed","settled"].includes(status);
+  const shipped = ["shipped","delivered_by_agent","delivered_confirmed","settled"].includes(status);
+  const delivered = hasAgentSig || hasBuyerSig || ["delivered_by_agent","delivered_confirmed","settled"].includes(status);
+  const settled = status === "settled";
+
+  const done: Record<string, boolean> = {
+    created: true, paid, preparing, shipped, delivered, settled,
+  };
+  // "Current" = first non-done step; else last done
+  const currentIdx = STEPS.findIndex((s) => !done[s.key]);
+  const activeIdx = currentIdx === -1 ? STEPS.length - 1 : currentIdx;
+
+  const dates: Record<string, string | null | undefined> = {
+    created: createdAt,
+    delivered: deliveredAt,
+    settled: settledAt,
+  };
+
   return (
-    <li className="flex items-center gap-2">
-      <span className={`grid h-5 w-5 place-items-center rounded-full text-xs ${done ? "bg-emerald-500/20 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
-        {done ? "✓" : "•"}
-      </span>
-      <span className={done ? "" : "text-muted-foreground"}>{label}</span>
-      {date && done && <span className="ml-auto text-xs text-muted-foreground">{dateShort(date)}</span>}
-    </li>
+    <ol className="relative space-y-4">
+      {STEPS.map((s, i) => {
+        const Icon = s.icon;
+        const isDone = done[s.key];
+        const isActive = i === activeIdx && !isDone;
+        const date = dates[s.key];
+        return (
+          <li key={s.key} className="relative flex gap-3">
+            {i < STEPS.length - 1 && (
+              <span className={`absolute left-4 top-8 h-full w-0.5 ${isDone ? "bg-emerald-500" : "bg-muted"}`} />
+            )}
+            <span className={`relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 transition
+              ${isDone ? "border-emerald-500 bg-emerald-500 text-white"
+                : isActive ? "animate-pulse border-primary bg-primary/10 text-primary"
+                : "border-muted bg-background text-muted-foreground"}`}>
+              <Icon className="h-4 w-4" />
+            </span>
+            <div className="flex-1 pb-2">
+              <p className={`text-sm font-medium ${isDone ? "text-foreground" : isActive ? "text-primary" : "text-muted-foreground"}`}>
+                {s.label}
+                {isActive && <span className="ml-2 text-xs font-normal text-primary">· en cours</span>}
+              </p>
+              {date && isDone && (
+                <p className="text-xs text-muted-foreground">{dateShort(date)}</p>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

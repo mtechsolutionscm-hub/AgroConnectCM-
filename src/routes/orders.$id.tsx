@@ -23,7 +23,7 @@ import { RedirectRoles } from "@/components/redirect-roles";
 
 export const Route = createFileRoute("/orders/$id")({
   head: () => ({ meta: [{ title: "Commande — AgroConnect" }] }),
-  component: () => <RedirectRoles roles={["admin"]} to="/admin"><OrderDetail /></RedirectRoles>,
+  component: OrderDetail,
 });
 
 const STATUS_META: Record<string, { label: string; className: string }> = {

@@ -501,30 +501,57 @@ function AdminPage() {
 
         <TabsContent value="orders">
           <Card className="p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-xs text-muted-foreground">
+                {adminOrders.length} commande(s) · Prenez en charge une livraison pour agir comme livreur plateforme.
+              </p>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/deliveries"><Truck className="mr-1 h-3.5 w-3.5" />Ouvrir la console livraisons</Link>
+              </Button>
+            </div>
             {adminOrders.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">Aucune commande.</p>
             ) : (
               <ul className="divide-y">
-                {adminOrders.map((o: any) => (
-                  <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                    <div className="min-w-0">
-                      <Link to="/orders/$id" params={{ id: o.id }} className="font-medium hover:underline">
-                        #{o.id.slice(0, 8)}
-                      </Link>
-                      <p className="text-xs text-muted-foreground">
-                        {dateShort(o.created_at)} · {o.payment_method} · {fcfa(o.total_cfa)}
-                        {o.dispute_status === "open" && " · ⚠️ Litige"}
-                      </p>
-                    </div>
-                    <Badge variant={o.status === "settled" ? "default" : o.status === "refunded" ? "destructive" : "outline"}>
-                      {o.status}
-                    </Badge>
-                  </li>
-                ))}
+                {adminOrders.map((o: any) => {
+                  const activeDelivery = ["paid", "shipped", "delivered_by_agent"].includes(o.status);
+                  const noAgency = !o.delivery_agency_id;
+                  return (
+                    <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <div className="min-w-0 flex-1">
+                        <Link to="/orders/$id" params={{ id: o.id }} className="font-medium hover:underline">
+                          #{o.id.slice(0, 8)}
+                        </Link>
+                        <p className="text-xs text-muted-foreground">
+                          {dateShort(o.created_at)} · {o.payment_method} · {fcfa(o.total_cfa)}
+                          {o.dispute_status === "open" && " · ⚠️ Litige"}
+                          {noAgency && " · ⚠️ Aucune agence assignée"}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant={o.status === "settled" ? "default" : o.status === "refunded" ? "destructive" : "outline"}>
+                          {o.status}
+                        </Badge>
+                        {activeDelivery && (
+                          <Button size="sm" variant="secondary" onClick={() => takeoverMut.mutate(o.id)}
+                            disabled={takeoverMut.isPending}>
+                            <Truck className="mr-1 h-3.5 w-3.5" />Prendre en charge
+                          </Button>
+                        )}
+                        <Button asChild size="sm" variant="ghost">
+                          <Link to="/orders/$id" params={{ id: o.id }}>
+                            <Radio className="mr-1 h-3.5 w-3.5" />Suivre
+                          </Link>
+                        </Button>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </Card>
         </TabsContent>
+
 
         <TabsContent value="users">
           <Card className="p-4">

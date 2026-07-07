@@ -111,7 +111,10 @@ function BackofficeSidebar({
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar
+      collapsible="icon"
+      className="top-14 !h-[calc(100svh-3.5rem)] lg:top-16 lg:!h-[calc(100svh-4rem)]"
+    >
       <SidebarHeader className="border-b">
         <div className="flex items-center gap-2 px-2 py-1.5">
           <Sparkles className="h-4 w-4 shrink-0 text-primary" />

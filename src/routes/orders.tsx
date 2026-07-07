@@ -167,6 +167,35 @@ function OrdersPage() {
         </div>
       </div>
 
+      {/* Suivi en direct des livraisons actives */}
+      {(() => {
+        const active = orders.filter((o) => ["paid", "preparing", "shipped", "delivered_by_agent"].includes(o.status));
+        if (active.length === 0) return null;
+        return (
+          <section className="mx-auto mt-5 max-w-4xl px-4">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="font-display text-base font-bold">Suivi en direct 🛰️</h3>
+              <span className="text-xs text-muted-foreground">{active.length} en cours</span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {active.slice(0, 4).map((o) => (
+                <div key={o.id} className="space-y-2">
+                  <LiveDeliveryMap orderId={o.id} height="h-44" compact />
+                  <Link
+                    to="/orders/$id"
+                    params={{ id: o.id }}
+                    className="flex items-center justify-between rounded-lg border bg-card px-3 py-2 text-xs font-medium hover:bg-accent"
+                  >
+                    <span className="truncate">#{o.id.slice(0, 8)} · {statusMetaFor(o).label}</span>
+                    <ChevronRight className="h-3.5 w-3.5 text-primary" />
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })()}
+
       {/* Liste des commandes */}
       <section className="mx-auto mt-5 max-w-4xl px-4">
         <h3 className="mb-3 font-display text-base font-bold">Commandes récentes</h3>

@@ -543,6 +543,42 @@ function AdminPage() {
                             <Radio className="mr-1 h-3.5 w-3.5" />Suivre
                           </Link>
                         </Button>
+                        {["paid","preparing","shipped","delivered_by_agent","delivered_confirmed","settled"].includes(o.status) && (
+                          <>
+                            <Button asChild size="sm" variant="ghost">
+                              <Link to="/orders/$id/ticket" params={{ id: o.id }}>
+                                <Printer className="mr-1 h-3.5 w-3.5" />Reçu
+                              </Link>
+                            </Button>
+                            <Button asChild size="sm" variant="ghost">
+                              <Link to="/orders/$id/ticket" params={{ id: o.id }} hash="download">
+                                <Download className="mr-1 h-3.5 w-3.5" />PDF
+                              </Link>
+                            </Button>
+                            <Button
+                              type="button" size="sm" variant="ghost"
+                              onClick={async () => {
+                                const url = `${window.location.origin}/orders/${o.id}/ticket`;
+                                try {
+                                  if ((navigator as any).share) {
+                                    await (navigator as any).share({
+                                      title: `Reçu commande #${o.id.slice(0, 8).toUpperCase()}`,
+                                      text: "Reçu AgroConnect",
+                                      url,
+                                    });
+                                  } else {
+                                    await navigator.clipboard.writeText(url);
+                                    toast.success("Lien du reçu copié");
+                                  }
+                                } catch (e: any) {
+                                  if (e?.name !== "AbortError") toast.error("Partage impossible");
+                                }
+                              }}
+                            >
+                              <Share2 className="mr-1 h-3.5 w-3.5" />Partager
+                            </Button>
+                          </>
+                        )}
                       </div>
                     </li>
                   );

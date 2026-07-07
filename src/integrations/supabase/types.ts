@@ -1087,6 +1087,7 @@ export type Database = {
           id: string
           notes: string | null
           order_id: string
+          proof_url: string | null
           role: Database["public"]["Enums"]["signature_role"]
           signed_at: string
           signer_id: string
@@ -1095,6 +1096,7 @@ export type Database = {
           id?: string
           notes?: string | null
           order_id: string
+          proof_url?: string | null
           role: Database["public"]["Enums"]["signature_role"]
           signed_at?: string
           signer_id: string
@@ -1103,6 +1105,7 @@ export type Database = {
           id?: string
           notes?: string | null
           order_id?: string
+          proof_url?: string | null
           role?: Database["public"]["Enums"]["signature_role"]
           signed_at?: string
           signer_id?: string

@@ -289,6 +289,7 @@ const signSchema = z.object({
   role: z.enum(["agent", "buyer"]),
   pin: z.string().regex(/^\d{8}$/).optional(),
   notes: z.string().max(300).optional(),
+  proof_url: z.string().max(600).optional(),
 });
 
 export const signDelivery = createServerFn({ method: "POST" })
@@ -323,7 +324,7 @@ export const signDelivery = createServerFn({ method: "POST" })
 
       // Record agent signature + auto-record buyer signature so settlement fires
       const { error: sigErr } = await supabaseAdmin.from("order_signatures").insert([
-        { order_id: data.order_id, role: "agent", signer_id: userId, notes: data.notes ?? null },
+        { order_id: data.order_id, role: "agent", signer_id: userId, notes: data.notes ?? null, proof_url: data.proof_url ?? null },
         { order_id: data.order_id, role: "buyer", signer_id: order.buyer_id, notes: "Confirmé via code de livraison" },
       ]);
       if (sigErr) throw new Error(sigErr.message);
@@ -333,7 +334,7 @@ export const signDelivery = createServerFn({ method: "POST" })
     // role === "buyer": self-confirmation without code
     if (order.buyer_id !== userId) throw new Error("Non autorisé");
     const { error: sigErr } = await supabaseAdmin.from("order_signatures").insert({
-      order_id: data.order_id, role: "buyer", signer_id: userId, notes: data.notes ?? null,
+      order_id: data.order_id, role: "buyer", signer_id: userId, notes: data.notes ?? null, proof_url: data.proof_url ?? null,
     });
     if (sigErr) throw new Error(sigErr.message);
     return { ok: true };

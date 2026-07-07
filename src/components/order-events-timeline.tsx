@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { dateShort } from "@/lib/format";
 import {
   FileText, Package, Truck, CheckCircle2, ShieldCheck,
-  Wallet, XCircle, AlertTriangle, UserCheck,
+  Wallet, XCircle, AlertTriangle, UserCheck, Paperclip, Image as ImageIcon,
 } from "lucide-react";
 
 type OrderEvent = {
@@ -92,6 +92,17 @@ export function OrderEventsTimeline({ orderId }: { orderId: string }) {
                   <span className="text-xs text-muted-foreground">{dateShort(ev.created_at)}</span>
                 </div>
                 {ev.message && <p className="mt-1 text-sm">{ev.message}</p>}
+                {(() => {
+                  const meta = (ev.metadata ?? {}) as Record<string, unknown>;
+                  const proof = typeof meta.proof_url === "string" ? meta.proof_url : null;
+                  const notes = typeof meta.notes === "string" ? meta.notes : null;
+                  return (
+                    <>
+                      {notes && <p className="mt-1 text-xs italic text-muted-foreground">« {notes} »</p>}
+                      {proof && <ProofPreview value={proof} timestamp={ev.created_at} />}
+                    </>
+                  );
+                })()}
                 {ev.actor_id && (
                   <p className="mt-0.5 text-[11px] text-muted-foreground">
                     Acteur : <span className="font-mono">{ev.actor_id.slice(0, 8)}</span>
@@ -103,5 +114,46 @@ export function OrderEventsTimeline({ orderId }: { orderId: string }) {
         </ol>
       )}
     </Card>
+  );
+}
+
+function ProofPreview({ value, timestamp }: { value: string; timestamp: string }) {
+  const isHttp = /^https?:\/\//i.test(value);
+  const [url, setUrl] = useState<string | null>(isHttp ? value : null);
+
+  useEffect(() => {
+    if (isHttp) return;
+    let alive = true;
+    supabase.storage.from("delivery-proofs").createSignedUrl(value, 3600).then(({ data }) => {
+      if (alive && data?.signedUrl) setUrl(data.signedUrl);
+    });
+    return () => { alive = false; };
+  }, [value, isHttp]);
+
+  const isImage = /\.(png|jpe?g|webp|gif|heic|avif)(\?|$)/i.test(value);
+  const isPdf = /\.pdf(\?|$)/i.test(value);
+  const ts = new Date(timestamp).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+
+  return (
+    <div className="mt-2 rounded-lg border bg-muted/30 p-2">
+      <div className="mb-1 flex items-center gap-2 text-[11px] text-muted-foreground">
+        <Paperclip className="h-3 w-3" />
+        <span>Preuve de remise · {ts}</span>
+      </div>
+      {url && isImage ? (
+        <a href={url} target="_blank" rel="noopener noreferrer" className="block">
+          <img src={url} alt="Preuve de remise"
+            className="max-h-48 w-auto rounded border object-contain" loading="lazy" />
+        </a>
+      ) : url ? (
+        <a href={url} target="_blank" rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-xs text-primary underline">
+          {isPdf ? <FileText className="h-3 w-3" /> : <ImageIcon className="h-3 w-3" />}
+          Ouvrir le document
+        </a>
+      ) : (
+        <span className="text-xs text-muted-foreground">Chargement de la preuve…</span>
+      )}
+    </div>
   );
 }

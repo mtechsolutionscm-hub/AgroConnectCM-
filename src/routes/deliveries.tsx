@@ -74,13 +74,29 @@ function DeliveriesPage() {
 
   const [signOrderId, setSignOrderId] = useState<string | null>(null);
   const [pin, setPin] = useState("");
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofLink, setProofLink] = useState("");
+  const [proofUploading, setProofUploading] = useState(false);
   const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null);
   const trackStatus = useAgentTracker(trackingOrderId, !!trackingOrderId);
   const sig = useMutation({
-    mutationFn: async () => signFn({ data: { order_id: signOrderId!, role: "agent", pin } }),
+    mutationFn: async () => {
+      let proof_url: string | undefined = proofLink.trim() || undefined;
+      if (proofFile && signOrderId) {
+        setProofUploading(true);
+        const ext = proofFile.name.split(".").pop()?.toLowerCase() || "bin";
+        const path = `${signOrderId}/${Date.now()}.${ext}`;
+        const { error: upErr } = await supabase.storage
+          .from("delivery-proofs").upload(path, proofFile, { upsert: false, contentType: proofFile.type || undefined });
+        setProofUploading(false);
+        if (upErr) throw new Error("Envoi de la preuve : " + upErr.message);
+        proof_url = path; // storage path, resolved to signed URL at display
+      }
+      return signFn({ data: { order_id: signOrderId!, role: "agent", pin, proof_url } });
+    },
     onSuccess: () => {
       toast.success("Livraison confirmée. En attente de la confirmation client.");
-      setSignOrderId(null); setPin("");
+      setSignOrderId(null); setPin(""); setProofFile(null); setProofLink("");
       qc.invalidateQueries({ queryKey: ["agent-orders"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -197,7 +213,7 @@ function DeliveriesPage() {
         </div>
       )}
 
-      <Dialog open={!!signOrderId} onOpenChange={(v) => { if (!v) { setSignOrderId(null); setPin(""); } }}>
+      <Dialog open={!!signOrderId} onOpenChange={(v) => { if (!v) { setSignOrderId(null); setPin(""); setProofFile(null); setProofLink(""); } }}>
         <DialogContent>
           <DialogHeader><DialogTitle>Confirmer la livraison</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">
@@ -211,10 +227,20 @@ function DeliveriesPage() {
               className="text-center font-mono text-xl tracking-widest"
               onChange={(e) => setPin(e.target.value.replace(/\D/g,""))} />
           </div>
+          <div className="space-y-2 border-t pt-3">
+            <Label>Preuve de remise (facultatif)</Label>
+            <Input type="file" accept="image/*,application/pdf"
+              onChange={(e) => setProofFile(e.target.files?.[0] ?? null)} />
+            <Input placeholder="ou coller un lien (ex : https://…)"
+              value={proofLink} onChange={(e) => setProofLink(e.target.value)} />
+            <p className="text-[11px] text-muted-foreground">
+              Photo du colis remis, bon signé ou lien vers un document. Horodaté automatiquement.
+            </p>
+          </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setSignOrderId(null)}>Annuler</Button>
-            <Button onClick={() => sig.mutate()} disabled={sig.isPending || pin.length !== 8}>
-              {sig.isPending ? "…" : "Confirmer"}
+            <Button onClick={() => sig.mutate()} disabled={sig.isPending || proofUploading || pin.length !== 8}>
+              {sig.isPending || proofUploading ? "…" : "Confirmer"}
             </Button>
           </DialogFooter>
         </DialogContent>

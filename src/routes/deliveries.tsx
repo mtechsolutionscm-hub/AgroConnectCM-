@@ -388,3 +388,41 @@ function AgencySetup({ onSaved, upsertFn }: { onSaved: () => void; upsertFn: any
     </div>
   );
 }
+
+function AgencyInlineCreate({ upsertFn, onSaved }: { upsertFn: any; onSaved: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [region, setRegion] = useState("");
+  const [fee, setFee] = useState("1000");
+  const mut = useMutation({
+    mutationFn: async () => upsertFn({ data: {
+      name, phone: phone || undefined, region: region || undefined,
+      base_fee_fcfa: Math.round(Number(fee) || 0),
+    }}),
+    onSuccess: () => { toast.success("Agence créée. En attente d'activation."); setOpen(false); onSaved(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button><Building2 className="mr-2 h-4 w-4" />Créer mon agence</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Créer mon agence</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div><Label>Nom *</Label><Input value={name} onChange={(e)=>setName(e.target.value)} /></div>
+          <div><Label>Téléphone</Label><Input value={phone} onChange={(e)=>setPhone(e.target.value)} /></div>
+          <div><Label>Région</Label><Input value={region} onChange={(e)=>setRegion(e.target.value)} placeholder="Centre, Littoral…" /></div>
+          <div><Label>Frais de base (FCFA)</Label><Input type="number" value={fee} onChange={(e)=>setFee(e.target.value)} /></div>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => setOpen(false)}>Annuler</Button>
+          <Button onClick={() => mut.mutate()} disabled={mut.isPending || !name}>
+            {mut.isPending ? "…" : "Créer"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

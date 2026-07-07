@@ -41,18 +41,53 @@ function CmsPage() {
   if (roles.includes("transporter")) tabs.push({ key: "transporter", label: "Transporteur", icon: Truck });
   if (roles.includes("customer")) tabs.push({ key: "customer", label: "Acheteur", icon: ShoppingBasket });
 
+  const roleDashboards: { role: AppRole; label: string; to: string; icon: typeof Users; color: string }[] = [
+    { role: "farmer", label: "Espace producteur", to: "/dashboard", icon: Sprout, color: "bg-emerald-500/15 text-emerald-700" },
+    { role: "cooperative", label: "Espace coopérative", to: "/coop-dashboard", icon: Users, color: "bg-primary/15 text-primary" },
+    { role: "transformer", label: "Espace transformateur", to: "/dashboard", icon: Factory, color: "bg-amber-500/15 text-amber-700" },
+    { role: "transporter", label: "Espace livreur", to: "/deliveries", icon: Truck, color: "bg-sky-500/15 text-sky-700" },
+    { role: "customer", label: "Mes commandes", to: "/orders", icon: ShoppingBasket, color: "bg-rose-500/15 text-rose-700" },
+  ].filter((c) => roles.includes(c.role));
+
   return (
-    <div className="container-app py-8">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-bold">Gestion de contenu</h1>
-          <p className="text-muted-foreground">Créez, modifiez et supprimez le contenu adapté à votre rôle.</p>
+    <BackofficeShell
+      title="Gestion de contenu"
+      subtitle="Créez et modifiez le contenu correspondant à vos rôles. Chaque publication est instantanément visible sur AgroConnect."
+      crumbs={[{ label: "Accueil", to: "/" }, { label: "Contenu" }]}
+      actions={
+        <>
+          {isAdmin && <Button asChild variant="secondary" size="sm"><Link to="/admin"><ShieldCheck className="mr-1 h-4 w-4" />Console admin</Link></Button>}
+          <Button asChild size="sm" variant="outline" className="border-primary-foreground/40 bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/20">
+            <Link to="/profil">Demander un rôle</Link>
+          </Button>
+        </>
+      }
+    >
+      {roleDashboards.length > 0 && (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {roleDashboards.map((c) => (
+            <Link key={c.role} to={c.to}>
+              <Card className="flex items-center justify-between gap-3 p-4 transition-shadow hover:shadow-md">
+                <div className="flex items-center gap-3">
+                  <span className={`grid h-10 w-10 place-items-center rounded-xl ${c.color}`}>
+                    <c.icon className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <p className="font-semibold">{c.label}</p>
+                    <p className="text-xs text-muted-foreground">Voir mon tableau de bord</p>
+                  </div>
+                </div>
+                <ExternalLink className="h-4 w-4 text-muted-foreground" />
+              </Card>
+            </Link>
+          ))}
         </div>
-        <div className="flex flex-wrap gap-2">{roles.map((r) => <Badge key={r} variant="outline">{r}</Badge>)}</div>
-      </div>
+      )}
 
       {tabs.length === 0 ? (
-        <Card className="p-10 text-center text-muted-foreground">Aucun rôle assigné à votre compte.</Card>
+        <Card className="p-10 text-center text-muted-foreground">
+          Aucun rôle assigné à votre compte. <Link to="/profil" className="text-primary hover:underline">Demander un rôle →</Link>
+        </Card>
       ) : (
         <Tabs defaultValue={tabs[0].key}>
           <TabsList className="flex-wrap h-auto">
@@ -70,9 +105,10 @@ function CmsPage() {
           {tabs.some((t) => t.key === "customer") && <TabsContent value="customer" className="mt-6"><CustomerCms /></TabsContent>}
         </Tabs>
       )}
-    </div>
+    </BackofficeShell>
   );
 }
+
 
 /* ============ FARMER ============ */
 type Listing = {

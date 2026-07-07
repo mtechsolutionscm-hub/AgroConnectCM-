@@ -93,13 +93,13 @@ function VerifyPage() {
                   <PaymentBadge order={data.order} />
                 </InfoRow>
                 <InfoRow icon={Package} label="Total">
-                  <span className="font-semibold">{fcfa(data.order.total_amount)}</span>
+                  <span className="font-semibold">{fcfa(data.order.total_cfa)}</span>
                 </InfoRow>
                 <InfoRow icon={Clock} label="Créée le">
                   {fmt(data.order.created_at)}
                 </InfoRow>
                 <InfoRow icon={MapPin} label="Livraison">
-                  {[data.order.delivery_city, data.order.delivery_region].filter(Boolean).join(", ") || "—"}
+                  {data.order.delivery_address || "—"}
                 </InfoRow>
               </div>
             </div>
@@ -179,6 +179,6 @@ function PaymentBadge({ order }: { order: any }) {
     const done = ["delivered_confirmed", "settled"].includes(order.status);
     return <Badge variant={done ? "default" : "secondary"}>{done ? "Payé à la livraison" : "À payer à la livraison"}</Badge>;
   }
-  const paid = order.payment_status === "paid" || !!order.paid_at;
+  const paid = ["paid", "preparing", "shipped", "delivered_by_agent", "delivered_confirmed", "settled"].includes(order.status);
   return <Badge variant={paid ? "default" : "secondary"}>{paid ? "Payé" : "En attente"}</Badge>;
 }

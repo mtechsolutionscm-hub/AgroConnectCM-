@@ -13,7 +13,7 @@ export const Route = createFileRoute("/api/public/verify-order/$id")({
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { data: order, error } = await supabaseAdmin
             .from("orders")
-            .select("id, status, payment_method, payment_status, total_amount, currency, created_at, paid_at, settled_at, delivery_city, delivery_region")
+            .select("id, status, payment_method, total_cfa, created_at, settled_at, delivery_address")
             .eq("id", id)
             .maybeSingle();
           if (error || !order) {
@@ -31,14 +31,10 @@ export const Route = createFileRoute("/api/public/verify-order/$id")({
               id: order.id,
               status: order.status,
               payment_method: order.payment_method,
-              payment_status: order.payment_status,
-              total_amount: order.total_amount,
-              currency: order.currency,
+              total_cfa: order.total_cfa,
               created_at: order.created_at,
-              paid_at: order.paid_at,
               settled_at: order.settled_at,
-              delivery_city: order.delivery_city,
-              delivery_region: order.delivery_region,
+              delivery_address: order.delivery_address,
             },
             proof: {
               agent: agentSig ? { signed_at: agentSig.signed_at, signature_id: agentSig.id } : null,

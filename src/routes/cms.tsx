@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CATEGORIES, fcfa, dateShort } from "@/lib/format";
+import { CATEGORIES, fcfa, dateShort, LIVESTOCK_CATEGORY, LIVESTOCK_SPECIES, LIVESTOCK_PURPOSES, type LivestockDetails } from "@/lib/format";
 import { Pencil, Save, Trash2, Check, X, ShieldCheck, Truck, Factory, Users, ShoppingBasket, Sprout, LayoutDashboard, Wallet, Bell, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { ListingImageUploader } from "@/components/listing-image-uploader";

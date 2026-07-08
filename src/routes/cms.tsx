@@ -116,6 +116,8 @@ type Listing = {
   id: string; title: string; description: string | null; category: string; unit: string;
   price_cfa: number; stock: number; region: string | null; image_url: string | null;
   image_urls: string[]; is_active: boolean; cooperative_id: string | null;
+  weight_kg: number | null;
+  livestock_details: LivestockDetails | null;
 };
 
 function FarmerCms() {

@@ -149,6 +149,16 @@ function DeliveriesPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const claimMut = useMutation({
+    mutationFn: async (order_id: string) => claimFn({ data: { order_id } }),
+    onSuccess: () => {
+      toast.success("Commande prise en charge — elle apparaît dans « Mes livraisons ».");
+      qc.invalidateQueries({ queryKey: ["unclaimed-orders"] });
+      qc.invalidateQueries({ queryKey: ["agent-orders"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   if (!user) return null;
 
   return (

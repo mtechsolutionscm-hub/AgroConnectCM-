@@ -53,6 +53,31 @@ export const setAgencyActive = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+// ---------------- Agency delivery fee tiers ----------------
+const feeTiersSchema = z.object({
+  id: z.string().uuid(),
+  base_fee_fcfa: z.number().int().min(0).max(1_000_000).optional(),
+  fee_tiers: z.array(z.object({
+    max_kg: z.number().min(0).max(10_000),
+    fee_fcfa: z.number().int().min(0).max(1_000_000),
+  })).max(20),
+});
+
+export const updateAgencyFeeTiers = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => feeTiersSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const payload: any = { fee_tiers: data.fee_tiers };
+    if (typeof data.base_fee_fcfa === "number") payload.base_fee_fcfa = data.base_fee_fcfa;
+    const { error } = await context.supabase
+      .from("delivery_agencies")
+      .update(payload)
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
 const agencyCreateSchema = z.object({
   name: z.string().min(2).max(120),
   phone: z.string().max(40).optional().nullable(),

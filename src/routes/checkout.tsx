@@ -11,11 +11,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { fcfa } from "@/lib/format";
+import { fcfa, fmtWeight, pickTierFee } from "@/lib/format";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { checkoutOrder } from "@/lib/checkout.functions";
-import { Smartphone, Wallet, HandCoins, Truck, ShieldCheck } from "lucide-react";
+import { Smartphone, Wallet, HandCoins, Truck, ShieldCheck, Scale } from "lucide-react";
 
 import { RoleGuard } from "@/components/role-guard";
 
@@ -31,7 +31,6 @@ function CheckoutPage() {
 
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
-  const [agencyId, setAgencyId] = useState("");
   const [method, setMethod] = useState<"momo" | "wallet" | "cod">("momo");
   const [channel, setChannel] = useState<"cm.mtn" | "cm.orange">("cm.mtn");
   const [phone, setPhone] = useState("");
@@ -44,7 +43,7 @@ function CheckoutPage() {
     enabled: !!user,
     queryFn: async () => {
       const { data } = await supabase.from("cart_items")
-        .select("id, quantity, listing_id, listings(id, title, price_cfa, region, seller_id, cooperative_id)")
+        .select("id, quantity, listing_id, listings(id, title, price_cfa, region, seller_id, cooperative_id, weight_kg)")
         .eq("user_id", user!.id);
       return (data ?? []) as any[];
     },
@@ -53,29 +52,31 @@ function CheckoutPage() {
     () => cart.reduce((s, c) => s + c.quantity * (c.listings?.price_cfa ?? 0), 0),
     [cart],
   );
-  const region = cart[0]?.listings?.region ?? null;
+  const totalWeight = useMemo(
+    () => cart.reduce((s, c) => s + c.quantity * Number(c.listings?.weight_kg ?? 1), 0),
+    [cart],
+  );
 
+  // Fetch active agencies' fee tiers to compute the cheapest quote client-side.
+  // The server re-computes and enforces the same rule at order creation time.
   const { data: agencies = [] } = useQuery({
-    queryKey: ["agencies", region],
+    queryKey: ["active-agencies-quote"],
     queryFn: async () => {
       const { data } = await supabase.from("delivery_agencies")
-        .select("*").eq("is_active", true).order("base_fee_fcfa");
-      const all = (data ?? []) as any[];
-      if (!region) return all;
-      const norm = (s: string) => (s ?? "").toString().toLowerCase();
-      const match = all.filter((a: any) =>
-        !a.region ||
-        norm(a.region) === "national" ||
-        norm(a.region) === norm(region) ||
-        norm(a.zone) === norm(region) ||
-        norm(region).includes(norm(a.zone)) ||
-        norm(region).includes(norm(a.region)),
-      );
-      return match.length > 0 ? match : all;
+        .select("id, name, base_fee_fcfa, fee_tiers, region")
+        .eq("is_active", true);
+      return (data ?? []) as any[];
     },
   });
-  const agency = agencies.find((a: any) => a.id === agencyId);
-  const deliveryFee = Number(agency?.base_fee_fcfa ?? 0);
+  const quotes = useMemo(() => {
+    if (agencies.length === 0) return [] as { id: string; name: string; fee: number }[];
+    return agencies.map((a: any) => ({
+      id: a.id,
+      name: a.name as string,
+      fee: pickTierFee(a.fee_tiers, totalWeight) ?? Number(a.base_fee_fcfa ?? 0),
+    })).sort((x, y) => x.fee - y.fee);
+  }, [agencies, totalWeight]);
+  const deliveryFee = quotes.length > 0 ? quotes[0].fee : 0;
   const grandTotal = subtotal + deliveryFee;
 
   const { data: wallet } = useQuery({
@@ -91,12 +92,11 @@ function CheckoutPage() {
   const mut = useMutation({
     mutationFn: async () => {
       if (!address) throw new Error("Adresse de livraison requise");
-      if (!agencyId) throw new Error("Choisissez une agence de livraison");
       if (method === "momo" && phone.replace(/\s+/g, "").length < 8) {
         throw new Error("Numéro Mobile Money requis (8 chiffres min.)");
       }
       return checkoutFn({ data: {
-        address, notes: notes || undefined, agency_id: agencyId,
+        address, notes: notes || undefined,
         payment_method: method,
         momo_channel: method === "momo" ? channel : undefined,
         momo_phone: method === "momo" ? phone : undefined,
@@ -144,23 +144,25 @@ function CheckoutPage() {
                 <Label>Instructions (optionnel)</Label>
                 <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
               </div>
-              <div>
-                <Label>Agence de livraison *</Label>
-                <Select value={agencyId} onValueChange={setAgencyId}>
-                  <SelectTrigger><SelectValue placeholder="Choisir une agence" /></SelectTrigger>
-                  <SelectContent>
-                    {agencies.length === 0 && <SelectItem disabled value="_none">Aucune agence disponible</SelectItem>}
-                    {agencies.map((a: any) => (
-                      <SelectItem key={a.id} value={a.id}>
-                        {a.name} — {fcfa(a.base_fee_fcfa)} {a.region ? `· ${a.region}` : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {agencies.length === 0 && (
-                  <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
-                    Aucune agence n'est encore enregistrée pour votre région. Contactez un administrateur pour en activer une.
+              <div className="rounded-lg border bg-muted/30 p-3">
+                <div className="mb-1 flex items-center gap-2 text-sm font-semibold">
+                  <Scale className="h-4 w-4 text-primary" />
+                  Poids estimé : {fmtWeight(totalWeight)}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Frais de livraison calculés automatiquement selon le poids.
+                  Le premier transporteur disponible prendra en charge votre commande.
+                </p>
+                {quotes.length > 0 ? (
+                  <p className="mt-2 text-xs">
+                    Tarif le plus avantageux : <strong>{fcfa(deliveryFee)}</strong>
+                    {" "}(via {quotes[0].name})
+                    {quotes.length > 1 && (
+                      <span className="text-muted-foreground"> · autres agences : {quotes.slice(1, 4).map((q) => fcfa(q.fee)).join(" · ")}</span>
+                    )}
                   </p>
+                ) : (
+                  <p className="mt-2 text-xs text-amber-700">Aucune agence active pour l'instant — la livraison sera assurée par la plateforme.</p>
                 )}
               </div>
             </div>
@@ -243,7 +245,7 @@ function CheckoutPage() {
           </ul>
           <div className="space-y-1 border-t pt-3 text-sm">
             <Row label="Sous-total" value={fcfa(subtotal)} />
-            <Row label="Livraison" value={deliveryFee ? fcfa(deliveryFee) : "—"} />
+            <Row label={`Livraison (${fmtWeight(totalWeight)})`} value={deliveryFee ? fcfa(deliveryFee) : "—"} />
             <div className="mt-2 flex items-center justify-between border-t pt-2">
               <span className="font-semibold">Total</span>
               <span className="font-display text-xl font-bold">{fcfa(grandTotal)}</span>
@@ -278,3 +280,4 @@ function Row({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
+

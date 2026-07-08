@@ -506,6 +506,10 @@ const agencySchema = z.object({
   region: z.string().max(80).optional(),
   zone: z.string().max(200).optional(),
   base_fee_fcfa: z.number().int().min(0).max(1_000_000),
+  fee_tiers: z.array(z.object({
+    max_kg: z.number().min(0).max(10_000),
+    fee_fcfa: z.number().int().min(0).max(1_000_000),
+  })).max(20).optional(),
 });
 
 export const upsertMyDeliveryAgency = createServerFn({ method: "POST" })
@@ -513,7 +517,7 @@ export const upsertMyDeliveryAgency = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => agencySchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const payload = {
+    const payload: any = {
       owner_id: userId,
       name: data.name,
       phone: data.phone ?? null,
@@ -521,6 +525,7 @@ export const upsertMyDeliveryAgency = createServerFn({ method: "POST" })
       zone: data.zone ?? null,
       base_fee_fcfa: data.base_fee_fcfa,
     };
+    if (data.fee_tiers) payload.fee_tiers = data.fee_tiers;
     if (data.id) {
       const { error } = await supabase.from("delivery_agencies").update(payload).eq("id", data.id);
       if (error) throw new Error(error.message);
@@ -529,6 +534,57 @@ export const upsertMyDeliveryAgency = createServerFn({ method: "POST" })
     const { data: row, error } = await supabase.from("delivery_agencies").insert(payload).select("id").single();
     if (error || !row) throw new Error(error?.message ?? "Erreur");
     return { id: row.id };
+  });
+
+// ---------------------------------------------------------------
+// Claim delivery — first active transporter to click wins the assignment.
+// Uses a conditional UPDATE gated by delivery_agency_id IS NULL so the DB
+// itself picks a single winner (no race).
+// ---------------------------------------------------------------
+const claimSchema = z.object({ order_id: z.string().uuid() });
+
+export const claimDelivery = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => claimSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: agency } = await supabase
+      .from("delivery_agencies")
+      .select("id, is_active")
+      .eq("owner_id", userId)
+      .maybeSingle();
+    if (!agency) throw new Error("Vous devez créer votre agence de livraison avant de prendre une commande.");
+    if (!agency.is_active) throw new Error("Votre agence n'est pas encore activée par l'administrateur.");
+
+    const { data: updated, error } = await supabase
+      .from("orders")
+      .update({ delivery_agency_id: agency.id })
+      .eq("id", data.order_id)
+      .is("delivery_agency_id", null)
+      .in("status", ["paid", "shipped"])
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!updated) throw new Error("Commande déjà prise en charge par un autre transporteur.");
+
+    // Also link escrow row for consistent settlement
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("order_escrow")
+      .update({ agency_id: agency.id })
+      .eq("order_id", data.order_id);
+
+    // Notify buyer
+    const { data: ord } = await supabaseAdmin
+      .from("orders").select("buyer_id").eq("id", data.order_id).single();
+    if (ord?.buyer_id) {
+      await supabaseAdmin.from("notifications").insert({
+        user_id: ord.buyer_id,
+        title: "Livreur assigné",
+        body: `Un transporteur a pris en charge votre commande #${data.order_id.slice(0, 8)}.`,
+        link: `/orders/${data.order_id}`,
+      });
+    }
+    return { ok: true, agency_id: agency.id };
   });
 
 // ---------------------------------------------------------------

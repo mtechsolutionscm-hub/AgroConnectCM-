@@ -17,15 +17,15 @@ import {
   updatePlatformSettings, setAgencyActive, listAdminAgencies,
   listAdminDisputes, resolveDispute, createAgency, reviewAgency,
   listAdminOrders, listAdminUsers, setUserRole, listAdminTransactions,
+  updateAgencyFeeTiers,
 } from "@/lib/admin.functions";
 import { adminTakeoverDelivery } from "@/lib/checkout.functions";
 import { generateCoopCredentials } from "@/lib/coop-auth.functions";
 import { seedDemoData } from "@/lib/demo-seed.functions";
 import { reconcileNotchpayNow } from "@/lib/notchpay-admin.functions";
-import { fcfa, dateShort } from "@/lib/format";
-import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet, Database, RefreshCw, UserCog, Check, X, LayoutDashboard, ImageIcon, Radio, Printer, Download, Share2 } from "lucide-react";
+import { fcfa, dateShort, pickTierFee, type FeeTier } from "@/lib/format";
+import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet, Database, RefreshCw, UserCog, Check, X, LayoutDashboard, ImageIcon, Radio, Printer, Download, Share2, Scale, Sparkles, FileText, Plus, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { BackofficeShell } from "@/components/backoffice-shell";
 import { AdminOverview } from "@/components/admin-overview";
 import { AdminListings } from "@/components/admin-listings";
 
@@ -267,12 +267,29 @@ function AdminPage() {
 
 
   return (
-    <BackofficeShell
-      title="Console d'administration"
-      subtitle="Pilotage plateforme : commandes, litiges, utilisateurs, transactions et paramètres."
-      crumbs={[{ label: "Accueil", to: "/" }, { label: "Administration" }]}
-      actions={<Button asChild variant="secondary" size="sm"><Link to="/cms"><LayoutDashboard className="mr-1 h-4 w-4" />CMS</Link></Button>}
-    >
+    <div className="min-h-[calc(100vh-3.5rem)] w-full bg-muted/30 lg:min-h-[calc(100vh-4rem)]">
+      <div className="border-b border-border/60 bg-gradient-to-r from-forest via-forest to-primary/90 text-primary-foreground">
+        <div className="container-app py-5 sm:py-6">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <div className="min-w-0">
+              <h1 className="flex items-center gap-2 font-display text-xl font-black tracking-tight sm:text-2xl">
+                <Sparkles className="h-5 w-5 shrink-0 text-gold" />
+                <span className="truncate">Console d'administration</span>
+              </h1>
+              <p className="mt-1 line-clamp-1 max-w-2xl text-xs text-primary-foreground/75 sm:text-sm">
+                Pilotage plateforme : commandes, litiges, utilisateurs, transactions et paramètres.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap justify-end gap-2">
+              <Button asChild variant="secondary" size="sm"><Link to="/cms"><LayoutDashboard className="mr-1 h-4 w-4" />CMS</Link></Button>
+              <Button asChild size="sm" variant="outline" className="border-primary-foreground/40 bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/20">
+                <Link to="/deliveries"><Truck className="mr-1 h-4 w-4" />Livraisons</Link>
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="container-app py-6 space-y-6">
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <TabsList className="inline-flex w-max">
@@ -761,8 +778,8 @@ function AdminPage() {
         </DialogContent>
       </Dialog>
 
-    </BackofficeShell>
-
+    </div>
+    </div>
   );
 }
 

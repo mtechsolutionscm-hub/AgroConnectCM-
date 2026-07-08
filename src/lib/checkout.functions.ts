@@ -18,11 +18,15 @@ const generateDeliveryCode = () => {
 
 // ---------------------------------------------------------------
 // Checkout order — creates the order, escrow, points row, and starts payment
+// The buyer no longer picks an agency: the platform computes the cheapest
+// delivery fee across all active agencies (using each agency's weight-tier
+// grid, falling back to its base fee). The order is created UNASSIGNED
+// (delivery_agency_id = NULL) and any active transporter can then claim it
+// via `claimDelivery` — first to claim wins.
 // ---------------------------------------------------------------
 const checkoutSchema = z.object({
   address: z.string().min(3).max(300),
   notes: z.string().max(500).optional(),
-  agency_id: z.string().uuid(),
   payment_method: z.enum(["momo", "wallet", "cod"]),
   momo_channel: z.enum(["cm.mtn", "cm.orange"]).optional(),
   momo_phone: z.string().min(8).max(20).optional(),
@@ -35,6 +39,19 @@ const checkoutSchema = z.object({
   }
 });
 
+type FeeTier = { max_kg: number; fee_fcfa: number };
+function tierFee(tiers: unknown, weightKg: number): number | null {
+  if (!Array.isArray(tiers) || tiers.length === 0) return null;
+  const sorted = (tiers as FeeTier[])
+    .filter((t) => t && Number.isFinite(Number(t.max_kg)) && Number.isFinite(Number(t.fee_fcfa)))
+    .sort((a, b) => Number(a.max_kg) - Number(b.max_kg));
+  if (sorted.length === 0) return null;
+  for (const t of sorted) {
+    if (weightKg <= Number(t.max_kg)) return Math.max(0, Math.round(Number(t.fee_fcfa)));
+  }
+  return Math.max(0, Math.round(Number(sorted[sorted.length - 1].fee_fcfa)));
+}
+
 
 export const checkoutOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -45,7 +62,7 @@ export const checkoutOrder = createServerFn({ method: "POST" })
     // 1. Load cart
     const { data: cart, error: cartErr } = await supabase
       .from("cart_items")
-      .select("id, quantity, listing_id, listings(id, title, price_cfa, seller_id, cooperative_id, stock)")
+      .select("id, quantity, listing_id, listings(id, title, price_cfa, seller_id, cooperative_id, stock, weight_kg)")
       .eq("user_id", userId);
     if (cartErr) throw new Error(cartErr.message);
     if (!cart || cart.length === 0) throw new Error("Panier vide");
@@ -65,21 +82,36 @@ export const checkoutOrder = createServerFn({ method: "POST" })
     if (subtotal <= 0) throw new Error("Sous-total invalide");
     if (subtotal < 1000) throw new Error("Montant minimum de commande : 1 000 FCFA");
 
-    // 2. Fetch settings + delivery agency
-    const [{ data: settings }, { data: agency }, { data: coop }] = await Promise.all([
+    const totalWeightKg = cart.reduce(
+      (s: number, c: any) => s + c.quantity * Number(c.listings?.weight_kg ?? 1),
+      0,
+    );
+
+    // 2. Fetch settings + pick cheapest delivery fee across active agencies
+    const [{ data: settings }, { data: agencies }, { data: coop }] = await Promise.all([
       supabase.from("platform_settings").select("*").eq("id", true).single(),
-      supabase.from("delivery_agencies").select("*").eq("id", data.agency_id).eq("is_active", true).single(),
+      supabase.from("delivery_agencies").select("id, base_fee_fcfa, fee_tiers").eq("is_active", true),
       coopId
         ? supabase.from("cooperatives").select("id, commission_pct").eq("id", coopId).single()
         : Promise.resolve({ data: null }),
     ]);
     if (!settings) throw new Error("Configuration plateforme manquante");
-    if (!agency) throw new Error("Agence de livraison introuvable");
+
+    let deliveryFee = 0;
+    const activeAgencies = (agencies ?? []) as any[];
+    if (activeAgencies.length > 0) {
+      const quotes = activeAgencies.map((a) =>
+        tierFee(a.fee_tiers, totalWeightKg) ?? Number(a.base_fee_fcfa ?? 0),
+      );
+      deliveryFee = Math.max(0, Math.min(...quotes));
+    } else {
+      // No active agency yet — buyer still pays a platform fallback fee (0 by default)
+      deliveryFee = 0;
+    }
 
     const platformPct = Number(settings.platform_commission_pct);
     const pointsRate = Number(settings.points_rate_pct);
     const coopPct = coop ? Number((coop as any).commission_pct) : 0;
-    const deliveryFee = Number(agency.base_fee_fcfa);
     const platformFee = Math.round((subtotal * platformPct) / 100);
     const coopFee = Math.round((subtotal * coopPct) / 100);
     const sellerNet = subtotal - platformFee - coopFee;
@@ -100,7 +132,7 @@ export const checkoutOrder = createServerFn({ method: "POST" })
     // 4. Create order — platform generates an 8-digit delivery code
     const deliveryCode = generateDeliveryCode();
     const deliveryCodeHash = hashPin(deliveryCode, "delivery"); // fixed salt so agent-side verification doesn't need userId
-    const initialStatus = data.payment_method === "cod" ? "pending_payment" : "pending_payment";
+    const initialStatus = "pending_payment";
 
     const { data: order, error: oErr } = await supabase.from("orders").insert({
       buyer_id: userId,
@@ -110,8 +142,9 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       delivery_address: data.address,
       notes: data.notes ?? null,
       payment_method: data.payment_method,
-      delivery_agency_id: data.agency_id,
+      delivery_agency_id: null, // any active transporter may claim
       delivery_fee_fcfa: deliveryFee,
+      total_weight_kg: totalWeightKg,
       buyer_pin_hash: deliveryCodeHash,
       status: initialStatus,
     }).select("id").single();
@@ -138,7 +171,7 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       delivery_fee_fcfa: deliveryFee,
       seller_net_fcfa: sellerNet,
       cooperative_id: coopId,
-      agency_id: data.agency_id,
+      agency_id: null,
       status: "held",
     });
     await supabaseAdmin.from("order_delivery_codes").insert({
@@ -473,6 +506,10 @@ const agencySchema = z.object({
   region: z.string().max(80).optional(),
   zone: z.string().max(200).optional(),
   base_fee_fcfa: z.number().int().min(0).max(1_000_000),
+  fee_tiers: z.array(z.object({
+    max_kg: z.number().min(0).max(10_000),
+    fee_fcfa: z.number().int().min(0).max(1_000_000),
+  })).max(20).optional(),
 });
 
 export const upsertMyDeliveryAgency = createServerFn({ method: "POST" })
@@ -480,7 +517,7 @@ export const upsertMyDeliveryAgency = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => agencySchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const payload = {
+    const payload: any = {
       owner_id: userId,
       name: data.name,
       phone: data.phone ?? null,
@@ -488,6 +525,7 @@ export const upsertMyDeliveryAgency = createServerFn({ method: "POST" })
       zone: data.zone ?? null,
       base_fee_fcfa: data.base_fee_fcfa,
     };
+    if (data.fee_tiers) payload.fee_tiers = data.fee_tiers;
     if (data.id) {
       const { error } = await supabase.from("delivery_agencies").update(payload).eq("id", data.id);
       if (error) throw new Error(error.message);
@@ -496,6 +534,57 @@ export const upsertMyDeliveryAgency = createServerFn({ method: "POST" })
     const { data: row, error } = await supabase.from("delivery_agencies").insert(payload).select("id").single();
     if (error || !row) throw new Error(error?.message ?? "Erreur");
     return { id: row.id };
+  });
+
+// ---------------------------------------------------------------
+// Claim delivery — first active transporter to click wins the assignment.
+// Uses a conditional UPDATE gated by delivery_agency_id IS NULL so the DB
+// itself picks a single winner (no race).
+// ---------------------------------------------------------------
+const claimSchema = z.object({ order_id: z.string().uuid() });
+
+export const claimDelivery = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => claimSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: agency } = await supabase
+      .from("delivery_agencies")
+      .select("id, is_active")
+      .eq("owner_id", userId)
+      .maybeSingle();
+    if (!agency) throw new Error("Vous devez créer votre agence de livraison avant de prendre une commande.");
+    if (!agency.is_active) throw new Error("Votre agence n'est pas encore activée par l'administrateur.");
+
+    const { data: updated, error } = await supabase
+      .from("orders")
+      .update({ delivery_agency_id: agency.id })
+      .eq("id", data.order_id)
+      .is("delivery_agency_id", null)
+      .in("status", ["paid", "shipped"])
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!updated) throw new Error("Commande déjà prise en charge par un autre transporteur.");
+
+    // Also link escrow row for consistent settlement
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("order_escrow")
+      .update({ agency_id: agency.id })
+      .eq("order_id", data.order_id);
+
+    // Notify buyer
+    const { data: ord } = await supabaseAdmin
+      .from("orders").select("buyer_id").eq("id", data.order_id).single();
+    if (ord?.buyer_id) {
+      await supabaseAdmin.from("notifications").insert({
+        user_id: ord.buyer_id,
+        title: "Livreur assigné",
+        body: `Un transporteur a pris en charge votre commande #${data.order_id.slice(0, 8)}.`,
+        link: `/orders/${data.order_id}`,
+      });
+    }
+    return { ok: true, agency_id: agency.id };
   });
 
 // ---------------------------------------------------------------

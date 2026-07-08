@@ -5,8 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { fcfa } from "@/lib/format";
-import { Trash2, ShoppingBasket } from "lucide-react";
+import { fcfa, fmtWeight, pickTierFee } from "@/lib/format";
+import { Trash2, ShoppingBasket, Scale, Truck } from "lucide-react";
 import { toast } from "sonner";
 
 import { RoleGuard } from "@/components/role-guard";
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/cart")({
 
 type CartRow = {
   id: string; quantity: number; listing_id: string;
-  listings: { id: string; title: string; price_cfa: number; unit: string; image_url: string | null; stock: number } | null;
+  listings: { id: string; title: string; price_cfa: number; unit: string; image_url: string | null; stock: number; weight_kg: number | null } | null;
 };
 
 function CartPage() {
@@ -33,15 +33,28 @@ function CartPage() {
     enabled: !!user,
     queryFn: async () => {
       const { data, error } = await supabase.from("cart_items")
-        .select("id, quantity, listing_id, listings(id, title, price_cfa, unit, image_url, stock)")
+        .select("id, quantity, listing_id, listings(id, title, price_cfa, unit, image_url, stock, weight_kg)")
         .eq("user_id", user!.id);
       if (error) throw error;
       return (data ?? []) as unknown as CartRow[];
     },
   });
 
+  const { data: agencies = [] } = useQuery({
+    queryKey: ["active-agencies-quote"],
+    queryFn: async () => {
+      const { data } = await supabase.from("delivery_agencies")
+        .select("id, base_fee_fcfa, fee_tiers").eq("is_active", true);
+      return (data ?? []) as any[];
+    },
+  });
+
   const total = items.reduce((s, i) => s + i.quantity * (i.listings?.price_cfa ?? 0), 0);
-  const MIN_ORDER = 1_000; // Montant minimum de commande en FCFA
+  const totalWeight = items.reduce((s, i) => s + i.quantity * Number(i.listings?.weight_kg ?? 1), 0);
+  const deliveryQuote = agencies.length
+    ? Math.min(...agencies.map((a) => pickTierFee(a.fee_tiers, totalWeight) ?? Number(a.base_fee_fcfa ?? 0)))
+    : 0;
+  const MIN_ORDER = 1_000;
   const belowMin = total < MIN_ORDER;
   const missing = Math.max(0, MIN_ORDER - total);
 
@@ -79,30 +92,43 @@ function CartPage() {
         <div className="grid gap-6 md:grid-cols-[1fr_360px]">
           <Card className="p-5">
             <ul className="divide-y divide-border">
-              {items.map((i) => (
-                <li key={i.id} className="flex gap-3 py-4">
-                  <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg bg-accent">
-                    {i.listings?.image_url ? <img src={i.listings.image_url} className="h-full w-full object-cover" alt="" /> : "🌾"}
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-medium">{i.listings?.title ?? "—"}</p>
-                    <p className="text-xs text-muted-foreground">{fcfa(i.listings?.price_cfa ?? 0)}/{i.listings?.unit}</p>
-                    <div className="mt-2 flex items-center gap-2">
-                      <Button variant="outline" size="sm" onClick={() => setQty(i.id, i.quantity - 1)}>−</Button>
-                      <span className="w-8 text-center font-semibold">{i.quantity}</span>
-                      <Button variant="outline" size="sm" onClick={() => setQty(i.id, i.quantity + 1)}>+</Button>
-                      <Button variant="ghost" size="icon" onClick={() => remove(i.id)}><Trash2 className="h-4 w-4" /></Button>
+              {items.map((i) => {
+                const w = Number(i.listings?.weight_kg ?? 1);
+                return (
+                  <li key={i.id} className="flex gap-3 py-4">
+                    <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg bg-accent">
+                      {i.listings?.image_url ? <img src={i.listings.image_url} className="h-full w-full object-cover" alt="" /> : "🌾"}
                     </div>
-                  </div>
-                  <p className="font-display text-lg font-bold">{fcfa(i.quantity * (i.listings?.price_cfa ?? 0))}</p>
-                </li>
-              ))}
+                    <div className="flex-1">
+                      <p className="font-medium">{i.listings?.title ?? "—"}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {fcfa(i.listings?.price_cfa ?? 0)}/{i.listings?.unit} · {fmtWeight(w)}/unité
+                      </p>
+                      <div className="mt-2 flex items-center gap-2">
+                        <Button variant="outline" size="sm" onClick={() => setQty(i.id, i.quantity - 1)}>−</Button>
+                        <span className="w-8 text-center font-semibold">{i.quantity}</span>
+                        <Button variant="outline" size="sm" onClick={() => setQty(i.id, i.quantity + 1)}>+</Button>
+                        <Button variant="ghost" size="icon" onClick={() => remove(i.id)}><Trash2 className="h-4 w-4" /></Button>
+                      </div>
+                    </div>
+                    <p className="font-display text-lg font-bold">{fcfa(i.quantity * (i.listings?.price_cfa ?? 0))}</p>
+                  </li>
+                );
+              })}
             </ul>
           </Card>
           <Card className="h-fit p-5">
             <h2 className="font-display text-lg font-bold">Récapitulatif</h2>
             <div className="mt-3 flex justify-between border-b pb-3">
               <span>Sous-total</span><span className="font-bold">{fcfa(total)}</span>
+            </div>
+            <div className="mt-3 flex items-center justify-between text-sm">
+              <span className="flex items-center gap-1 text-muted-foreground"><Scale className="h-3.5 w-3.5" />Poids total</span>
+              <span className="font-semibold">{fmtWeight(totalWeight)}</span>
+            </div>
+            <div className="mt-1 flex items-center justify-between text-sm">
+              <span className="flex items-center gap-1 text-muted-foreground"><Truck className="h-3.5 w-3.5" />Livraison estimée</span>
+              <span className="font-semibold">{deliveryQuote ? fcfa(deliveryQuote) : "—"}</span>
             </div>
             <div className="mt-3 flex items-center justify-between text-xs">
               <span className="text-muted-foreground">Montant min. de commande</span>
@@ -118,7 +144,8 @@ function CartPage() {
               </p>
             )}
             <p className="mt-3 text-xs text-muted-foreground">
-              L'adresse, l'agence de livraison et le paiement se règlent à l'étape suivante.
+              L'adresse et le mode de paiement se règlent à l'étape suivante.
+              Le premier transporteur disponible prendra en charge votre livraison.
             </p>
             <Button className="mt-4 w-full" size="lg" onClick={goCheckout} disabled={belowMin}>
               Passer au paiement
@@ -129,3 +156,4 @@ function CartPage() {
     </div>
   );
 }
+

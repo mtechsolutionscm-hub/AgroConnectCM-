@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { fcfa, dateShort } from "@/lib/format";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
-import { signDelivery, upsertMyDeliveryAgency, chargeCodOrderMomo } from "@/lib/checkout.functions";
+import { signDelivery, upsertMyDeliveryAgency, chargeCodOrderMomo, claimDelivery } from "@/lib/checkout.functions";
 import { Truck, Building2, CheckCircle2, Radio, Smartphone } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useAgentTracker } from "@/hooks/use-agent-tracker";
@@ -32,6 +32,7 @@ function DeliveriesPage() {
   const signFn = useServerFn(signDelivery);
   const upsertFn = useServerFn(upsertMyDeliveryAgency);
   const chargeCodFn = useServerFn(chargeCodOrderMomo);
+  const claimFn = useServerFn(claimDelivery);
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
 
@@ -55,36 +56,52 @@ function DeliveriesPage() {
     },
   });
 
+  const buildOrdersQuery = () => supabase.from("orders")
+    .select(`
+      id, created_at, status, delivery_address, total_cfa, delivery_fee_fcfa,
+      total_weight_kg,
+      payment_method, delivery_agency_id, notes, buyer_id, seller_id,
+      order_signatures(role),
+      order_items(id, quantity, unit_price_cfa, title_snapshot)
+    `)
+    .in("status", ["paid","shipped","delivered_by_agent"])
+    .order("created_at", { ascending: false });
+
+  async function attachProfiles(rows: any[]) {
+    const ids = Array.from(new Set(rows.flatMap((o: any) => [o.buyer_id, o.seller_id]).filter(Boolean))) as string[];
+    const map = new Map<string, { full_name: string | null; phone: string | null }>();
+    if (ids.length) {
+      const { data: profs } = await supabase.from("profiles").select("id, full_name, phone").in("id", ids);
+      (profs ?? []).forEach((p: any) => map.set(p.id, { full_name: p.full_name, phone: p.phone }));
+    }
+    return rows.map((o: any) => ({
+      ...o,
+      buyer: o.buyer_id ? map.get(o.buyer_id) ?? null : null,
+      seller: o.seller_id ? map.get(o.seller_id) ?? null : null,
+    }));
+  }
+
+  // My assigned deliveries (or all when admin)
   const { data: orders = [] } = useQuery({
     queryKey: ["agent-orders", agency?.id, isAdmin],
     enabled: !!user,
     refetchInterval: 8000,
     queryFn: async () => {
-      let q = supabase.from("orders")
-        .select(`
-          id, created_at, status, delivery_address, total_cfa, delivery_fee_fcfa,
-          payment_method, delivery_agency_id, notes, buyer_id, seller_id,
-          order_signatures(role),
-          order_items(id, quantity, unit_price_cfa, title_snapshot)
-        `)
-        .in("status", ["paid","shipped","delivered_by_agent"])
-        .order("created_at", { ascending: false });
+      let q = buildOrdersQuery();
       if (!isAdmin && agency) q = q.eq("delivery_agency_id", agency.id);
       const { data } = await q;
-      const rows = data ?? [];
-      // Fetch buyer/seller profiles in a second lookup (RLS now allows agents).
-      const ids = Array.from(new Set(rows.flatMap((o: any) => [o.buyer_id, o.seller_id]).filter(Boolean))) as string[];
-      const map = new Map<string, { full_name: string | null; phone: string | null }>();
-      if (ids.length) {
-        const { data: profs } = await supabase.from("profiles")
-          .select("id, full_name, phone").in("id", ids);
-        (profs ?? []).forEach((p: any) => map.set(p.id, { full_name: p.full_name, phone: p.phone }));
-      }
-      return rows.map((o: any) => ({
-        ...o,
-        buyer: o.buyer_id ? map.get(o.buyer_id) ?? null : null,
-        seller: o.seller_id ? map.get(o.seller_id) ?? null : null,
-      }));
+      return attachProfiles(data ?? []);
+    },
+  });
+
+  // Unclaimed queue — any active transporter can pick these up.
+  const { data: unclaimedOrders = [] } = useQuery({
+    queryKey: ["unclaimed-orders"],
+    enabled: !!user && (!!agency || !!isAdmin),
+    refetchInterval: 8000,
+    queryFn: async () => {
+      const { data } = await buildOrdersQuery().is("delivery_agency_id", null);
+      return attachProfiles(data ?? []);
     },
   });
 
@@ -132,6 +149,16 @@ function DeliveriesPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const claimMut = useMutation({
+    mutationFn: async (order_id: string) => claimFn({ data: { order_id } }),
+    onSuccess: () => {
+      toast.success("Commande prise en charge — elle apparaît dans « Mes livraisons ».");
+      qc.invalidateQueries({ queryKey: ["unclaimed-orders"] });
+      qc.invalidateQueries({ queryKey: ["agent-orders"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   if (!user) return null;
 
   return (
@@ -173,8 +200,67 @@ function DeliveriesPage() {
         </Card>
       )}
 
+      {(agency?.is_active || isAdmin) && unclaimedOrders.length > 0 && (
+        <Card className="mb-6 border-primary/30 p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-lg font-bold flex items-center gap-2">
+                <Truck className="h-5 w-5 text-primary" />
+                À prendre en charge ({unclaimedOrders.length})
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Commandes payées sans transporteur assigné. Le premier à confirmer récupère la livraison et ses frais.
+              </p>
+            </div>
+          </div>
+          <ul className="divide-y">
+            {unclaimedOrders.map((o: any) => (
+              <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">
+                    <Link to="/orders/$id" params={{ id: o.id }} className="hover:underline">
+                      #{o.id.slice(0, 8)}
+                    </Link>
+                    {o.payment_method === "cod" && (
+                      <Badge className="ml-2 bg-amber-500/15 text-amber-700">COD</Badge>
+                    )}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {dateShort(o.created_at)} · {o.delivery_address || "—"}
+                  </p>
+                  <p className="text-xs">
+                    Poids : {Number(o.total_weight_kg ?? 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} kg
+                    {" · "}Vendeur : {o.seller?.full_name ?? "—"}
+                    {o.seller?.phone && <> · <a href={`tel:${o.seller.phone}`} className="text-primary hover:underline">{o.seller.phone}</a></>}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-muted-foreground">Frais livraison</p>
+                  <p className="font-display text-lg font-bold text-primary">{fcfa(o.delivery_fee_fcfa)}</p>
+                </div>
+                <Button size="sm"
+                  onClick={() => claimMut.mutate(o.id)}
+                  disabled={claimMut.isPending || !agency?.is_active}>
+                  <Truck className="mr-1 h-3.5 w-3.5" />
+                  {claimMut.isPending ? "…" : "Prendre en charge"}
+                </Button>
+              </li>
+            ))}
+          </ul>
+          {!agency?.is_active && !isAdmin && (
+            <p className="mt-2 text-xs text-amber-700">
+              Votre agence doit être activée par un administrateur avant de pouvoir accepter des livraisons.
+            </p>
+          )}
+        </Card>
+      )}
+
       {orders.length === 0 ? (
-        <Card className="p-8 text-center text-muted-foreground">Aucune livraison en cours.</Card>
+        <Card className="p-8 text-center text-muted-foreground">
+          {unclaimedOrders.length === 0
+            ? "Aucune livraison en cours."
+            : "Aucune commande ne vous est assignée. Prenez-en une ci-dessus."}
+        </Card>
       ) : (
         <div className="grid gap-3">
           {orders.map((o: any) => {

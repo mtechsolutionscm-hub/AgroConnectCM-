@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CATEGORIES, fcfa, dateShort } from "@/lib/format";
+import { CATEGORIES, fcfa, dateShort, LIVESTOCK_CATEGORY, LIVESTOCK_SPECIES, LIVESTOCK_PURPOSES, type LivestockDetails } from "@/lib/format";
 import { Pencil, Save, Trash2, Check, X, ShieldCheck, Truck, Factory, Users, ShoppingBasket, Sprout, LayoutDashboard, Wallet, Bell, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { ListingImageUploader } from "@/components/listing-image-uploader";
@@ -116,6 +116,8 @@ type Listing = {
   id: string; title: string; description: string | null; category: string; unit: string;
   price_cfa: number; stock: number; region: string | null; image_url: string | null;
   image_urls: string[]; is_active: boolean; cooperative_id: string | null;
+  weight_kg: number | null;
+  livestock_details: LivestockDetails | null;
 };
 
 function FarmerCms() {
@@ -124,7 +126,7 @@ function FarmerCms() {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Partial<Listing>>({});
   const [creating, setCreating] = useState(false);
-  const emptyNew: Partial<Listing> = { title: "", description: "", category: CATEGORIES[0], unit: "kg", price_cfa: 1000, stock: 10, region: "", image_urls: [], is_active: true };
+  const emptyNew: Partial<Listing> = { title: "", description: "", category: CATEGORIES[0], unit: "kg", price_cfa: 1000, stock: 10, weight_kg: 1, region: "", image_urls: [], is_active: true, livestock_details: null };
   const [newRow, setNewRow] = useState<Partial<Listing>>(emptyNew);
 
   const { data: listings = [] } = useQuery({
@@ -154,6 +156,8 @@ function FarmerCms() {
     const { error } = await supabase.from("listings").update({
       title: draft.title!, description: draft.description ?? null, category: draft.category!, unit: draft.unit!,
       price_cfa: Number(draft.price_cfa) || 0, stock: Number(draft.stock) || 0, region: draft.region ?? null,
+      weight_kg: Math.max(0.01, Number(draft.weight_kg) || 1),
+      livestock_details: draft.category === LIVESTOCK_CATEGORY ? (draft.livestock_details ?? {}) : null,
       image_urls: imgs, image_url: imgs[0] ?? null, is_active: !!draft.is_active,
     }).eq("id", editing);
     if (error) return toast.error(error.message);
@@ -172,6 +176,8 @@ function FarmerCms() {
       seller_id: user.id, title: newRow.title!, description: newRow.description ?? null,
       category: newRow.category!, unit: newRow.unit!, price_cfa: Number(newRow.price_cfa) || 0,
       stock: Number(newRow.stock) || 0, region: newRow.region ?? null,
+      weight_kg: Math.max(0.01, Number(newRow.weight_kg) || 1),
+      livestock_details: newRow.category === LIVESTOCK_CATEGORY ? (newRow.livestock_details ?? {}) : null,
       image_urls: imgs, image_url: imgs[0] ?? null,
       is_active: isActive,
     });
@@ -237,21 +243,79 @@ function FarmerCms() {
 function ListingForm({ value, onChange, onSubmit, submitLabel }: { value: Partial<Listing>; onChange: (v: Partial<Listing>) => void; onSubmit: () => void; submitLabel: string }) {
   const imgs = (value.image_urls ?? []) as string[];
   const canSubmit = !value.is_active || (imgs.length >= 5 && imgs.length <= 10);
+  const isLivestock = value.category === LIVESTOCK_CATEGORY;
+  const ls: LivestockDetails = value.livestock_details ?? {};
+  const setLs = (patch: Partial<LivestockDetails>) => onChange({ ...value, livestock_details: { ...ls, ...patch } });
   return (
     <Card className="border-primary/30 bg-primary/5 p-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2"><Label>Titre</Label><Input value={value.title ?? ""} onChange={(e) => onChange({ ...value, title: e.target.value })} /></div>
-        <div className="sm:col-span-2"><Label>Description</Label><Textarea value={value.description ?? ""} onChange={(e) => onChange({ ...value, description: e.target.value })} /></div>
+        <div className="sm:col-span-2"><Label>Description</Label><Textarea rows={3} value={value.description ?? ""} onChange={(e) => onChange({ ...value, description: e.target.value })} placeholder={isLivestock ? "Ex : Chèvre de race sahélienne élevée à Ngaoundéré. Femelle de 2 ans, ~35 kg, vaccinée et vermifugée…" : undefined} /></div>
         <div><Label>Catégorie</Label>
           <Select value={value.category ?? CATEGORIES[0]} onValueChange={(v) => onChange({ ...value, category: v })}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>{CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
           </Select>
         </div>
-        <div><Label>Unité</Label><Input value={value.unit ?? "kg"} onChange={(e) => onChange({ ...value, unit: e.target.value })} /></div>
+        <div><Label>Unité</Label><Input value={value.unit ?? "kg"} onChange={(e) => onChange({ ...value, unit: e.target.value })} placeholder={isLivestock ? "tête" : "kg"} /></div>
         <div><Label>Prix (FCFA)</Label><Input type="number" value={value.price_cfa ?? 0} onChange={(e) => onChange({ ...value, price_cfa: +e.target.value })} /></div>
-        <div><Label>Stock</Label><Input type="number" value={value.stock ?? 0} onChange={(e) => onChange({ ...value, stock: +e.target.value })} /></div>
-        <div className="sm:col-span-2"><Label>Région</Label><Input value={value.region ?? ""} onChange={(e) => onChange({ ...value, region: e.target.value })} /></div>
+        <div><Label>Quantité disponible</Label><Input type="number" value={value.stock ?? 0} onChange={(e) => onChange({ ...value, stock: +e.target.value })} /></div>
+        <div>
+          <Label>Poids par unité (kg) *</Label>
+          <Input type="number" step="0.1" min="0.01"
+            value={value.weight_kg ?? 1}
+            onChange={(e) => onChange({ ...value, weight_kg: +e.target.value })} />
+          <p className="mt-1 text-[11px] text-muted-foreground">Sert au calcul automatique des frais de livraison.</p>
+        </div>
+        <div><Label>Région</Label><Input value={value.region ?? ""} onChange={(e) => onChange({ ...value, region: e.target.value })} /></div>
+
+        {isLivestock && (
+          <div className="rounded-lg border border-primary/40 bg-background p-3 sm:col-span-2">
+            <p className="mb-3 font-display text-sm font-bold text-primary">🐄 Fiche animal</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <Label>Espèce</Label>
+                <Select value={ls.species ?? ""} onValueChange={(v) => setLs({ species: v })}>
+                  <SelectTrigger><SelectValue placeholder="Bovin, ovin…" /></SelectTrigger>
+                  <SelectContent>{LIVESTOCK_SPECIES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div><Label>Race</Label><Input value={ls.race ?? ""} onChange={(e) => setLs({ race: e.target.value })} placeholder="Ex : Sahélienne, Peuhl…" /></div>
+              <div>
+                <Label>Sexe</Label>
+                <Select value={ls.sex ?? ""} onValueChange={(v) => setLs({ sex: v as any })}>
+                  <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="M">Mâle</SelectItem>
+                    <SelectItem value="F">Femelle</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div><Label>Âge</Label><Input value={ls.age ?? ""} onChange={(e) => setLs({ age: e.target.value })} placeholder="Ex : 2 ans, 6 mois" /></div>
+              <div><Label>Taille (cm, optionnel)</Label><Input type="number" value={ls.height_cm ?? ""} onChange={(e) => setLs({ height_cm: +e.target.value })} /></div>
+              <div>
+                <Label>Destination</Label>
+                <Select value={ls.purpose ?? ""} onValueChange={(v) => setLs({ purpose: v })}>
+                  <SelectTrigger><SelectValue placeholder="Repro, viande, lait…" /></SelectTrigger>
+                  <SelectContent>{LIVESTOCK_PURPOSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="sm:col-span-2"><Label>Rendement (si applicable)</Label>
+                <Input value={ls.yield_note ?? ""} onChange={(e) => setLs({ yield_note: e.target.value })}
+                  placeholder="Ex : 5 L de lait/jour · 12 œufs/semaine" /></div>
+              <div className="sm:col-span-2"><Label>État sanitaire</Label>
+                <Input value={ls.health_status ?? ""} onChange={(e) => setLs({ health_status: e.target.value })}
+                  placeholder="Ex : Bonne santé, sous surveillance vétérinaire" /></div>
+              <div className="flex items-center gap-2"><Switch checked={!!ls.vaccinated} onCheckedChange={(v) => setLs({ vaccinated: v })} /><span className="text-sm">Vacciné</span></div>
+              <div className="flex items-center gap-2"><Switch checked={!!ls.vaccine_book} onCheckedChange={(v) => setLs({ vaccine_book: v })} /><span className="text-sm">Carnet de vaccination</span></div>
+              <div className="flex items-center gap-2"><Switch checked={!!ls.dewormed} onCheckedChange={(v) => setLs({ dewormed: v })} /><span className="text-sm">Vermifugé</span></div>
+              <div className="flex items-center gap-2"><Switch checked={!!ls.delivery_available} onCheckedChange={(v) => setLs({ delivery_available: v })} /><span className="text-sm">Livraison possible</span></div>
+              <div><Label>Département</Label><Input value={ls.department ?? ""} onChange={(e) => setLs({ department: e.target.value })} /></div>
+              <div><Label>Commune</Label><Input value={ls.commune ?? ""} onChange={(e) => setLs({ commune: e.target.value })} /></div>
+            </div>
+          </div>
+        )}
+
         <div className="sm:col-span-2">
           <Label className="mb-2 block">Photos du produit (5 à 10, 5 Mo max chacune)</Label>
           <ListingImageUploader

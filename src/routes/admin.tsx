@@ -778,8 +778,8 @@ function AdminPage() {
         </DialogContent>
       </Dialog>
 
-    </BackofficeShell>
-
+    </div>
+    </div>
   );
 }
 

@@ -17,15 +17,15 @@ import {
   updatePlatformSettings, setAgencyActive, listAdminAgencies,
   listAdminDisputes, resolveDispute, createAgency, reviewAgency,
   listAdminOrders, listAdminUsers, setUserRole, listAdminTransactions,
+  updateAgencyFeeTiers,
 } from "@/lib/admin.functions";
 import { adminTakeoverDelivery } from "@/lib/checkout.functions";
 import { generateCoopCredentials } from "@/lib/coop-auth.functions";
 import { seedDemoData } from "@/lib/demo-seed.functions";
 import { reconcileNotchpayNow } from "@/lib/notchpay-admin.functions";
-import { fcfa, dateShort } from "@/lib/format";
-import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet, Database, RefreshCw, UserCog, Check, X, LayoutDashboard, ImageIcon, Radio, Printer, Download, Share2 } from "lucide-react";
+import { fcfa, dateShort, pickTierFee, type FeeTier } from "@/lib/format";
+import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet, Database, RefreshCw, UserCog, Check, X, LayoutDashboard, ImageIcon, Radio, Printer, Download, Share2, Scale, Sparkles, FileText, Plus, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { BackofficeShell } from "@/components/backoffice-shell";
 import { AdminOverview } from "@/components/admin-overview";
 import { AdminListings } from "@/components/admin-listings";
 

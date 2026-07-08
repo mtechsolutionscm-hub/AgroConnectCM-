@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { fcfa, dateShort } from "@/lib/format";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
-import { signDelivery, upsertMyDeliveryAgency, chargeCodOrderMomo } from "@/lib/checkout.functions";
+import { signDelivery, upsertMyDeliveryAgency, chargeCodOrderMomo, claimDelivery } from "@/lib/checkout.functions";
 import { Truck, Building2, CheckCircle2, Radio, Smartphone } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useAgentTracker } from "@/hooks/use-agent-tracker";

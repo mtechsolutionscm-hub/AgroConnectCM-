@@ -126,7 +126,7 @@ function FarmerCms() {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Partial<Listing>>({});
   const [creating, setCreating] = useState(false);
-  const emptyNew: Partial<Listing> = { title: "", description: "", category: CATEGORIES[0], unit: "kg", price_cfa: 1000, stock: 10, region: "", image_urls: [], is_active: true };
+  const emptyNew: Partial<Listing> = { title: "", description: "", category: CATEGORIES[0], unit: "kg", price_cfa: 1000, stock: 10, weight_kg: 1, region: "", image_urls: [], is_active: true, livestock_details: null };
   const [newRow, setNewRow] = useState<Partial<Listing>>(emptyNew);
 
   const { data: listings = [] } = useQuery({

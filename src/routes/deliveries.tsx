@@ -32,6 +32,7 @@ function DeliveriesPage() {
   const signFn = useServerFn(signDelivery);
   const upsertFn = useServerFn(upsertMyDeliveryAgency);
   const chargeCodFn = useServerFn(chargeCodOrderMomo);
+  const claimFn = useServerFn(claimDelivery);
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
 

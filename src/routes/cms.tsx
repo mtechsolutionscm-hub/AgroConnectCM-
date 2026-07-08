@@ -156,6 +156,8 @@ function FarmerCms() {
     const { error } = await supabase.from("listings").update({
       title: draft.title!, description: draft.description ?? null, category: draft.category!, unit: draft.unit!,
       price_cfa: Number(draft.price_cfa) || 0, stock: Number(draft.stock) || 0, region: draft.region ?? null,
+      weight_kg: Math.max(0.01, Number(draft.weight_kg) || 1),
+      livestock_details: draft.category === LIVESTOCK_CATEGORY ? (draft.livestock_details ?? {}) : null,
       image_urls: imgs, image_url: imgs[0] ?? null, is_active: !!draft.is_active,
     }).eq("id", editing);
     if (error) return toast.error(error.message);
@@ -174,6 +176,8 @@ function FarmerCms() {
       seller_id: user.id, title: newRow.title!, description: newRow.description ?? null,
       category: newRow.category!, unit: newRow.unit!, price_cfa: Number(newRow.price_cfa) || 0,
       stock: Number(newRow.stock) || 0, region: newRow.region ?? null,
+      weight_kg: Math.max(0.01, Number(newRow.weight_kg) || 1),
+      livestock_details: newRow.category === LIVESTOCK_CATEGORY ? (newRow.livestock_details ?? {}) : null,
       image_urls: imgs, image_url: imgs[0] ?? null,
       is_active: isActive,
     });

@@ -200,8 +200,67 @@ function DeliveriesPage() {
         </Card>
       )}
 
+      {(agency?.is_active || isAdmin) && unclaimedOrders.length > 0 && (
+        <Card className="mb-6 border-primary/30 p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-lg font-bold flex items-center gap-2">
+                <Truck className="h-5 w-5 text-primary" />
+                À prendre en charge ({unclaimedOrders.length})
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Commandes payées sans transporteur assigné. Le premier à confirmer récupère la livraison et ses frais.
+              </p>
+            </div>
+          </div>
+          <ul className="divide-y">
+            {unclaimedOrders.map((o: any) => (
+              <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">
+                    <Link to="/orders/$id" params={{ id: o.id }} className="hover:underline">
+                      #{o.id.slice(0, 8)}
+                    </Link>
+                    {o.payment_method === "cod" && (
+                      <Badge className="ml-2 bg-amber-500/15 text-amber-700">COD</Badge>
+                    )}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {dateShort(o.created_at)} · {o.delivery_address || "—"}
+                  </p>
+                  <p className="text-xs">
+                    Poids : {Number(o.total_weight_kg ?? 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} kg
+                    {" · "}Vendeur : {o.seller?.full_name ?? "—"}
+                    {o.seller?.phone && <> · <a href={`tel:${o.seller.phone}`} className="text-primary hover:underline">{o.seller.phone}</a></>}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-muted-foreground">Frais livraison</p>
+                  <p className="font-display text-lg font-bold text-primary">{fcfa(o.delivery_fee_fcfa)}</p>
+                </div>
+                <Button size="sm"
+                  onClick={() => claimMut.mutate(o.id)}
+                  disabled={claimMut.isPending || !agency?.is_active}>
+                  <Truck className="mr-1 h-3.5 w-3.5" />
+                  {claimMut.isPending ? "…" : "Prendre en charge"}
+                </Button>
+              </li>
+            ))}
+          </ul>
+          {!agency?.is_active && !isAdmin && (
+            <p className="mt-2 text-xs text-amber-700">
+              Votre agence doit être activée par un administrateur avant de pouvoir accepter des livraisons.
+            </p>
+          )}
+        </Card>
+      )}
+
       {orders.length === 0 ? (
-        <Card className="p-8 text-center text-muted-foreground">Aucune livraison en cours.</Card>
+        <Card className="p-8 text-center text-muted-foreground">
+          {unclaimedOrders.length === 0
+            ? "Aucune livraison en cours."
+            : "Aucune commande ne vous est assignée. Prenez-en une ci-dessus."}
+        </Card>
       ) : (
         <div className="grid gap-3">
           {orders.map((o: any) => {

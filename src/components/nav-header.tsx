@@ -68,10 +68,28 @@ export function NavHeader() {
                 </Link>
               )}
               {isAdmin && (
-                <Link to="/admin" className="hidden md:inline-flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-semibold text-primary hover:bg-primary/10" title="Administration">
-                  <ShieldCheck className="h-4 w-4" />
-                  <span className="hidden lg:inline">Admin</span>
-                </Link>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button className="hidden md:inline-flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-semibold text-primary hover:bg-primary/10" title="Menu admin">
+                      <ShieldCheck className="h-4 w-4" />
+                      <span className="hidden lg:inline">Admin</span>
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuLabel>Console admin</DropdownMenuLabel>
+                    <DropdownMenuItem asChild><Link to="/admin"><LayoutDashboard className="mr-2 h-4 w-4" />Vue d'ensemble</Link></DropdownMenuItem>
+                    <DropdownMenuItem asChild><Link to="/admin"><Package className="mr-2 h-4 w-4" />Commandes</Link></DropdownMenuItem>
+                    <DropdownMenuItem asChild><Link to="/admin"><AlertTriangle className="mr-2 h-4 w-4" />Litiges</Link></DropdownMenuItem>
+                    <DropdownMenuItem asChild><Link to="/admin"><Truck className="mr-2 h-4 w-4" />Agences</Link></DropdownMenuItem>
+                    <DropdownMenuItem asChild><Link to="/admin"><UserCog className="mr-2 h-4 w-4" />Utilisateurs & rôles</Link></DropdownMenuItem>
+                    <DropdownMenuItem asChild><Link to="/admin"><Wallet className="mr-2 h-4 w-4" />Transactions</Link></DropdownMenuItem>
+                    <DropdownMenuItem asChild><Link to="/admin"><Settings2 className="mr-2 h-4 w-4" />Paramètres</Link></DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild><Link to="/admin/focal-points"><Users className="mr-2 h-4 w-4" />Points focaux</Link></DropdownMenuItem>
+                    <DropdownMenuItem asChild><Link to="/deliveries"><Truck className="mr-2 h-4 w-4" />Livraisons</Link></DropdownMenuItem>
+                    <DropdownMenuItem asChild><Link to="/cms"><FileText className="mr-2 h-4 w-4" />CMS contenu</Link></DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
               <Link to="/notifications" className="relative rounded-lg p-2 hover:bg-muted" aria-label="Notifications">
 

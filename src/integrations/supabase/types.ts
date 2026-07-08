@@ -386,6 +386,7 @@ export type Database = {
           capacity_kg: number | null
           created_at: string
           fare_label: string | null
+          fee_tiers: Json
           id: string
           is_active: boolean
           name: string
@@ -407,6 +408,7 @@ export type Database = {
           capacity_kg?: number | null
           created_at?: string
           fare_label?: string | null
+          fee_tiers?: Json
           id?: string
           is_active?: boolean
           name: string
@@ -428,6 +430,7 @@ export type Database = {
           capacity_kg?: number | null
           created_at?: string
           fare_label?: string | null
+          fee_tiers?: Json
           id?: string
           is_active?: boolean
           name?: string
@@ -720,6 +723,7 @@ export type Database = {
           image_url: string | null
           image_urls: string[]
           is_active: boolean
+          livestock_details: Json | null
           price_cfa: number
           product_catalog_id: string | null
           region: string | null
@@ -729,6 +733,7 @@ export type Database = {
           title: string
           unit: string
           updated_at: string
+          weight_kg: number
         }
         Insert: {
           category: string
@@ -741,6 +746,7 @@ export type Database = {
           image_url?: string | null
           image_urls?: string[]
           is_active?: boolean
+          livestock_details?: Json | null
           price_cfa: number
           product_catalog_id?: string | null
           region?: string | null
@@ -750,6 +756,7 @@ export type Database = {
           title: string
           unit?: string
           updated_at?: string
+          weight_kg?: number
         }
         Update: {
           category?: string
@@ -762,6 +769,7 @@ export type Database = {
           image_url?: string | null
           image_urls?: string[]
           is_active?: boolean
+          livestock_details?: Json | null
           price_cfa?: number
           product_catalog_id?: string | null
           region?: string | null
@@ -771,6 +779,7 @@ export type Database = {
           title?: string
           unit?: string
           updated_at?: string
+          weight_kg?: number
         }
         Relationships: [
           {
@@ -1141,6 +1150,7 @@ export type Database = {
           settled_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           total_cfa: number
+          total_weight_kg: number
           updated_at: string
         }
         Insert: {
@@ -1163,6 +1173,7 @@ export type Database = {
           settled_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           total_cfa?: number
+          total_weight_kg?: number
           updated_at?: string
         }
         Update: {
@@ -1185,6 +1196,7 @@ export type Database = {
           settled_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           total_cfa?: number
+          total_weight_kg?: number
           updated_at?: string
         }
         Relationships: [

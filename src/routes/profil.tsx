@@ -83,6 +83,13 @@ function Profil() {
     <div className="container-app py-10">
       <h1 className="mb-6 font-display text-3xl font-bold">Mon profil</h1>
 
+      {(roles.includes("admin") || roles.includes("transporter")) && (
+        <div className="mb-6">
+          <OrdersLiveWidget />
+        </div>
+      )}
+
+
       <Tabs defaultValue="info">
         <TabsList>
           <TabsTrigger value="info">Informations</TabsTrigger>

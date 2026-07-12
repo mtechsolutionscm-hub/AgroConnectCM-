@@ -561,6 +561,73 @@ export type Database = {
         }
         Relationships: []
       }
+      general_ledger: {
+        Row: {
+          account: string
+          category: string
+          created_at: string
+          credit_fcfa: number
+          debit_fcfa: number
+          description: string | null
+          entry_group: string
+          id: number
+          metadata: Json
+          related_order_id: string | null
+          related_tx_id: string | null
+          wallet_id: string | null
+        }
+        Insert: {
+          account: string
+          category: string
+          created_at?: string
+          credit_fcfa?: number
+          debit_fcfa?: number
+          description?: string | null
+          entry_group?: string
+          id?: number
+          metadata?: Json
+          related_order_id?: string | null
+          related_tx_id?: string | null
+          wallet_id?: string | null
+        }
+        Update: {
+          account?: string
+          category?: string
+          created_at?: string
+          credit_fcfa?: number
+          debit_fcfa?: number
+          description?: string | null
+          entry_group?: string
+          id?: number
+          metadata?: Json
+          related_order_id?: string | null
+          related_tx_id?: string | null
+          wallet_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "general_ledger_related_tx_id_fkey"
+            columns: ["related_tx_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "general_ledger_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
+            referencedRelation: "v_wallet_reconciliation"
+            referencedColumns: ["wallet_id"]
+          },
+          {
+            foreignKeyName: "general_ledger_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
+            referencedRelation: "wallets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       geo_communes: {
         Row: {
           code: string
@@ -1216,6 +1283,82 @@ export type Database = {
           },
         ]
       }
+      payout_requests: {
+        Row: {
+          admin_note: string | null
+          amount_fcfa: number
+          channel: string
+          created_at: string
+          hold_tx_id: string | null
+          id: string
+          phone: string
+          provider: string | null
+          provider_ref: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["payout_status"]
+          updated_at: string
+          user_id: string
+          wallet_id: string
+        }
+        Insert: {
+          admin_note?: string | null
+          amount_fcfa: number
+          channel: string
+          created_at?: string
+          hold_tx_id?: string | null
+          id?: string
+          phone: string
+          provider?: string | null
+          provider_ref?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["payout_status"]
+          updated_at?: string
+          user_id: string
+          wallet_id: string
+        }
+        Update: {
+          admin_note?: string | null
+          amount_fcfa?: number
+          channel?: string
+          created_at?: string
+          hold_tx_id?: string | null
+          id?: string
+          phone?: string
+          provider?: string | null
+          provider_ref?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["payout_status"]
+          updated_at?: string
+          user_id?: string
+          wallet_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payout_requests_hold_tx_id_fkey"
+            columns: ["hold_tx_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payout_requests_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
+            referencedRelation: "v_wallet_reconciliation"
+            referencedColumns: ["wallet_id"]
+          },
+          {
+            foreignKeyName: "payout_requests_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
+            referencedRelation: "wallets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       platform_settings: {
         Row: {
           id: boolean
@@ -1744,8 +1887,22 @@ export type Database = {
             foreignKeyName: "wallet_transactions_related_wallet_id_fkey"
             columns: ["related_wallet_id"]
             isOneToOne: false
+            referencedRelation: "v_wallet_reconciliation"
+            referencedColumns: ["wallet_id"]
+          },
+          {
+            foreignKeyName: "wallet_transactions_related_wallet_id_fkey"
+            columns: ["related_wallet_id"]
+            isOneToOne: false
             referencedRelation: "wallets"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_transactions_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
+            referencedRelation: "v_wallet_reconciliation"
+            referencedColumns: ["wallet_id"]
           },
           {
             foreignKeyName: "wallet_transactions_wallet_id_fkey"
@@ -1794,7 +1951,19 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      v_wallet_reconciliation: {
+        Row: {
+          delta: number | null
+          kind: Database["public"]["Enums"]["wallet_kind"] | null
+          label: string | null
+          ledger_balance: number | null
+          owner_id: string | null
+          owner_kind: Database["public"]["Enums"]["wallet_owner_kind"] | null
+          wallet_balance: number | null
+          wallet_id: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       available_points: { Args: { _user: string }; Returns: number }
@@ -1852,6 +2021,13 @@ export type Database = {
         | "cancelled"
         | "refunded"
       payment_method: "momo" | "wallet" | "cod"
+      payout_status:
+        | "pending"
+        | "approved"
+        | "processing"
+        | "paid"
+        | "rejected"
+        | "failed"
       point_direction: "earn" | "redeem"
       point_status: "pending" | "available" | "used" | "void"
       role_request_status: "pending" | "approved" | "rejected"
@@ -2041,6 +2217,14 @@ export const Constants = {
         "refunded",
       ],
       payment_method: ["momo", "wallet", "cod"],
+      payout_status: [
+        "pending",
+        "approved",
+        "processing",
+        "paid",
+        "rejected",
+        "failed",
+      ],
       point_direction: ["earn", "redeem"],
       point_status: ["pending", "available", "used", "void"],
       role_request_status: ["pending", "approved", "rejected"],

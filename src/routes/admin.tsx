@@ -686,6 +686,12 @@ function AdminPage() {
           </Card>
         </TabsContent>
 
+        <TabsContent value="ledger">
+          <LedgerPanel />
+        </TabsContent>
+
+
+
         <TabsContent value="demo">
           <Card className="max-w-2xl p-6">
             <div className="mb-4 flex items-center gap-2">

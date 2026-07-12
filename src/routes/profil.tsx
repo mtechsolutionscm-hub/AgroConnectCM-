@@ -12,6 +12,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Clock } from "lucide-react";
 import { toast } from "sonner";
 import { getRoleMeta, SELF_ASSIGNABLE_ROLES } from "./profil.roles";
+import { OrdersLiveWidget } from "@/components/orders-live-widget";
+
 
 export const Route = createFileRoute("/profil")({
   head: () => ({ meta: [{ title: "Mon profil — AgroConnect" }] }),

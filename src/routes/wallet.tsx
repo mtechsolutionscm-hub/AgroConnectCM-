@@ -24,6 +24,8 @@ import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { chargeNotchpayTopup } from "@/lib/notchpay.functions";
 import { redeemPoints } from "@/lib/checkout.functions";
+import { requestPayout } from "@/lib/wallet-payout.functions";
+
 
 import { RedirectRoles } from "@/components/redirect-roles";
 
@@ -225,6 +227,7 @@ function WalletCard({
 
       <div className="mt-4 flex flex-wrap gap-2">
         <NotchpayTopupButton wallet={wallet} />
+        <PayoutRequestButton wallet={wallet} />
         <TxDialog wallet={wallet} defaultDirection="credit" onDone={onChange}
           trigger={<Button size="sm" variant="outline"><ArrowDownLeft className="mr-1 h-4 w-4" />Dépôt</Button>} />
         <TxDialog wallet={wallet} defaultDirection="debit" onDone={onChange}
@@ -235,6 +238,78 @@ function WalletCard({
     </Card>
   );
 }
+
+function PayoutRequestButton({ wallet }: { wallet: Wallet }) {
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState("");
+  const [channel, setChannel] = useState<"cm.mtn" | "cm.orange">("cm.mtn");
+  const [phone, setPhone] = useState("");
+  const qc = useQueryClient();
+  const requestFn = useServerFn(requestPayout);
+
+  const mut = useMutation({
+    mutationFn: async () => {
+      const amt = Math.round(Number(amount));
+      if (!amt || amt <= 0) throw new Error("Montant invalide");
+      if (amt > Number(wallet.balance_fcfa)) throw new Error("Solde insuffisant");
+      if (!/^\+?\d{8,15}$/.test(phone.replace(/\s+/g, ""))) throw new Error("Numéro invalide");
+      return requestFn({ data: { wallet_id: wallet.id, amount_fcfa: amt, channel, phone } });
+    },
+    onSuccess: () => {
+      toast.success("Demande envoyée à l'administrateur pour validation");
+      setOpen(false); setAmount(""); setPhone("");
+      qc.invalidateQueries({ queryKey: ["wallets"] });
+      qc.invalidateQueries({ queryKey: ["wtx"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (wallet.kind === "savings") return null;
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="outline">
+          <Smartphone className="mr-1 h-4 w-4" />Retrait MoMo
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Retirer sur Mobile Money</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <p className="text-xs text-muted-foreground">
+            Solde disponible : <strong>{fcfa(Number(wallet.balance_fcfa))}</strong>.
+            Votre demande sera examinée puis versée sur le numéro indiqué.
+          </p>
+          <div>
+            <Label>Montant (FCFA)</Label>
+            <Input type="number" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} />
+          </div>
+          <div>
+            <Label>Opérateur</Label>
+            <Select value={channel} onValueChange={(v) => setChannel(v as any)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="cm.mtn">MTN Mobile Money</SelectItem>
+                <SelectItem value="cm.orange">Orange Money</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>Numéro de téléphone</Label>
+            <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+237 6XX XX XX XX" />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>Annuler</Button>
+          <Button onClick={() => mut.mutate()} disabled={mut.isPending}>
+            {mut.isPending ? "…" : "Envoyer la demande"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 
 function NotchpayTopupButton({ wallet }: { wallet: Wallet }) {
   const [open, setOpen] = useState(false);

@@ -12,6 +12,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Clock } from "lucide-react";
 import { toast } from "sonner";
 import { getRoleMeta, SELF_ASSIGNABLE_ROLES } from "./profil.roles";
+import { OrdersLiveWidget } from "@/components/orders-live-widget";
+
 
 export const Route = createFileRoute("/profil")({
   head: () => ({ meta: [{ title: "Mon profil — AgroConnect" }] }),
@@ -80,6 +82,13 @@ function Profil() {
   return (
     <div className="container-app py-10">
       <h1 className="mb-6 font-display text-3xl font-bold">Mon profil</h1>
+
+      {(roles.includes("admin") || roles.includes("transporter")) && (
+        <div className="mb-6">
+          <OrdersLiveWidget />
+        </div>
+      )}
+
 
       <Tabs defaultValue="info">
         <TabsList>

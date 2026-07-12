@@ -112,6 +112,18 @@ function DeliveriesPage() {
   const [proofUploading, setProofUploading] = useState(false);
   const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null);
   const trackStatus = useAgentTracker(trackingOrderId, !!trackingOrderId);
+
+  // Auto-enable tracking as soon as an assigned order is paid/shipped.
+  useEffect(() => {
+    if (trackingOrderId) return;
+    const auto = (orders as any[]).find((o) =>
+      o.delivery_agency_id === agency?.id &&
+      (o.status === "paid" || o.status === "shipped") &&
+      !(o.order_signatures ?? []).some((s: any) => s.role === "agent"),
+    );
+    if (auto) setTrackingOrderId(auto.id);
+  }, [orders, agency?.id, trackingOrderId]);
+
   const sig = useMutation({
     mutationFn: async () => {
       let proof_url: string | undefined = proofLink.trim() || undefined;

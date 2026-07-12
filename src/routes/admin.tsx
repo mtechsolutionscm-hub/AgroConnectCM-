@@ -23,6 +23,9 @@ import { adminTakeoverDelivery } from "@/lib/checkout.functions";
 import { generateCoopCredentials } from "@/lib/coop-auth.functions";
 import { seedDemoData } from "@/lib/demo-seed.functions";
 import { reconcileNotchpayNow } from "@/lib/notchpay-admin.functions";
+import * as adminLedgerFns from "@/lib/admin-ledger.functions";
+import * as walletPayoutFns from "@/lib/wallet-payout.functions";
+
 import { fcfa, dateShort, pickTierFee, type FeeTier } from "@/lib/format";
 import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet, Database, RefreshCw, UserCog, Check, X, LayoutDashboard, ImageIcon, Radio, Printer, Download, Share2, Scale, Sparkles, FileText, Plus, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -302,8 +305,10 @@ function AdminPage() {
             <TabsTrigger value="users"><Users className="mr-1 h-4 w-4" />Utilisateurs ({adminUsers.length})</TabsTrigger>
             <TabsTrigger value="role-requests"><UserCog className="mr-1 h-4 w-4" />Rôles ({pendingRoleRequests.length})</TabsTrigger>
             <TabsTrigger value="transactions"><Wallet className="mr-1 h-4 w-4" />Transactions</TabsTrigger>
+            <TabsTrigger value="ledger"><FileText className="mr-1 h-4 w-4" />Grand livre</TabsTrigger>
             <TabsTrigger value="settings"><Settings2 className="mr-1 h-4 w-4" />Paramètres</TabsTrigger>
             <TabsTrigger value="demo"><Database className="mr-1 h-4 w-4" />Démo</TabsTrigger>
+
           </TabsList>
         </div>
 
@@ -684,6 +689,12 @@ function AdminPage() {
           </Card>
         </TabsContent>
 
+        <TabsContent value="ledger">
+          <LedgerPanel />
+        </TabsContent>
+
+
+
         <TabsContent value="demo">
           <Card className="max-w-2xl p-6">
             <div className="mb-4 flex items-center gap-2">
@@ -797,6 +808,131 @@ function ReconcileButton() {
     </Button>
   );
 }
+
+function LedgerPanel() {
+  const exportFn = useServerFn(adminLedgerFns.exportLedgerCsv);
+  const reconFn = useServerFn(adminLedgerFns.walletReconciliation);
+  const decideFn = useServerFn(walletPayoutFns.decidePayout);
+  const qc = useQueryClient();
+
+  const { data: recon } = useQuery({
+    queryKey: ["admin-recon"],
+    queryFn: async () => reconFn(),
+    refetchInterval: 30000,
+  });
+  const { data: payouts = [] } = useQuery({
+    queryKey: ["admin-payouts"],
+    queryFn: async () => {
+      const { data } = await supabase.from("payout_requests")
+        .select("*").order("created_at", { ascending: false }).limit(50);
+      return data ?? [];
+    },
+    refetchInterval: 10000,
+  });
+
+  const decide = useMutation({
+    mutationFn: async (v: { payout_id: string; action: "approve" | "reject"; note?: string }) =>
+      decideFn({ data: v }),
+    onSuccess: () => {
+      toast.success("Traité");
+      qc.invalidateQueries({ queryKey: ["admin-payouts"] });
+      qc.invalidateQueries({ queryKey: ["admin-recon"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const downloadCsv = useMutation({
+    mutationFn: async () => exportFn({ data: {} }),
+    onSuccess: (r: any) => {
+      const blob = new Blob([r.csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `grand-livre-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success(`${r.count} écritures exportées`);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const mismatches = (recon as any)?.mismatches ?? [];
+  const pending = payouts.filter((p: any) => p.status === "pending");
+
+  return (
+    <div className="space-y-4">
+      <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <div>
+          <h3 className="font-display text-sm font-bold">Rapprochement portefeuilles ↔ grand livre</h3>
+          <p className="text-xs text-muted-foreground">
+            Solde total wallets : <strong>{fcfa((recon as any)?.total_wallet_balance ?? 0)}</strong>
+            {" · "}Grand livre : <strong>{fcfa((recon as any)?.total_ledger_balance ?? 0)}</strong>
+            {" · "}Écarts : <strong className={mismatches.length ? "text-destructive" : "text-emerald-700"}>{mismatches.length}</strong>
+          </p>
+        </div>
+        <Button size="sm" onClick={() => downloadCsv.mutate()} disabled={downloadCsv.isPending}>
+          <Download className="mr-2 h-4 w-4" />Exporter CSV (30j)
+        </Button>
+      </Card>
+
+      {mismatches.length > 0 && (
+        <Card className="border-destructive/30 p-4">
+          <h4 className="mb-2 font-semibold text-destructive">⚠️ Portefeuilles avec écart</h4>
+          <ul className="divide-y text-sm">
+            {mismatches.slice(0, 10).map((m: any) => (
+              <li key={m.wallet_id} className="flex justify-between py-2">
+                <span className="font-mono text-xs">{m.owner_kind}:{String(m.owner_id).slice(0,8)}:{m.kind}</span>
+                <span>Wallet {fcfa(m.wallet_balance)} · Ledger {fcfa(m.ledger_balance)} · Δ <strong className="text-destructive">{fcfa(m.delta)}</strong></span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      <Card className="p-4">
+        <h3 className="mb-3 font-display text-sm font-bold">Demandes de retrait ({pending.length} en attente)</h3>
+        {payouts.length === 0 ? (
+          <p className="py-4 text-center text-sm text-muted-foreground">Aucune demande.</p>
+        ) : (
+          <ul className="divide-y">
+            {payouts.map((p: any) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                <div>
+                  <p className="font-semibold">{fcfa(p.amount_fcfa)} · {p.channel} · {p.phone}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {dateShort(p.created_at)} · demande de {String(p.user_id).slice(0, 8)}
+                    {p.admin_note && ` · Note : ${p.admin_note}`}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant={p.status === "paid" ? "default" : p.status === "rejected" ? "destructive" : "outline"}>
+                    {p.status}
+                  </Badge>
+                  {p.status === "pending" && (
+                    <>
+                      <Button size="sm" onClick={() => decide.mutate({ payout_id: p.id, action: "approve" })} disabled={decide.isPending}>
+                        <Check className="h-4 w-4" />
+                      </Button>
+                      <Button size="sm" variant="destructive"
+                        onClick={() => {
+                          const note = prompt("Motif du refus (optionnel)") || undefined;
+                          decide.mutate({ payout_id: p.id, action: "reject", note });
+                        }}
+                        disabled={decide.isPending}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}
+
 
 function CredRow({ label, value }: { label: string; value: string }) {
   return (

@@ -18,7 +18,7 @@ export const listAllWallets = createServerFn({ method: "POST" })
     z.object({
       search: z.string().max(120).optional(),
       owner_kind: z.enum(["user", "cooperative"]).optional(),
-      kind: z.string().max(40).optional(),
+      kind: z.enum(["general", "sales", "savings"]).optional(),
       limit: z.number().int().min(1).max(500).default(200),
     }).parse(i))
   .handler(async ({ data, context }) => {

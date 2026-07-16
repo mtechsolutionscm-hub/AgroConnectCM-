@@ -695,6 +695,12 @@ function AdminPage() {
           <LedgerPanel />
         </TabsContent>
 
+        <TabsContent value="wallets">
+          <WalletsAdminPanel />
+        </TabsContent>
+
+
+
 
 
         <TabsContent value="demo">

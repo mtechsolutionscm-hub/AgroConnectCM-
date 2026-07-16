@@ -961,3 +961,222 @@ function CredRow({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
+
+function WalletsAdminPanel() {
+  const qc = useQueryClient();
+  const listFn = useServerFn(adminWalletsFns.listAllWallets);
+  const txFn = useServerFn(adminWalletsFns.listWalletTransactions);
+  const adjustFn = useServerFn(adminWalletsFns.adjustWalletBalance);
+
+  const [search, setSearch] = useState("");
+  const [ownerKind, setOwnerKind] = useState<"" | "user" | "cooperative">("");
+  const [kind, setKind] = useState<"" | "general" | "sales" | "savings">("");
+  const [selected, setSelected] = useState<any | null>(null);
+  const [adjustOpen, setAdjustOpen] = useState(false);
+  const [adjDir, setAdjDir] = useState<"credit" | "debit">("credit");
+  const [adjAmount, setAdjAmount] = useState("");
+  const [adjReason, setAdjReason] = useState("");
+
+  const { data, isLoading, refetch, isFetching } = useQuery({
+    queryKey: ["admin-wallets", search, ownerKind, kind],
+    queryFn: () => listFn({ data: {
+      search: search || undefined,
+      owner_kind: ownerKind || undefined,
+      kind: kind || undefined,
+      limit: 200,
+    }}),
+  });
+
+  const { data: txs } = useQuery({
+    queryKey: ["admin-wallet-tx", selected?.id],
+    enabled: !!selected,
+    queryFn: () => txFn({ data: { wallet_id: selected.id, limit: 50 } }),
+  });
+
+  const adjustMut = useMutation({
+    mutationFn: (v: { wallet_id: string; direction: "credit"|"debit"; amount_fcfa: number; reason: string }) =>
+      adjustFn({ data: v }),
+    onSuccess: () => {
+      toast.success("Ajustement enregistré");
+      setAdjustOpen(false);
+      setAdjAmount(""); setAdjReason("");
+      qc.invalidateQueries({ queryKey: ["admin-wallets"] });
+      qc.invalidateQueries({ queryKey: ["admin-wallet-tx"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const wallets = (data as any)?.wallets ?? [];
+  const totalBalance = (data as any)?.total_balance ?? 0;
+
+  return (
+    <div className="space-y-4">
+      <Card className="p-4">
+        <div className="mb-3 flex flex-wrap items-end gap-3">
+          <div className="flex-1 min-w-[200px]">
+            <Label className="text-xs">Recherche (nom, email, ID)</Label>
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher un utilisateur ou une coopérative…" />
+          </div>
+          <div>
+            <Label className="text-xs">Type propriétaire</Label>
+            <select className="block h-9 rounded-md border bg-background px-2 text-sm" value={ownerKind} onChange={(e) => setOwnerKind(e.target.value as any)}>
+              <option value="">Tous</option>
+              <option value="user">Utilisateur</option>
+              <option value="cooperative">Coopérative</option>
+            </select>
+          </div>
+          <div>
+            <Label className="text-xs">Nature</Label>
+            <select className="block h-9 rounded-md border bg-background px-2 text-sm" value={kind} onChange={(e) => setKind(e.target.value as any)}>
+              <option value="">Toutes</option>
+              <option value="general">Général</option>
+              <option value="sales">Ventes</option>
+              <option value="savings">Épargne</option>
+            </select>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+            <RefreshCw className={`mr-1 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />Rafraîchir
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {wallets.length} portefeuille(s) — Solde cumulé : <strong>{fcfa(totalBalance)}</strong>
+        </p>
+      </Card>
+
+      <Card className="p-0">
+        {isLoading ? (
+          <p className="p-6 text-sm text-muted-foreground">Chargement…</p>
+        ) : wallets.length === 0 ? (
+          <p className="p-6 text-sm text-muted-foreground">Aucun portefeuille trouvé.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
+                <tr>
+                  <th className="px-3 py-2 text-left">Propriétaire</th>
+                  <th className="px-3 py-2 text-left">Type</th>
+                  <th className="px-3 py-2 text-left">Nature</th>
+                  <th className="px-3 py-2 text-right">Solde</th>
+                  <th className="px-3 py-2 text-left">Mise à jour</th>
+                  <th className="px-3 py-2 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {wallets.map((w: any) => (
+                  <tr key={w.id} className="border-t hover:bg-muted/30">
+                    <td className="px-3 py-2">
+                      <div className="font-medium">{w.owner_label}</div>
+                      {w.owner_email && <div className="text-xs text-muted-foreground">{w.owner_email}</div>}
+                    </td>
+                    <td className="px-3 py-2"><Badge variant="outline">{w.owner_kind}</Badge></td>
+                    <td className="px-3 py-2">{w.label || w.kind}</td>
+                    <td className="px-3 py-2 text-right font-semibold">{fcfa(w.balance_fcfa)}</td>
+                    <td className="px-3 py-2 text-xs text-muted-foreground">{dateShort(w.updated_at)}</td>
+                    <td className="px-3 py-2 text-right space-x-1 whitespace-nowrap">
+                      <Button size="sm" variant="outline" onClick={() => setSelected(w)}>Détails</Button>
+                      <Button size="sm" onClick={() => { setSelected(w); setAdjustOpen(true); setAdjDir("credit"); }}>
+                        Ajuster
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      {/* Details drawer */}
+      <Dialog open={!!selected && !adjustOpen} onOpenChange={(v) => { if (!v) setSelected(null); }}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><Wallet className="h-5 w-5 text-primary" />
+              Portefeuille — {selected?.owner_label}
+            </DialogTitle>
+          </DialogHeader>
+          {selected && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div><span className="text-muted-foreground">Nature :</span> <strong>{selected.label || selected.kind}</strong></div>
+                <div><span className="text-muted-foreground">Solde :</span> <strong>{fcfa(selected.balance_fcfa)}</strong></div>
+                <div className="col-span-2"><span className="text-muted-foreground">ID :</span> <code className="text-xs">{selected.id}</code></div>
+              </div>
+              <div>
+                <h4 className="mb-2 text-sm font-semibold">Transactions récentes</h4>
+                {!txs || (txs as any[]).length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Aucune transaction.</p>
+                ) : (
+                  <ul className="max-h-80 divide-y overflow-y-auto rounded-lg border text-sm">
+                    {(txs as any[]).map((t) => (
+                      <li key={t.id} className="flex items-center justify-between px-3 py-2">
+                        <div className="min-w-0">
+                          <p className="truncate font-medium">
+                            {t.direction === "credit" ? "+" : "−"}{fcfa(t.amount_fcfa)} · {t.category}
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {dateShort(t.created_at)} · {t.description || "—"}
+                          </p>
+                        </div>
+                        <Badge variant={t.status === "completed" ? "default" : "outline"}>{t.status}</Badge>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSelected(null)}>Fermer</Button>
+            {selected && <Button onClick={() => setAdjustOpen(true)}>Nouvel ajustement</Button>}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Adjust dialog */}
+      <Dialog open={adjustOpen} onOpenChange={setAdjustOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Ajuster le portefeuille</DialogTitle>
+          </DialogHeader>
+          {selected && (
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                {selected.owner_label} — {selected.label || selected.kind} · Solde actuel <strong>{fcfa(selected.balance_fcfa)}</strong>
+              </p>
+              <div>
+                <Label className="text-xs">Sens</Label>
+                <div className="mt-1 flex gap-2">
+                  <Button type="button" size="sm" variant={adjDir === "credit" ? "default" : "outline"} onClick={() => setAdjDir("credit")}>Créditer (+)</Button>
+                  <Button type="button" size="sm" variant={adjDir === "debit" ? "default" : "outline"} onClick={() => setAdjDir("debit")}>Débiter (−)</Button>
+                </div>
+              </div>
+              <div>
+                <Label className="text-xs">Montant (FCFA)</Label>
+                <Input type="number" min="1" value={adjAmount} onChange={(e) => setAdjAmount(e.target.value)} placeholder="Ex. 5000" />
+              </div>
+              <div>
+                <Label className="text-xs">Motif (obligatoire, tracé au grand livre)</Label>
+                <Textarea value={adjReason} onChange={(e) => setAdjReason(e.target.value)} placeholder="Ex. Correction suite à erreur de paiement #123" />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAdjustOpen(false)}>Annuler</Button>
+            <Button
+              disabled={adjustMut.isPending || !selected || !adjReason.trim() || !Number(adjAmount)}
+              onClick={() => selected && adjustMut.mutate({
+                wallet_id: selected.id,
+                direction: adjDir,
+                amount_fcfa: Math.floor(Number(adjAmount)),
+                reason: adjReason.trim(),
+              })}
+            >
+              {adjustMut.isPending ? "Enregistrement…" : "Valider l'ajustement"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+

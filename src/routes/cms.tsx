@@ -1040,7 +1040,7 @@ function AdminJobs() {
       .select("id,title,category,location,salary_cfa,status,poster_id,created_at")
       .order("created_at", { ascending: false })).data ?? [],
   });
-  const setStatus = async (id: string, status: string) => {
+  const setStatus = async (id: string, status: "open" | "closed") => {
     await supabase.from("jobs").update({ status }).eq("id", id);
     qc.invalidateQueries({ queryKey: ["cms-admin-jobs"] });
   };

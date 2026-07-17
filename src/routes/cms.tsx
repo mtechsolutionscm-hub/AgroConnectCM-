@@ -1060,7 +1060,7 @@ function AdminJobs() {
               <p className="text-xs text-muted-foreground">{j.category} · {j.location ?? "—"} · {j.salary_cfa ? fcfa(j.salary_cfa) : "—"}</p>
             </div>
             <div className="flex items-center gap-2">
-              <Select value={j.status} onValueChange={(v) => setStatus(j.id, v)}>
+              <Select value={j.status} onValueChange={(v) => setStatus(j.id, v as "open" | "closed")}>
                 <SelectTrigger className="h-8 w-28 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="open">Ouvert</SelectItem>

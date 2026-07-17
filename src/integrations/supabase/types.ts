@@ -2097,6 +2097,14 @@ export type Database = {
         Args: { _user: string; _wallet: string }
         Returns: boolean
       }
+      coop_contribute: {
+        Args: { _amount: number; _coop: string; _note: string }
+        Returns: string
+      }
+      coop_distribute: {
+        Args: { _coop: string; _method: string; _note: string; _total: number }
+        Returns: string
+      }
       coop_member_role: {
         Args: { _coop: string; _user: string }
         Returns: string

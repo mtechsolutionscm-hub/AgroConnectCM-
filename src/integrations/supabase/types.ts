@@ -141,6 +141,44 @@ export type Database = {
         }
         Relationships: []
       }
+      coop_contributions: {
+        Row: {
+          amount_fcfa: number
+          cooperative_id: string
+          created_at: string
+          id: string
+          member_id: string
+          note: string | null
+          wallet_tx_id: string | null
+        }
+        Insert: {
+          amount_fcfa: number
+          cooperative_id: string
+          created_at?: string
+          id?: string
+          member_id: string
+          note?: string | null
+          wallet_tx_id?: string | null
+        }
+        Update: {
+          amount_fcfa?: number
+          cooperative_id?: string
+          created_at?: string
+          id?: string
+          member_id?: string
+          note?: string | null
+          wallet_tx_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coop_contributions_cooperative_id_fkey"
+            columns: ["cooperative_id"]
+            isOneToOne: false
+            referencedRelation: "cooperatives"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       coop_credentials: {
         Row: {
           cooperative_id: string
@@ -180,6 +218,85 @@ export type Database = {
             foreignKeyName: "coop_credentials_cooperative_id_fkey"
             columns: ["cooperative_id"]
             isOneToOne: true
+            referencedRelation: "cooperatives"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coop_distribution_shares: {
+        Row: {
+          amount_fcfa: number
+          created_at: string
+          distribution_id: string
+          id: string
+          member_id: string
+          wallet_tx_id: string | null
+        }
+        Insert: {
+          amount_fcfa: number
+          created_at?: string
+          distribution_id: string
+          id?: string
+          member_id: string
+          wallet_tx_id?: string | null
+        }
+        Update: {
+          amount_fcfa?: number
+          created_at?: string
+          distribution_id?: string
+          id?: string
+          member_id?: string
+          wallet_tx_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coop_distribution_shares_distribution_id_fkey"
+            columns: ["distribution_id"]
+            isOneToOne: false
+            referencedRelation: "coop_distributions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coop_distributions: {
+        Row: {
+          completed_at: string | null
+          cooperative_id: string
+          created_at: string
+          id: string
+          initiated_by: string
+          method: string
+          note: string | null
+          status: string
+          total_amount_fcfa: number
+        }
+        Insert: {
+          completed_at?: string | null
+          cooperative_id: string
+          created_at?: string
+          id?: string
+          initiated_by: string
+          method?: string
+          note?: string | null
+          status?: string
+          total_amount_fcfa: number
+        }
+        Update: {
+          completed_at?: string | null
+          cooperative_id?: string
+          created_at?: string
+          id?: string
+          initiated_by?: string
+          method?: string
+          note?: string | null
+          status?: string
+          total_amount_fcfa?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coop_distributions_cooperative_id_fkey"
+            columns: ["cooperative_id"]
+            isOneToOne: false
             referencedRelation: "cooperatives"
             referencedColumns: ["id"]
           },
@@ -260,18 +377,27 @@ export type Database = {
           cooperative_id: string
           id: string
           joined_at: string
+          removed_at: string | null
+          removed_reason: string | null
+          role: Database["public"]["Enums"]["coop_role"]
           user_id: string
         }
         Insert: {
           cooperative_id: string
           id?: string
           joined_at?: string
+          removed_at?: string | null
+          removed_reason?: string | null
+          role?: Database["public"]["Enums"]["coop_role"]
           user_id: string
         }
         Update: {
           cooperative_id?: string
           id?: string
           joined_at?: string
+          removed_at?: string | null
+          removed_reason?: string | null
+          role?: Database["public"]["Enums"]["coop_role"]
           user_id?: string
         }
         Relationships: [
@@ -1971,7 +2097,23 @@ export type Database = {
         Args: { _user: string; _wallet: string }
         Returns: boolean
       }
+      coop_contribute: {
+        Args: { _amount: number; _coop: string; _note: string }
+        Returns: string
+      }
+      coop_distribute: {
+        Args: { _coop: string; _method: string; _note: string; _total: number }
+        Returns: string
+      }
+      coop_member_role: {
+        Args: { _coop: string; _user: string }
+        Returns: string
+      }
       is_coop_member: {
+        Args: { _coop: string; _user: string }
+        Returns: boolean
+      }
+      is_coop_officer: {
         Args: { _coop: string; _user: string }
         Returns: boolean
       }
@@ -2004,6 +2146,7 @@ export type Database = {
         | "transformer"
         | "transporter"
       application_status: "pending" | "accepted" | "rejected"
+      coop_role: "president" | "treasurer" | "secretary" | "member"
       escrow_status: "held" | "released" | "refunded"
       job_status: "open" | "closed"
       join_status: "pending" | "approved" | "rejected"
@@ -2059,6 +2202,8 @@ export type Database = {
         | "points_redeem"
         | "commission_owed"
         | "commission_refund"
+        | "coop_contribution"
+        | "coop_distribution"
       wallet_tx_direction: "credit" | "debit"
       wallet_tx_status: "pending" | "completed" | "failed" | "cancelled"
     }
@@ -2199,6 +2344,7 @@ export const Constants = {
         "transporter",
       ],
       application_status: ["pending", "accepted", "rejected"],
+      coop_role: ["president", "treasurer", "secretary", "member"],
       escrow_status: ["held", "released", "refunded"],
       job_status: ["open", "closed"],
       join_status: ["pending", "approved", "rejected"],
@@ -2257,6 +2403,8 @@ export const Constants = {
         "points_redeem",
         "commission_owed",
         "commission_refund",
+        "coop_contribution",
+        "coop_distribution",
       ],
       wallet_tx_direction: ["credit", "debit"],
       wallet_tx_status: ["pending", "completed", "failed", "cancelled"],

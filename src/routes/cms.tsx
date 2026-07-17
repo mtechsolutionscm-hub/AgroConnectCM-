@@ -908,9 +908,13 @@ function AdminCatalog() {
 
 
 const ADMIN_TABS: { key: string; label: string }[] = [
+  { key: "listings", label: "Annonces" },
   { key: "catalog", label: "Catalogue produits" },
   { key: "prices", label: "Prix marché" },
+  { key: "coops", label: "Coopératives" },
+  { key: "jobs", label: "Emplois" },
   { key: "trainings", label: "Formations" },
+  { key: "alerts", label: "Alertes climat" },
   { key: "roles", label: "Rôles & focaux" },
 ];
 
@@ -921,16 +925,20 @@ function AdminCms() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="font-display text-lg font-bold flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" />Console d'administration</p>
-            <p className="text-sm text-muted-foreground">Commissions, agences de livraison, litiges, remboursements.</p>
+            <p className="text-sm text-muted-foreground">Modération de tout le contenu de la plateforme.</p>
           </div>
           <Button asChild><Link to="/admin">Ouvrir la console</Link></Button>
         </div>
       </Card>
-      <Tabs defaultValue="prices">
-        <TabsList>{ADMIN_TABS.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}</TabsList>
+      <Tabs defaultValue="listings">
+        <TabsList className="flex-wrap h-auto">{ADMIN_TABS.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}</TabsList>
+        <TabsContent value="listings" className="mt-4"><AdminListingsModeration /></TabsContent>
         <TabsContent value="catalog" className="mt-4"><AdminCatalog /></TabsContent>
         <TabsContent value="prices" className="mt-4"><AdminPrices /></TabsContent>
+        <TabsContent value="coops" className="mt-4"><AdminCoops /></TabsContent>
+        <TabsContent value="jobs" className="mt-4"><AdminJobs /></TabsContent>
         <TabsContent value="trainings" className="mt-4"><AdminTrainings /></TabsContent>
+        <TabsContent value="alerts" className="mt-4"><AdminAlerts /></TabsContent>
         <TabsContent value="roles" className="mt-4">
           <Card className="p-5">
             <p className="mb-4 text-sm text-muted-foreground">Gérez les rôles utilisateurs et points focaux depuis leurs pages dédiées.</p>
@@ -942,6 +950,198 @@ function AdminCms() {
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+function AdminListingsModeration() {
+  const qc = useQueryClient();
+  const [q, setQ] = useState("");
+  const { data: rows = [] } = useQuery({
+    queryKey: ["cms-admin-listings"],
+    queryFn: async () => (await supabase.from("listings")
+      .select("id,title,category,price_cfa,unit,stock,is_active,region,seller_id,created_at")
+      .order("created_at", { ascending: false }).limit(500)).data ?? [],
+  });
+  const toggle = async (id: string, val: boolean) => {
+    await supabase.from("listings").update({ is_active: val }).eq("id", id);
+    qc.invalidateQueries({ queryKey: ["cms-admin-listings"] });
+  };
+  const remove = async (id: string) => {
+    if (!confirm("Supprimer cette annonce ?")) return;
+    await supabase.from("listings").delete().eq("id", id);
+    qc.invalidateQueries({ queryKey: ["cms-admin-listings"] });
+  };
+  const filtered = q.trim() ? rows.filter((r: any) => (r.title + " " + (r.region ?? "")).toLowerCase().includes(q.toLowerCase())) : rows;
+  return (
+    <Card className="p-5">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="font-display text-lg font-bold">Modération annonces ({filtered.length})</h2>
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" className="max-w-xs" />
+      </div>
+      <ul className="divide-y divide-border">
+        {filtered.map((l: any) => (
+          <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{l.title} {!l.is_active && <Badge variant="secondary" className="ml-1">Inactif</Badge>}</p>
+              <p className="text-xs text-muted-foreground">{l.category} · {l.stock} {l.unit} · {l.region ?? "—"} · vendeur {l.seller_id.slice(0, 8)}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-primary">{fcfa(l.price_cfa)}/{l.unit}</span>
+              <Switch checked={l.is_active} onCheckedChange={(v) => toggle(l.id, v)} />
+              <Button asChild variant="ghost" size="icon"><Link to="/listings/$id" params={{ id: l.id }}><ExternalLink className="h-4 w-4" /></Link></Button>
+              <Button variant="ghost" size="icon" onClick={() => remove(l.id)}><Trash2 className="h-4 w-4" /></Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function AdminCoops() {
+  const qc = useQueryClient();
+  const { data: rows = [] } = useQuery({
+    queryKey: ["cms-admin-coops"],
+    queryFn: async () => (await supabase.from("cooperatives")
+      .select("id,name,entity_type,region,country,commission_pct,owner_id,created_at")
+      .order("created_at", { ascending: false })).data ?? [],
+  });
+  const remove = async (id: string) => {
+    if (!confirm("Supprimer cette coopérative ?")) return;
+    await supabase.from("cooperatives").delete().eq("id", id);
+    qc.invalidateQueries({ queryKey: ["cms-admin-coops"] });
+  };
+  return (
+    <Card className="p-5">
+      <h2 className="mb-3 font-display text-lg font-bold">Coopératives / GIC ({rows.length})</h2>
+      <ul className="divide-y divide-border">
+        {rows.map((c: any) => (
+          <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{c.name} <Badge variant="secondary" className="ml-1">{c.entity_type ?? "coop"}</Badge></p>
+              <p className="text-xs text-muted-foreground">{[c.region, c.country].filter(Boolean).join(", ") || "—"} · commission {c.commission_pct ?? 0}%</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button asChild variant="ghost" size="icon"><Link to="/cooperatives/$id" params={{ id: c.id }}><ExternalLink className="h-4 w-4" /></Link></Button>
+              <Button variant="ghost" size="icon" onClick={() => remove(c.id)}><Trash2 className="h-4 w-4" /></Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function AdminJobs() {
+  const qc = useQueryClient();
+  const { data: rows = [] } = useQuery({
+    queryKey: ["cms-admin-jobs"],
+    queryFn: async () => (await supabase.from("jobs")
+      .select("id,title,category,location,salary_cfa,status,poster_id,created_at")
+      .order("created_at", { ascending: false })).data ?? [],
+  });
+  const setStatus = async (id: string, status: "open" | "closed") => {
+    await supabase.from("jobs").update({ status }).eq("id", id);
+    qc.invalidateQueries({ queryKey: ["cms-admin-jobs"] });
+  };
+  const remove = async (id: string) => {
+    if (!confirm("Supprimer cette offre ?")) return;
+    await supabase.from("jobs").delete().eq("id", id);
+    qc.invalidateQueries({ queryKey: ["cms-admin-jobs"] });
+  };
+  return (
+    <Card className="p-5">
+      <h2 className="mb-3 font-display text-lg font-bold">Offres d'emploi ({rows.length})</h2>
+      <ul className="divide-y divide-border">
+        {rows.map((j: any) => (
+          <li key={j.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{j.title} <Badge variant="secondary" className="ml-1">{j.status}</Badge></p>
+              <p className="text-xs text-muted-foreground">{j.category} · {j.location ?? "—"} · {j.salary_cfa ? fcfa(j.salary_cfa) : "—"}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Select value={j.status} onValueChange={(v) => setStatus(j.id, v as "open" | "closed")}>
+                <SelectTrigger className="h-8 w-28 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="open">Ouvert</SelectItem>
+                  <SelectItem value="closed">Fermé</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button variant="ghost" size="icon" onClick={() => remove(j.id)}><Trash2 className="h-4 w-4" /></Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function AdminAlerts() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [creating, setCreating] = useState(false);
+  const empty = { region: "", title: "", message: "", severity: "info", ends_at: "" };
+  const [draft, setDraft] = useState<any>(empty);
+  const { data: rows = [] } = useQuery({
+    queryKey: ["cms-admin-alerts"],
+    queryFn: async () => (await supabase.from("climate_alerts")
+      .select("*").order("starts_at", { ascending: false }).limit(200)).data ?? [],
+  });
+  const create = async () => {
+    if (!user || !draft.region?.trim() || !draft.title?.trim()) return toast.error("Région et titre requis");
+    const { error } = await supabase.from("climate_alerts").insert({
+      created_by: user.id, region: draft.region, title: draft.title, message: draft.message ?? "",
+      severity: draft.severity ?? "info", ends_at: draft.ends_at || null,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Alerte publiée"); setCreating(false); setDraft(empty);
+    qc.invalidateQueries({ queryKey: ["cms-admin-alerts"] });
+  };
+  const remove = async (id: string) => {
+    if (!confirm("Supprimer cette alerte ?")) return;
+    await supabase.from("climate_alerts").delete().eq("id", id);
+    qc.invalidateQueries({ queryKey: ["cms-admin-alerts"] });
+  };
+  return (
+    <Card className="p-5">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="font-display text-lg font-bold">Alertes climat ({rows.length})</h2>
+        <Button size="sm" onClick={() => setCreating((v) => !v)}>{creating ? "Annuler" : "Nouvelle alerte"}</Button>
+      </div>
+      {creating && (
+        <Card className="mb-4 border-primary/30 bg-primary/5 p-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div><Label>Région</Label><Input value={draft.region} onChange={(e) => setDraft({ ...draft, region: e.target.value })} /></div>
+            <div><Label>Sévérité</Label>
+              <Select value={draft.severity} onValueChange={(v) => setDraft({ ...draft, severity: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="info">Info</SelectItem>
+                  <SelectItem value="warning">Alerte</SelectItem>
+                  <SelectItem value="danger">Danger</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="sm:col-span-2"><Label>Titre</Label><Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></div>
+            <div className="sm:col-span-2"><Label>Message</Label><Textarea rows={3} value={draft.message} onChange={(e) => setDraft({ ...draft, message: e.target.value })} /></div>
+            <div><Label>Fin (optionnel)</Label><Input type="datetime-local" value={draft.ends_at} onChange={(e) => setDraft({ ...draft, ends_at: e.target.value })} /></div>
+          </div>
+          <Button className="mt-3" onClick={create}><Save className="mr-1 h-4 w-4" />Publier</Button>
+        </Card>
+      )}
+      <ul className="divide-y divide-border">
+        {rows.map((a: any) => (
+          <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{a.title} <Badge variant="secondary" className="ml-1">{a.severity}</Badge></p>
+              <p className="text-xs text-muted-foreground">{a.region} · {dateShort(a.starts_at)}{a.ends_at ? ` → ${dateShort(a.ends_at)}` : ""}</p>
+              {a.message && <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{a.message}</p>}
+            </div>
+            <Button variant="ghost" size="icon" onClick={() => remove(a.id)}><Trash2 className="h-4 w-4" /></Button>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

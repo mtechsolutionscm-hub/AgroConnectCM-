@@ -1,71 +1,94 @@
+# Plan — CMS global admin + Module Coopérative complet
 
-## Goal
+Grand chantier livré en un lot. Base de données d'abord (une seule migration), puis fonctions serveur, puis UI.
 
-Transformer `/admin` et `/cms` en un vrai back-office professionnel : navigation homogène, en-têtes riches, KPI en direct, liens croisés vers les dashboards de chaque rôle, et couverture explicite des 6 types d'utilisateur (admin, producteur, coopérative, transformateur, transporteur, acheteur).
+## 1. Base de données (migration unique)
 
-## Ce qui existe déjà (à conserver)
+### Rôles internes coop
+- Enum `coop_role` : `president`, `treasurer`, `secretary`, `member`.
+- Ajouter colonne `role coop_role NOT NULL DEFAULT 'member'` à `cooperative_members`.
+- Ajouter colonne `joined_at timestamptz DEFAULT now()`, `removed_at timestamptz`, `removed_reason text`.
+- Fonction `is_coop_officer(_user, _coop)` (SECURITY DEFINER) → true si président/trésorier/secrétaire OU owner_id.
+- Fonction `coop_member_role(_user, _coop)` (SECURITY DEFINER).
 
-- `/admin` : 9 onglets (paramètres, agences, litiges, coops, commandes, utilisateurs, transactions, demandes de rôle, démo) — logique OK, présentation datée.
-- `/cms` : onglets par rôle avec CRUD annonces, coops, formations, transformations, agences, panier.
-- Dashboards rôle : `/dashboard`, `/coop-dashboard`, `/gic-dashboard`, `/deliveries`, `/orders`, `/wallet`, `/profil`.
+### Cotisations & répartitions coop
+- Nouvelle table `coop_contributions` (cooperative_id, member_id, wallet_tx_id, amount_fcfa, note, created_at).
+- Nouvelle table `coop_distributions` (cooperative_id, initiated_by, total_amount_fcfa, method `equal|weighted`, status, note, created_at, completed_at).
+- Nouvelle table `coop_distribution_shares` (distribution_id, member_id, amount_fcfa, wallet_tx_id).
+- RLS : lecture pour membres de la coop + admin ; écriture réservée aux officers + admin (via `is_coop_officer`).
+- GRANTs pour `authenticated` + `service_role`.
 
-## Changements
+### Extension du grand livre
+- Nouvelles catégories `wallet_tx_category` : `coop_contribution`, `coop_distribution`.
+- Mise à jour du trigger `post_wallet_tx_to_ledger` pour mapper vers `liability:coop_pool`.
 
-### 1. Shell back-office partagé — nouveau `src/components/backoffice-shell.tsx`
-- En-tête sticky : titre + sous-titre + badge rôle + fil d'Ariane.
-- Barre latérale (desktop) / drawer (mobile) commune à `/admin`, `/cms`, `/admin/focal-points`, avec sections :
-  - **Pilotage** (Admin uniquement) : Vue d'ensemble · Commandes · Litiges · Transactions · Utilisateurs · Demandes de rôle · Points focaux · Paramètres
-  - **Contenu** : mes annonces, coop, formations, transformations, agence, panier — filtré selon `roles`
-  - **Mon espace** : liens directs vers `/dashboard`, `/coop-dashboard`, `/deliveries`, `/wallet`, `/profil`, `/notifications`
-- Contrôle actif via `useRouterState`, collapsible mobile.
+## 2. Fonctions serveur
 
-### 2. Admin — refonte `src/routes/admin.tsx`
-- Nouvel onglet **Vue d'ensemble** en premier : 6 KPI cards (CA plateforme du jour/semaine/mois, commandes actives, litiges ouverts, agences en attente, demandes de rôle, utilisateurs actifs 7j) alimentés par requêtes existantes + `wallet_transactions`.
-- Sparkline commandes 14 jours (SVG maison, pas de dépendance).
-- File d'action rapide : « À traiter maintenant » regroupant litiges + demandes rôle + agences en attente avec CTA en un clic.
-- Chaque onglet actuel gagne : titre + description + compteur + état vide illustré + tableau zébré cohérent.
-- Suppression du `Tabs` horizontal saturé → passage à la barre latérale du shell ; chaque section devient une sous-vue.
+### `src/lib/coop-members.functions.ts` (nouveau)
+- `listCoopMembers({ coop_id })` — membres + rôles + profils, réservée aux membres/officers/admin.
+- `updateMemberRole({ coop_id, member_id, role })` — officer/admin, protection dernier président.
+- `removeMember({ coop_id, member_id, reason })` — soft delete + notification.
+- `inviteMember({ coop_id, email_or_phone })` — cherche profil existant, crée `cooperative_join_requests` pré-approuvée si trouvé, notifie sinon.
+- `decideJoinRequest({ request_id, decision, note })` — approve/reject, met à jour `cooperative_join_requests.status` (le trigger `notify_join_request` gère l'insertion membre).
 
-### 3. CMS — refonte `src/routes/cms.tsx`
-- Hero : nom, avatar, rôles actifs, CTA « Demander un nouveau rôle » (lie `/profil`).
-- Cartes "Mes espaces" par rôle avec lien direct vers le dashboard correspondant.
-- Section CRUD spécifique par rôle regroupée dans le shell (au lieu des onglets internes).
-- Onglet **Acheteur** enrichi : panier + historique commandes + adresses favorites.
-- Onglet **Transformateur** : lot de transformation + intrants + coûts (déjà partiellement là, on complète l'UI vide).
-- Ajout **Producteur (customer marketplace)** manquant → aucun ; tous les rôles couverts.
+### `src/lib/coop-wallet.functions.ts` (nouveau)
+- `getCoopFinance({ coop_id })` — solde wallet coop + 50 derniers mouvements + totaux cotisations/distributions.
+- `contributeToCoop({ coop_id, amount_fcfa, note })` — débite wallet perso `general` du membre, crédite wallet coop, enregistre `coop_contributions`.
+- `initiateDistribution({ coop_id, amount_fcfa, method, note })` — officer only. Répartit entre membres actifs (equal ou pro-rata contributions). Débite wallet coop, crédite chaque membre, insère `coop_distributions` + `coop_distribution_shares`.
+- `exportCoopLedgerCsv({ coop_id, from, to })` — retourne rows sérialisées pour téléchargement.
+- Retrait MoMo : réutiliser `requestPayout` existant (déjà multi-wallet).
 
-### 4. Liens transverses
-- Depuis `/admin` : lien vers profil utilisateur, vers commande détail, vers coopérative publique.
-- Depuis `/cms` : chaque item CRUD renvoie vers sa fiche publique (`/listings/$id`, `/cooperatives/$id`, `/trainings`).
-- Depuis les dashboards rôle : bouton « Gérer mon contenu » → `/cms`.
-- Nav header : ajout icône "Back-office" visible pour admin + rôles pro, cachée pour acheteur simple.
+### `src/lib/cms.functions.ts` (nouveau) — CMS transversal admin
+Centralise les actions admin pour chaque module (déjà éparpillées) :
+- **Listings** : `adminListListings`, `adminToggleListing(active)`, `adminDeleteListing`, `adminModerateListing(reason)`.
+- **Coops** : `adminListCoops`, `adminToggleCoop(active)`, `adminSetCoopOwner`.
+- **Formations** : `adminListTrainings`, `adminUpsertTraining`, `adminDeleteTraining`, `adminTogglePublished`.
+- **Jobs** : `adminListJobs`, `adminUpsertJob`, `adminCloseJob`, `adminDeleteJob`.
+- **Prix marché** : `adminUpsertMarketPrice`, `adminDeleteMarketPrice`, `adminImportPricesCsv`.
+- **Alertes climat** : `adminUpsertAlert`, `adminDeleteAlert`, `adminToggleAlertPublished`.
+Chaque fonction utilise `requireSupabaseAuth` + `has_role(admin)` guard, jamais `supabaseAdmin` pour du CRUD normal.
 
-### 5. Design pro
-- Palette back-office neutre (fond `bg-muted/30`, cartes blanches, header foncé `forest`).
-- Typo : titres `font-display`, labels uppercase tracking-wider.
-- Icônes cohérentes lucide, badges statut colorés (vert/ambre/rouge).
-- États vides avec illustration emoji + CTA.
-- Tables responsive (`overflow-x-auto`, sticky header).
+## 3. UI
 
-## Fichiers
+### `/cooperatives/$id` (refonte)
+Vue publique existante + nouveaux onglets si visiteur = membre/officer/admin :
+- **Vue d'ensemble** (déjà) — profil coop + demande d'adhésion.
+- **Membres** (officer/admin) — tableau, rôles éditables, retrait, invitations, file des demandes.
+- **Portefeuille** (membre) — solde coop, historique, bouton "Cotiser" (membre), "Retrait MoMo" (officer), "Distribuer aux membres" (officer), export CSV, mini-graphe entrées/sorties 30 j.
+- **Journal des distributions** — historique des campagnes de répartition avec parts par membre.
 
-- `src/components/backoffice-shell.tsx` (nouveau)
-- `src/components/backoffice-nav.ts` (nouveau — items par rôle)
-- `src/routes/admin.tsx` (refonte — garde toute la logique, remplace layout)
-- `src/routes/cms.tsx` (refonte hero + shell, garde les composants CRUD)
-- `src/routes/admin.focal-points.tsx` (adapter au shell)
-- `src/components/nav-header.tsx` (ajout bouton Back-office pour rôles pro)
-- `src/routes/dashboard.tsx`, `src/routes/coop-dashboard.tsx`, `src/routes/gic-dashboard.tsx`, `src/routes/deliveries.tsx` (petit bouton "Gérer mon contenu" → `/cms`)
+Composants dédiés dans `src/components/coop/` (members-panel, wallet-panel, distribution-dialog).
 
-## Hors périmètre (ne pas toucher)
+### `/cms` — CMS admin global (refonte)
+Actuellement quasi-vide. Devient console CMS avec sidebar de modules :
+- Sections : **Annonces**, **Coopératives**, **Formations**, **Emplois**, **Prix marché**, **Alertes climat**.
+- Chaque section : recherche + filtres, tableau, actions inline (éditer, publier/dépublier, supprimer), formulaire modal upsert.
+- Accès : `roles=['admin']` (le route existant est déjà admin-only).
+- Le menu déroulant Admin du header pointe déjà vers `/cms` → rien à changer côté nav.
 
-- Logique métier / serveur / RLS / migrations : aucune modification.
-- Composants `useAgentTracker`, `LiveDeliveryMap`, checkout, paiement Notchpay.
-- Types Supabase.
+### `/admin` (petits ajouts)
+- Tab "Coopératives" : bouton "Voir portefeuille" qui ouvre le panel wallet coop en overlay (réutilise composant).
 
-## Vérification
+## 4. Détails techniques
 
-- Typecheck.
-- Vérif visuelle sur `/admin`, `/cms`, `/dashboard`, `/coop-dashboard` (desktop + mobile viewport).
-- Chaque item du menu latéral doit ouvrir la bonne section.
+**Répartition proportionnelle** : `share_i = round(total * contribution_i / sum(contributions))`. Le reste d'arrondi est absorbé par le président (dernier membre listé). Si `method=equal` : `share = floor(total / n)` puis reste au président.
 
+**Protection dernier président** : refus si `updateMemberRole` ou `removeMember` laisserait la coop sans président et que la coop n'a pas d'`owner_id` distinct.
+
+**Notifications** : chaque action (invitation, changement de rôle, retrait, cotisation reçue, distribution reçue) → `notifications` insert pour la personne concernée + trigger existants pour join_request.
+
+**Realtime** : opt-in `coop_contributions`, `coop_distributions` à `supabase_realtime` pour rafraîchir la page coop.
+
+## Livrables
+
+- 1 migration DB (enum, colonnes, 3 tables, fonctions, RLS, GRANTs, realtime).
+- 3 fichiers `.functions.ts` : `coop-members`, `coop-wallet`, `cms`.
+- Refonte `src/routes/cooperatives.$id.tsx` + composants `src/components/coop/*`.
+- Refonte `src/routes/cms.tsx` avec sections par module.
+- Aucun changement des routes existantes hors `cms.tsx`, `cooperatives.$id.tsx`, ajout mineur `admin.tsx`.
+
+## Hors périmètre (à confirmer si nécessaire ensuite)
+
+- Élection démocratique des officers (vote membres) — pour l'instant nomination directe par officer existant.
+- Documents/statuts PDF de la coop.
+- Réconciliation MoMo automatique des cotisations (utilise le flux wallet existant, pas de nouvel endpoint NotchPay).

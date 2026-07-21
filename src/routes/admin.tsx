@@ -1161,3 +1161,126 @@ function WalletsAdminPanel() {
   );
 }
 
+function AdminNotificationComposer({ users, orders, coops }: { users: any[]; orders: any[]; coops: any[] }) {
+  const [target, setTarget] = useState<"order" | "listing" | "coop" | "custom">("order");
+  const [targetId, setTargetId] = useState("");
+  const [recipient, setRecipient] = useState<"user" | "all-buyers" | "all-sellers" | "all-admins">("user");
+  const [recipientId, setRecipientId] = useState("");
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [customLink, setCustomLink] = useState("");
+  const [sending, setSending] = useState(false);
+
+  const link = target === "custom" ? customLink
+    : target === "order" && targetId ? `/orders/${targetId}`
+    : target === "listing" && targetId ? `/listings/${targetId}`
+    : target === "coop" && targetId ? `/cooperatives/${targetId}`
+    : "";
+
+  const send = async () => {
+    if (!title.trim() || !body.trim()) return toast.error("Titre et message requis");
+    if (target !== "custom" && !targetId) return toast.error("Sélectionnez la cible");
+
+    setSending(true);
+    try {
+      let recipientIds: string[] = [];
+      if (recipient === "user") {
+        if (!recipientId) throw new Error("Choisissez un destinataire");
+        recipientIds = [recipientId];
+      } else {
+        const role = recipient === "all-admins" ? "admin" : recipient === "all-sellers" ? "farmer" : "customer";
+        const { data } = await supabase.from("user_roles").select("user_id").eq("role", role);
+        recipientIds = (data ?? []).map((r: any) => r.user_id);
+      }
+      const rows = recipientIds.map((uid) => ({ user_id: uid, title: title.trim(), body: body.trim(), link: link || null }));
+      const { error } = await supabase.from("notifications").insert(rows);
+      if (error) throw error;
+      toast.success(`Notification envoyée à ${recipientIds.length} utilisateur(s)`);
+      setTitle(""); setBody(""); setTargetId(""); setCustomLink(""); setRecipientId("");
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <Card className="max-w-3xl p-6 space-y-4">
+      <div>
+        <h2 className="font-display text-lg font-bold flex items-center gap-2"><Radio className="h-5 w-5 text-primary" />Composer une notification</h2>
+        <p className="text-sm text-muted-foreground">Le lien pointe directement vers l'élément concerné (commande, annonce, coopérative) au lieu du CMS.</p>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <Label>Type de cible</Label>
+          <select className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={target} onChange={(e) => { setTarget(e.target.value as any); setTargetId(""); }}>
+            <option value="order">Commande</option>
+            <option value="listing">Annonce</option>
+            <option value="coop">Coopérative</option>
+            <option value="custom">Lien personnalisé</option>
+          </select>
+        </div>
+        <div>
+          <Label>Élément</Label>
+          {target === "order" && (
+            <select className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={targetId} onChange={(e) => setTargetId(e.target.value)}>
+              <option value="">— Choisir une commande —</option>
+              {orders.slice(0, 100).map((o: any) => (
+                <option key={o.id} value={o.id}>#{o.id.slice(0, 8)} — {o.total_cfa} FCFA ({o.status})</option>
+              ))}
+            </select>
+          )}
+          {target === "coop" && (
+            <select className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={targetId} onChange={(e) => setTargetId(e.target.value)}>
+              <option value="">— Choisir une coopérative —</option>
+              {coops.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          )}
+          {target === "listing" && (
+            <Input placeholder="ID de l'annonce (UUID)" value={targetId} onChange={(e) => setTargetId(e.target.value)} />
+          )}
+          {target === "custom" && (
+            <Input placeholder="/route/personnalisee" value={customLink} onChange={(e) => setCustomLink(e.target.value)} />
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <Label>Destinataires</Label>
+          <select className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={recipient} onChange={(e) => { setRecipient(e.target.value as any); setRecipientId(""); }}>
+            <option value="user">Un utilisateur</option>
+            <option value="all-buyers">Tous les clients</option>
+            <option value="all-sellers">Tous les producteurs</option>
+            <option value="all-admins">Tous les admins</option>
+          </select>
+        </div>
+        {recipient === "user" && (
+          <div>
+            <Label>Utilisateur</Label>
+            <select className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm" value={recipientId} onChange={(e) => setRecipientId(e.target.value)}>
+              <option value="">— Choisir —</option>
+              {users.slice(0, 200).map((u: any) => (
+                <option key={u.id} value={u.id}>{u.full_name || u.email || u.id.slice(0, 8)}</option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+
+      <div><Label>Titre</Label><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. Mise à jour importante" /></div>
+      <div><Label>Message</Label><Textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Contenu de la notification" /></div>
+
+      {link && (
+        <div className="rounded-lg bg-muted/40 p-3 text-xs">
+          <span className="font-medium">Lien généré :</span> <code>{link}</code>
+        </div>
+      )}
+
+      <Button onClick={send} disabled={sending}>{sending ? "Envoi…" : "Envoyer la notification"}</Button>
+    </Card>
+  );
+}
+
+

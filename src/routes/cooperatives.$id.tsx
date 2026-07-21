@@ -656,7 +656,7 @@ function CoopListingsTab({ coopId, isOfficer }: { coopId: string; isOfficer: boo
     <Card className="p-5">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="font-display text-lg font-bold flex items-center gap-2"><Package className="h-5 w-5 text-primary" />Annonces de la coopérative</h2>
-        <Button asChild size="sm"><Link to="/listings/new" search={{ coop: coopId } as any}><Plus className="mr-1 h-4 w-4" />Nouvelle annonce</Link></Button>
+        <Button asChild size="sm"><Link to="/dashboard"><Plus className="mr-1 h-4 w-4" />Nouvelle annonce</Link></Button>
       </div>
       {listings.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucune annonce publiée par la coopérative.</p>

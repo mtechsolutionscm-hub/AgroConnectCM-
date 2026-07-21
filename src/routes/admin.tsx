@@ -309,7 +309,7 @@ function AdminPage() {
             <TabsTrigger value="ledger"><FileText className="mr-1 h-4 w-4" />Grand livre</TabsTrigger>
             <TabsTrigger value="wallets"><Wallet className="mr-1 h-4 w-4" />Portefeuilles</TabsTrigger>
             <TabsTrigger value="settings"><Settings2 className="mr-1 h-4 w-4" />Paramètres</TabsTrigger>
-            <TabsTrigger value="demo"><Database className="mr-1 h-4 w-4" />Démo</TabsTrigger>
+            <TabsTrigger value="notifications"><Radio className="mr-1 h-4 w-4" />Notifications</TabsTrigger>
 
           </TabsList>
         </div>
@@ -703,27 +703,8 @@ function AdminPage() {
 
 
 
-        <TabsContent value="demo">
-          <Card className="max-w-2xl p-6">
-            <div className="mb-4 flex items-center gap-2">
-              <Database className="h-5 w-5 text-primary" />
-              <h2 className="font-display text-lg font-bold">Données de démonstration</h2>
-            </div>
-            <p className="mb-4 text-sm text-muted-foreground">
-              Injecte un jeu de données réaliste pour les démos utilisateurs&nbsp;:
-              5 coopératives (Adamaoua, Ouest, Centre, Nord, Littoral), 9 prix indicatifs,
-              5 formations, 5 alertes climatiques, 5 offres d'emploi, 5 transporteurs
-              (moto → camion) et 5 produits au marché. Idempotent&nbsp;: relancer met à jour les entrées existantes.
-            </p>
-            <ul className="mb-4 space-y-1 text-xs text-muted-foreground">
-              <li>• Coopératives, prix, formations, alertes, emplois, transporteurs, produits</li>
-              <li>• Montant minimum de commande&nbsp;: 1 000 FCFA (déjà appliqué au checkout)</li>
-              <li>• Les nouveaux enregistrements sont attribués à votre compte administrateur</li>
-            </ul>
-            <Button onClick={() => seedMut.mutate()} disabled={seedMut.isPending}>
-              {seedMut.isPending ? "Chargement…" : "Charger les données de démo"}
-            </Button>
-          </Card>
+        <TabsContent value="notifications">
+          <AdminNotificationComposer users={adminUsers} orders={adminOrders} coops={coops} />
         </TabsContent>
 
         <TabsContent value="role-requests">

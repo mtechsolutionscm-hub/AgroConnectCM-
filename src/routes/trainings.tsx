@@ -126,7 +126,7 @@ function TrainingsPage() {
 }
 
 function TrainingPlayer({ url, title }: { url: string; title: string }) {
-  const [open, setOpen] = useReactState(false);
+  const [open, setOpen] = useState(false);
   if (!open) {
     return (
       <Button size="sm" variant="outline" className="mt-3" onClick={() => setOpen(true)}>

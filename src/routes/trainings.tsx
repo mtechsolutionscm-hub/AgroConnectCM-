@@ -12,7 +12,6 @@ import { Badge } from "@/components/ui/badge";
 import { GraduationCap, Plus, Trash2, CheckCircle2, PlayCircle } from "lucide-react";
 import { toast } from "sonner";
 import { MediaEmbed } from "@/components/media-embed";
-import { useState as useReactState } from "react";
 
 export const Route = createFileRoute("/trainings")({
   head: () => ({ meta: [{ title: "Formations — AgroConnect" }] }),

@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Users, MapPin, Check, X, LogOut, Percent, Wallet, PiggyBank, HandCoins, ShieldCheck } from "lucide-react";
+import { Users, MapPin, Check, X, LogOut, Percent, Wallet, PiggyBank, HandCoins, ShieldCheck, Repeat, Package, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { fcfa, dateShort } from "@/lib/format";
 import { useServerFn } from "@tanstack/react-start";
@@ -193,8 +193,10 @@ function CoopDetail() {
         <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="overview">Vue d'ensemble</TabsTrigger>
           <TabsTrigger value="members"><Users className="mr-1 h-4 w-4" />Membres</TabsTrigger>
+          {isMember && <TabsTrigger value="listings"><Package className="mr-1 h-4 w-4" />Annonces</TabsTrigger>}
           {isMember && <TabsTrigger value="wallet"><Wallet className="mr-1 h-4 w-4" />Trésorerie</TabsTrigger>}
           {isMember && <TabsTrigger value="distrib"><HandCoins className="mr-1 h-4 w-4" />Distributions</TabsTrigger>}
+          {isMember && <TabsTrigger value="tontines"><Repeat className="mr-1 h-4 w-4" />Tontines</TabsTrigger>}
           {isOwner && <TabsTrigger value="admin"><ShieldCheck className="mr-1 h-4 w-4" />Paramètres</TabsTrigger>}
         </TabsList>
 
@@ -322,6 +324,18 @@ function CoopDetail() {
                 qc.invalidateQueries({ queryKey: ["coop-wallet", id] });
               }}
             />
+          </TabsContent>
+        )}
+
+        {isMember && (
+          <TabsContent value="tontines" className="mt-6">
+            <CoopTontinesTab coopId={id} isOfficer={!!isOfficer} members={members} profilesMap={profilesMap as Map<string, any>} />
+          </TabsContent>
+        )}
+
+        {isMember && (
+          <TabsContent value="listings" className="mt-6">
+            <CoopListingsTab coopId={id} isOfficer={!!isOfficer} />
           </TabsContent>
         )}
 

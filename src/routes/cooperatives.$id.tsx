@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Users, MapPin, Check, X, LogOut, Percent, Wallet, PiggyBank, HandCoins, ShieldCheck } from "lucide-react";
+import { Users, MapPin, Check, X, LogOut, Percent, Wallet, PiggyBank, HandCoins, ShieldCheck, Repeat, Package, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { fcfa, dateShort } from "@/lib/format";
 import { useServerFn } from "@tanstack/react-start";
@@ -193,8 +193,10 @@ function CoopDetail() {
         <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="overview">Vue d'ensemble</TabsTrigger>
           <TabsTrigger value="members"><Users className="mr-1 h-4 w-4" />Membres</TabsTrigger>
+          {isMember && <TabsTrigger value="listings"><Package className="mr-1 h-4 w-4" />Annonces</TabsTrigger>}
           {isMember && <TabsTrigger value="wallet"><Wallet className="mr-1 h-4 w-4" />Trésorerie</TabsTrigger>}
           {isMember && <TabsTrigger value="distrib"><HandCoins className="mr-1 h-4 w-4" />Distributions</TabsTrigger>}
+          {isMember && <TabsTrigger value="tontines"><Repeat className="mr-1 h-4 w-4" />Tontines</TabsTrigger>}
           {isOwner && <TabsTrigger value="admin"><ShieldCheck className="mr-1 h-4 w-4" />Paramètres</TabsTrigger>}
         </TabsList>
 
@@ -322,6 +324,18 @@ function CoopDetail() {
                 qc.invalidateQueries({ queryKey: ["coop-wallet", id] });
               }}
             />
+          </TabsContent>
+        )}
+
+        {isMember && (
+          <TabsContent value="tontines" className="mt-6">
+            <CoopTontinesTab coopId={id} isOfficer={!!isOfficer} members={members} profilesMap={profilesMap as Map<string, any>} />
+          </TabsContent>
+        )}
+
+        {isMember && (
+          <TabsContent value="listings" className="mt-6">
+            <CoopListingsTab coopId={id} isOfficer={!!isOfficer} />
           </TabsContent>
         )}
 
@@ -487,3 +501,184 @@ function CoopCommissionCard({ initial, onSave }: { initial: number; onSave: (v: 
     </Card>
   );
 }
+
+function CoopTontinesTab({ coopId, isOfficer, members, profilesMap }: { coopId: string; isOfficer: boolean; members: any[]; profilesMap: Map<string, any> }) {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState({ name: "", cycle_amount_fcfa: 10000, frequency: "monthly" });
+
+  const { data: tontines = [] } = useQuery({
+    queryKey: ["coop-tontines", coopId],
+    queryFn: async () => (await supabase.from("coop_tontines" as any).select("*")
+      .eq("cooperative_id", coopId).order("created_at", { ascending: false })).data ?? [],
+  });
+
+  const create = async () => {
+    if (!form.name.trim()) return toast.error("Nom requis");
+    setCreating(true);
+    const { data, error } = await supabase.from("coop_tontines" as any)
+      .insert({ cooperative_id: coopId, name: form.name.trim(), cycle_amount_fcfa: form.cycle_amount_fcfa, frequency: form.frequency, created_by: user?.id })
+      .select("id").single();
+    setCreating(false);
+    if (error) return toast.error(error.message);
+    // Auto-inscription de tous les membres actifs dans l'ordre courant
+    const rows = members.map((m: any, i: number) => ({ tontine_id: (data as any).id, user_id: m.user_id, turn_order: i + 1 }));
+    if (rows.length) await supabase.from("coop_tontine_members" as any).insert(rows);
+    toast.success("Tontine créée avec " + rows.length + " membre(s)");
+    setForm({ name: "", cycle_amount_fcfa: 10000, frequency: "monthly" });
+    qc.invalidateQueries({ queryKey: ["coop-tontines", coopId] });
+  };
+
+  return (
+    <div className="space-y-6">
+      {isOfficer && (
+        <Card className="p-5">
+          <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-bold"><Repeat className="h-5 w-5 text-primary" />Nouvelle tontine</h2>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="sm:col-span-2"><Label>Nom</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ex : Tontine mensuelle 2026" /></div>
+            <div><Label>Montant par tour (FCFA)</Label><Input type="number" min={500} value={form.cycle_amount_fcfa} onChange={(e) => setForm({ ...form, cycle_amount_fcfa: +e.target.value })} /></div>
+            <div>
+              <Label>Fréquence</Label>
+              <Select value={form.frequency} onValueChange={(v) => setForm({ ...form, frequency: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="weekly">Hebdomadaire</SelectItem>
+                  <SelectItem value="monthly">Mensuelle</SelectItem>
+                  <SelectItem value="quarterly">Trimestrielle</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <Button className="mt-3" disabled={creating} onClick={create}>{creating ? "…" : "Créer la tontine"}</Button>
+          <p className="mt-2 text-xs text-muted-foreground">Tous les membres actifs sont inscrits automatiquement dans l'ordre d'ancienneté.</p>
+        </Card>
+      )}
+
+      {tontines.length === 0 ? (
+        <Card className="p-5 text-sm text-muted-foreground">Aucune tontine active.</Card>
+      ) : (
+        tontines.map((t: any) => <TontineCard key={t.id} tontine={t} isOfficer={isOfficer} profilesMap={profilesMap} onChange={() => {
+          qc.invalidateQueries({ queryKey: ["coop-tontines", coopId] });
+          qc.invalidateQueries({ queryKey: ["coop-wallet", coopId] });
+        }} />)
+      )}
+    </div>
+  );
+}
+
+function TontineCard({ tontine, isOfficer, profilesMap, onChange }: { tontine: any; isOfficer: boolean; profilesMap: Map<string, any>; onChange: () => void }) {
+  const { user } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const { data: tmembers = [] } = useQuery({
+    queryKey: ["tontine-members", tontine.id],
+    queryFn: async () => (await supabase.from("coop_tontine_members" as any).select("*")
+      .eq("tontine_id", tontine.id).order("turn_order", { ascending: true })).data ?? [],
+  });
+
+  const iAmMember = user ? tmembers.some((m: any) => m.user_id === user.id) : false;
+  const currentBeneficiary = tmembers.find((m: any) => m.turn_order === tontine.current_turn);
+
+  const contribute = async () => {
+    setBusy(true);
+    const { error } = await supabase.rpc("tontine_contribute" as any, { _tontine: tontine.id, _amount: tontine.cycle_amount_fcfa });
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    toast.success("Cotisation versée");
+    onChange();
+  };
+
+  const payout = async () => {
+    if (!confirm(`Verser la cagnotte au bénéficiaire du tour ${tontine.current_turn} ?`)) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("tontine_payout" as any, { _tontine: tontine.id });
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    toast.success("Bénéficiaire crédité");
+    onChange();
+  };
+
+  return (
+    <Card className="p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="font-display text-lg font-bold flex items-center gap-2">{tontine.name} <Badge variant={tontine.status === "active" ? "default" : "secondary"}>{tontine.status}</Badge></h3>
+          <p className="text-sm text-muted-foreground">
+            {fcfa(Number(tontine.cycle_amount_fcfa))} / {tontine.frequency} · Tour {tontine.current_turn} / {tmembers.length}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          {iAmMember && tontine.status === "active" && <Button size="sm" onClick={contribute} disabled={busy}>Cotiser {fcfa(Number(tontine.cycle_amount_fcfa))}</Button>}
+          {isOfficer && tontine.status === "active" && currentBeneficiary && <Button size="sm" variant="outline" onClick={payout} disabled={busy}>Verser au bénéficiaire</Button>}
+        </div>
+      </div>
+      <ol className="mt-4 divide-y divide-border">
+        {tmembers.map((m: any) => {
+          const p = profilesMap.get(m.user_id);
+          const label = p?.full_name || p?.email || `Membre ${m.user_id.slice(0, 8)}`;
+          const isCurrent = m.turn_order === tontine.current_turn;
+          const done = m.turn_order < tontine.current_turn;
+          return (
+            <li key={m.id} className={`flex items-center justify-between py-2 text-sm ${isCurrent ? "font-bold text-primary" : ""}`}>
+              <span>{m.turn_order}. {label} {isCurrent && "← tour actuel"} {done && "✓"}</span>
+              <span className="text-xs text-muted-foreground">{m.paid_amount_fcfa ? fcfa(Number(m.paid_amount_fcfa)) + " cotisé" : "—"}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </Card>
+  );
+}
+
+function CoopListingsTab({ coopId, isOfficer }: { coopId: string; isOfficer: boolean }) {
+  const qc = useQueryClient();
+  const { data: listings = [] } = useQuery({
+    queryKey: ["coop-all-listings", coopId],
+    queryFn: async () => (await supabase.from("listings").select("*")
+      .eq("cooperative_id", coopId).order("created_at", { ascending: false })).data ?? [],
+  });
+
+  const toggle = async (id: string, is_active: boolean) => {
+    const { error } = await supabase.from("listings").update({ is_active: !is_active }).eq("id", id);
+    if (error) return toast.error(error.message);
+    qc.invalidateQueries({ queryKey: ["coop-all-listings", coopId] });
+    qc.invalidateQueries({ queryKey: ["coop-listings", coopId] });
+  };
+
+  const remove = async (id: string) => {
+    if (!confirm("Supprimer cette annonce ?")) return;
+    const { error } = await supabase.from("listings").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    qc.invalidateQueries({ queryKey: ["coop-all-listings", coopId] });
+  };
+
+  return (
+    <Card className="p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="font-display text-lg font-bold flex items-center gap-2"><Package className="h-5 w-5 text-primary" />Annonces de la coopérative</h2>
+        <Button asChild size="sm"><Link to="/dashboard"><Plus className="mr-1 h-4 w-4" />Nouvelle annonce</Link></Button>
+      </div>
+      {listings.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Aucune annonce publiée par la coopérative.</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {listings.map((l: any) => (
+            <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div className="min-w-0 flex-1">
+                <Link to="/listings/$id" params={{ id: l.id }} className="font-medium hover:text-primary">{l.title}</Link>
+                <p className="text-xs text-muted-foreground">{fcfa(l.price_cfa)}/{l.unit} · Stock {l.stock} · {l.is_active ? "Actif" : "Inactif"}</p>
+              </div>
+              {isOfficer && (
+                <div className="flex gap-1">
+                  <Button size="sm" variant="outline" onClick={() => toggle(l.id, l.is_active)}>{l.is_active ? "Désactiver" : "Activer"}</Button>
+                  <Button size="sm" variant="ghost" onClick={() => remove(l.id)}><Trash2 className="h-4 w-4" /></Button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+

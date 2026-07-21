@@ -337,6 +337,91 @@ export type Database = {
           },
         ]
       }
+      coop_tontine_members: {
+        Row: {
+          created_at: string
+          id: string
+          paid_amount_fcfa: number | null
+          paid_at: string | null
+          tontine_id: string
+          turn_order: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          paid_amount_fcfa?: number | null
+          paid_at?: string | null
+          tontine_id: string
+          turn_order: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          paid_amount_fcfa?: number | null
+          paid_at?: string | null
+          tontine_id?: string
+          turn_order?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coop_tontine_members_tontine_id_fkey"
+            columns: ["tontine_id"]
+            isOneToOne: false
+            referencedRelation: "coop_tontines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coop_tontines: {
+        Row: {
+          cooperative_id: string
+          created_at: string
+          created_by: string | null
+          current_turn: number
+          cycle_amount_fcfa: number
+          frequency: string
+          id: string
+          name: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          cooperative_id: string
+          created_at?: string
+          created_by?: string | null
+          current_turn?: number
+          cycle_amount_fcfa: number
+          frequency?: string
+          id?: string
+          name: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          cooperative_id?: string
+          created_at?: string
+          created_by?: string | null
+          current_turn?: number
+          cycle_amount_fcfa?: number
+          frequency?: string
+          id?: string
+          name?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coop_tontines_cooperative_id_fkey"
+            columns: ["cooperative_id"]
+            isOneToOne: false
+            referencedRelation: "cooperatives"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cooperative_join_requests: {
         Row: {
           cooperative_id: string
@@ -2134,6 +2219,11 @@ export type Database = {
       }
       refund_order: { Args: { _order_id: string }; Returns: undefined }
       settle_order: { Args: { _order_id: string }; Returns: undefined }
+      tontine_contribute: {
+        Args: { _amount: number; _tontine: string }
+        Returns: undefined
+      }
+      tontine_payout: { Args: { _tontine: string }; Returns: string }
     }
     Enums: {
       agency_approval_status: "pending" | "approved" | "rejected"

@@ -9,8 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { GraduationCap, Plus, Trash2, CheckCircle2 } from "lucide-react";
+import { GraduationCap, Plus, Trash2, CheckCircle2, PlayCircle } from "lucide-react";
 import { toast } from "sonner";
+import { MediaEmbed } from "@/components/media-embed";
 
 export const Route = createFileRoute("/trainings")({
   head: () => ({ meta: [{ title: "Formations — AgroConnect" }] }),
@@ -107,8 +108,8 @@ function TrainingsPage() {
                   {m.duration_min && <Badge variant="outline">{m.duration_min} min</Badge>}
                 </div>
                 {m.description && <p className="mt-2 text-sm text-muted-foreground">{m.description}</p>}
+                {m.content_url && <TrainingPlayer url={m.content_url} title={m.title} />}
                 <div className="mt-3 flex gap-2">
-                  {m.content_url && <Button asChild size="sm" variant="outline"><a href={m.content_url} target="_blank" rel="noreferrer">Contenu</a></Button>}
                   {user && (enrolledIds.has(m.id) ? (
                     <Button size="sm" variant="secondary" disabled><CheckCircle2 className="mr-1 h-4 w-4" />Inscrit</Button>
                   ) : (
@@ -122,4 +123,16 @@ function TrainingsPage() {
       )}
     </div>
   );
+}
+
+function TrainingPlayer({ url, title }: { url: string; title: string }) {
+  const [open, setOpen] = useState(false);
+  if (!open) {
+    return (
+      <Button size="sm" variant="outline" className="mt-3" onClick={() => setOpen(true)}>
+        <PlayCircle className="mr-1 h-4 w-4" />Lire la vidéo
+      </Button>
+    );
+  }
+  return <div className="mt-3"><MediaEmbed url={url} title={title} /></div>;
 }

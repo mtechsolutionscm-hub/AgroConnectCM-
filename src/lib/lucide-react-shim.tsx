@@ -104,6 +104,7 @@ export const Paperclip = makeIcon("fa-solid fa-paperclip");
 export const QrCode = makeIcon("fa-solid fa-qrcode");
 export const Radio = makeIcon("fa-solid fa-tower-broadcast");
 export const RefreshCw = makeIcon("fa-solid fa-arrows-rotate");
+export const Repeat = makeIcon("fa-solid fa-repeat");
 export const Save = makeIcon("fa-solid fa-floppy-disk");
 export const Search = makeIcon("fa-solid fa-magnifying-glass");
 export const Send = makeIcon("fa-solid fa-paper-plane");

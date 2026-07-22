@@ -202,10 +202,15 @@ function FocalPointsAdmin() {
           <h1 className="font-display text-3xl font-black lg:text-4xl">Points focaux</h1>
           <p className="mt-1 text-muted-foreground">Gestion des relais terrain — accès admin uniquement, protégé par RLS.</p>
         </div>
-        <Button onClick={openCreate} className="bg-primary">
-          <Plus className="mr-1 h-4 w-4" />
-          Nouveau point focal
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild variant="outline">
+            <a href="/points-focaux" target="_blank" rel="noreferrer">Voir répertoire public</a>
+          </Button>
+          <Button onClick={openCreate} className="bg-primary">
+            <Plus className="mr-1 h-4 w-4" />
+            Nouveau point focal
+          </Button>
+        </div>
       </div>
 
       <Tabs defaultValue="list">

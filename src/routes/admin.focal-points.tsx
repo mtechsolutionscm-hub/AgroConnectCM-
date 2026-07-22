@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { dateShort } from "@/lib/format";
-import { Plus, Search, Pencil, Trash2, History, ShieldAlert } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, History, ShieldAlert, Phone, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/admin/focal-points")({

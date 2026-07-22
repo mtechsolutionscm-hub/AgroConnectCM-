@@ -279,7 +279,20 @@ function FocalPointsAdmin() {
                           <div className="font-medium">{r.region}</div>
                           <div className="text-xs text-muted-foreground">{r.country ?? "—"}</div>
                         </td>
-                        <td className="p-3 font-mono text-xs">{r.phone ?? "—"}</td>
+                        <td className="p-3">
+                          {r.phone ? (
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-xs">{r.phone}</span>
+                              <a href={`tel:${r.phone}`} className="text-primary hover:underline" title="Appeler">
+                                <Phone className="h-3.5 w-3.5" />
+                              </a>
+                              <a href={`https://wa.me/${r.phone.replace(/[^\d]/g, "")}`} target="_blank" rel="noreferrer"
+                                 className="text-primary hover:underline" title="WhatsApp">
+                                <MessageCircle className="h-3.5 w-3.5" />
+                              </a>
+                            </div>
+                          ) : "—"}
+                        </td>
                         <td className="p-3">{r.assigned_producers}</td>
                         <td className="p-3">
                           <Badge variant={r.active ? "default" : "outline"}>

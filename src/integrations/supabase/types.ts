@@ -2194,6 +2194,15 @@ export type Database = {
         Args: { _coop: string; _user: string }
         Returns: string
       }
+      coop_wallet_withdraw: {
+        Args: {
+          _amount: number
+          _coop: string
+          _note: string
+          _to_user: string
+        }
+        Returns: string
+      }
       is_coop_member: {
         Args: { _coop: string; _user: string }
         Returns: boolean
@@ -2205,6 +2214,18 @@ export type Database = {
       is_order_party: {
         Args: { _order: string; _user: string }
         Returns: boolean
+      }
+      list_focal_points_public: {
+        Args: never
+        Returns: {
+          assigned_producers: number
+          cooperative_name: string
+          country: string
+          full_name: string
+          id: string
+          phone: string
+          region: string
+        }[]
       }
       log_order_event: {
         Args: {

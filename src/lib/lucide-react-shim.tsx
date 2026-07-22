@@ -98,6 +98,7 @@ export const PanelLeftOpen = makeIcon("fa-solid fa-angles-right");
 export const Pencil = makeIcon("fa-solid fa-pen");
 export const Percent = makeIcon("fa-solid fa-percent");
 export const Plus = makeIcon("fa-solid fa-plus");
+export const PlayCircle = makeIcon("fa-solid fa-circle-play");
 export const Printer = makeIcon("fa-solid fa-print");
 export const Paperclip = makeIcon("fa-solid fa-paperclip");
 export const QrCode = makeIcon("fa-solid fa-qrcode");

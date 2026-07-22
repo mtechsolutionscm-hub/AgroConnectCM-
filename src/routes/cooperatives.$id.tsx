@@ -305,10 +305,12 @@ function CoopDetail() {
 
         {isMember && (
           <TabsContent value="wallet" className="mt-6">
-            <CoopWalletTab coopId={id} balance={Number(coopWallet?.balance_fcfa ?? 0)} contribs={contribs} onDone={() => {
-              qc.invalidateQueries({ queryKey: ["coop-wallet", id] });
-              qc.invalidateQueries({ queryKey: ["coop-contribs", id] });
-            }} />
+            <CoopWalletTab coopId={id} balance={Number(coopWallet?.balance_fcfa ?? 0)} contribs={contribs}
+              isOfficer={!!isOfficer} members={members} profilesMap={profilesMap as Map<string, any>}
+              onDone={() => {
+                qc.invalidateQueries({ queryKey: ["coop-wallet", id] });
+                qc.invalidateQueries({ queryKey: ["coop-contribs", id] });
+              }} />
           </TabsContent>
         )}
 

@@ -29,6 +29,7 @@ export function NavHeader() {
     { to: "/jobs", label: "Emplois", icon: Users },
     { to: "/trainings", label: "Formations", icon: Users },
     { to: "/alerts", label: "Alertes", icon: Bell },
+    { to: "/points-focaux", label: "Points focaux", icon: MapPin },
     { to: "/dashboard", label: "Espace", icon: LayoutDashboard },
   ];
 

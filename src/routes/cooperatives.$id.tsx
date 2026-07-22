@@ -305,10 +305,12 @@ function CoopDetail() {
 
         {isMember && (
           <TabsContent value="wallet" className="mt-6">
-            <CoopWalletTab coopId={id} balance={Number(coopWallet?.balance_fcfa ?? 0)} contribs={contribs} onDone={() => {
-              qc.invalidateQueries({ queryKey: ["coop-wallet", id] });
-              qc.invalidateQueries({ queryKey: ["coop-contribs", id] });
-            }} />
+            <CoopWalletTab coopId={id} balance={Number(coopWallet?.balance_fcfa ?? 0)} contribs={contribs}
+              isOfficer={!!isOfficer} members={members} profilesMap={profilesMap as Map<string, any>}
+              onDone={() => {
+                qc.invalidateQueries({ queryKey: ["coop-wallet", id] });
+                qc.invalidateQueries({ queryKey: ["coop-contribs", id] });
+              }} />
           </TabsContent>
         )}
 
@@ -356,10 +358,19 @@ function CoopDetail() {
   );
 }
 
-function CoopWalletTab({ coopId, balance, contribs, onDone }: { coopId: string; balance: number; contribs: any[]; onDone: () => void }) {
+function CoopWalletTab({ coopId, balance, contribs, isOfficer, members, profilesMap, onDone }: {
+  coopId: string; balance: number; contribs: any[]; isOfficer: boolean;
+  members: any[]; profilesMap: Map<string, any>; onDone: () => void;
+}) {
   const [amount, setAmount] = useState("5000");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+
+  // Officer withdrawal state
+  const [wAmount, setWAmount] = useState("");
+  const [wNote, setWNote] = useState("");
+  const [wTarget, setWTarget] = useState<string>("");
+  const [withdrawing, setWithdrawing] = useState(false);
 
   const contribute = async () => {
     const n = Number(amount);
@@ -373,38 +384,109 @@ function CoopWalletTab({ coopId, balance, contribs, onDone }: { coopId: string; 
     onDone();
   };
 
+  const withdraw = async () => {
+    const n = Number(wAmount);
+    if (!n || n <= 0) return toast.error("Montant invalide");
+    if (n > balance) return toast.error("Trésorerie insuffisante");
+    if (!wTarget) return toast.error("Choisir un bénéficiaire");
+    if (!confirm(`Verser ${fcfa(n)} au membre sélectionné ?`)) return;
+    setWithdrawing(true);
+    const { error } = await supabase.rpc("coop_wallet_withdraw" as any,
+      { _coop: coopId, _to_user: wTarget, _amount: n, _note: wNote || null });
+    setWithdrawing(false);
+    if (error) return toast.error(error.message);
+    toast.success("Versement effectué");
+    setWAmount(""); setWNote(""); setWTarget("");
+    onDone();
+  };
+
   return (
-    <div className="grid gap-6 md:grid-cols-2">
-      <Card className="p-5">
-        <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-bold">
-          <PiggyBank className="h-5 w-5 text-primary" />Cotiser
-        </h2>
-        <p className="mb-4 text-sm text-muted-foreground">
-          Trésorerie actuelle : <span className="font-bold text-primary">{fcfa(balance)}</span>.
-          Le montant est débité de votre portefeuille personnel.
-        </p>
-        <div className="space-y-3">
-          <div><Label>Montant (FCFA)</Label><Input type="number" min={100} step={100} value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
-          <div><Label>Motif (optionnel)</Label><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex : cotisation mensuelle" /></div>
-          <Button disabled={saving} onClick={contribute}>{saving ? "…" : "Cotiser"}</Button>
-        </div>
-      </Card>
-      <Card className="p-5">
-        <h2 className="mb-3 font-display text-lg font-bold">Cotisations récentes</h2>
-        {contribs.length === 0 ? <p className="text-sm text-muted-foreground">Aucune cotisation encore.</p> : (
-          <ul className="divide-y divide-border">
-            {contribs.slice(0, 20).map((c: any) => (
-              <li key={c.id} className="flex items-center justify-between py-2 text-sm">
-                <div>
-                  <p className="font-medium">Membre {c.member_id.slice(0, 8)}</p>
-                  <p className="text-xs text-muted-foreground">{dateShort(c.created_at)} · {c.note ?? "—"}</p>
-                </div>
-                <span className="font-bold text-primary">{fcfa(Number(c.amount_fcfa))}</span>
-              </li>
-            ))}
-          </ul>
+    <div className="space-y-6">
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card className="p-5">
+          <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-bold">
+            <PiggyBank className="h-5 w-5 text-primary" />Cotiser (dépôt)
+          </h2>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Trésorerie actuelle : <span className="font-bold text-primary">{fcfa(balance)}</span>.
+            Le montant est débité de votre portefeuille personnel.
+          </p>
+          <div className="space-y-3">
+            <div><Label>Montant (FCFA)</Label><Input type="number" min={100} step={100} value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
+            <div><Label>Motif (optionnel)</Label><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex : cotisation mensuelle" /></div>
+            <Button disabled={saving} onClick={contribute}>{saving ? "…" : "Cotiser"}</Button>
+          </div>
+        </Card>
+
+        {isOfficer ? (
+          <Card className="p-5">
+            <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-bold">
+              <HandCoins className="h-5 w-5 text-primary" />Verser à un membre (retrait)
+            </h2>
+            <p className="mb-4 text-sm text-muted-foreground">
+              Réservé aux dirigeants. Débite la trésorerie et crédite le portefeuille du membre.
+            </p>
+            <div className="space-y-3">
+              <div>
+                <Label>Bénéficiaire</Label>
+                <Select value={wTarget} onValueChange={setWTarget}>
+                  <SelectTrigger><SelectValue placeholder="Sélectionner un membre" /></SelectTrigger>
+                  <SelectContent>
+                    {members.map((m: any) => {
+                      const p = profilesMap.get(m.user_id);
+                      const label = p?.full_name || p?.email || `Membre ${m.user_id.slice(0, 8)}`;
+                      return <SelectItem key={m.user_id} value={m.user_id}>{label}</SelectItem>;
+                    })}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div><Label>Montant (FCFA)</Label><Input type="number" min={100} step={100} value={wAmount} onChange={(e) => setWAmount(e.target.value)} /></div>
+              <div><Label>Motif</Label><Input value={wNote} onChange={(e) => setWNote(e.target.value)} placeholder="Ex : remboursement, prime…" /></div>
+              <Button disabled={withdrawing} onClick={withdraw} variant="secondary">{withdrawing ? "…" : "Verser"}</Button>
+            </div>
+          </Card>
+        ) : (
+          <Card className="p-5">
+            <h2 className="mb-3 font-display text-lg font-bold">Cotisations récentes</h2>
+            {contribs.length === 0 ? <p className="text-sm text-muted-foreground">Aucune cotisation encore.</p> : (
+              <ul className="divide-y divide-border">
+                {contribs.slice(0, 20).map((c: any) => (
+                  <li key={c.id} className="flex items-center justify-between py-2 text-sm">
+                    <div>
+                      <p className="font-medium">Membre {c.member_id.slice(0, 8)}</p>
+                      <p className="text-xs text-muted-foreground">{dateShort(c.created_at)} · {c.note ?? "—"}</p>
+                    </div>
+                    <span className="font-bold text-primary">{fcfa(Number(c.amount_fcfa))}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
         )}
-      </Card>
+      </div>
+
+      {isOfficer && (
+        <Card className="p-5">
+          <h2 className="mb-3 font-display text-lg font-bold">Cotisations récentes</h2>
+          {contribs.length === 0 ? <p className="text-sm text-muted-foreground">Aucune cotisation encore.</p> : (
+            <ul className="divide-y divide-border">
+              {contribs.slice(0, 20).map((c: any) => {
+                const p = profilesMap.get(c.member_id);
+                const label = p?.full_name || p?.email || `Membre ${c.member_id.slice(0, 8)}`;
+                return (
+                  <li key={c.id} className="flex items-center justify-between py-2 text-sm">
+                    <div>
+                      <p className="font-medium">{label}</p>
+                      <p className="text-xs text-muted-foreground">{dateShort(c.created_at)} · {c.note ?? "—"}</p>
+                    </div>
+                    <span className="font-bold text-primary">{fcfa(Number(c.amount_fcfa))}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      )}
     </div>
   );
 }

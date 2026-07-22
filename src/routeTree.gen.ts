@@ -15,6 +15,7 @@ import { Route as TrackRouteImport } from './routes/track'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as PrixRouteImport } from './routes/prix'
+import { Route as PointsFocauxRouteImport } from './routes/points-focaux'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as JobsRouteImport } from './routes/jobs'
@@ -73,6 +74,11 @@ const ProfilRoute = ProfilRouteImport.update({
 const PrixRoute = PrixRouteImport.update({
   id: '/prix',
   path: '/prix',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PointsFocauxRoute = PointsFocauxRouteImport.update({
+  id: '/points-focaux',
+  path: '/points-focaux',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrdersRoute = OrdersRouteImport.update({
@@ -242,6 +248,7 @@ export interface FileRoutesByFullPath {
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRouteWithChildren
+  '/points-focaux': typeof PointsFocauxRoute
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/support': typeof SupportRoute
@@ -278,6 +285,7 @@ export interface FileRoutesByTo {
   '/gic-dashboard': typeof GicDashboardRoute
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
+  '/points-focaux': typeof PointsFocauxRoute
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/support': typeof SupportRoute
@@ -316,6 +324,7 @@ export interface FileRoutesById {
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRouteWithChildren
+  '/points-focaux': typeof PointsFocauxRoute
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/support': typeof SupportRoute
@@ -355,6 +364,7 @@ export interface FileRouteTypes {
     | '/jobs'
     | '/notifications'
     | '/orders'
+    | '/points-focaux'
     | '/prix'
     | '/profil'
     | '/support'
@@ -391,6 +401,7 @@ export interface FileRouteTypes {
     | '/gic-dashboard'
     | '/jobs'
     | '/notifications'
+    | '/points-focaux'
     | '/prix'
     | '/profil'
     | '/support'
@@ -428,6 +439,7 @@ export interface FileRouteTypes {
     | '/jobs'
     | '/notifications'
     | '/orders'
+    | '/points-focaux'
     | '/prix'
     | '/profil'
     | '/support'
@@ -466,6 +478,7 @@ export interface RootRouteChildren {
   JobsRoute: typeof JobsRoute
   NotificationsRoute: typeof NotificationsRoute
   OrdersRoute: typeof OrdersRouteWithChildren
+  PointsFocauxRoute: typeof PointsFocauxRoute
   PrixRoute: typeof PrixRoute
   ProfilRoute: typeof ProfilRoute
   SupportRoute: typeof SupportRoute
@@ -522,6 +535,13 @@ declare module '@tanstack/react-router' {
       path: '/prix'
       fullPath: '/prix'
       preLoaderRoute: typeof PrixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/points-focaux': {
+      id: '/points-focaux'
+      path: '/points-focaux'
+      fullPath: '/points-focaux'
+      preLoaderRoute: typeof PointsFocauxRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/orders': {
@@ -796,6 +816,7 @@ const rootRouteChildren: RootRouteChildren = {
   JobsRoute: JobsRoute,
   NotificationsRoute: NotificationsRoute,
   OrdersRoute: OrdersRouteWithChildren,
+  PointsFocauxRoute: PointsFocauxRoute,
   PrixRoute: PrixRoute,
   ProfilRoute: ProfilRoute,
   SupportRoute: SupportRoute,

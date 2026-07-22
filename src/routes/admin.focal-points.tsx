@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { dateShort } from "@/lib/format";
-import { Plus, Search, Pencil, Trash2, History, ShieldAlert } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, History, ShieldAlert, Phone, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/admin/focal-points")({
@@ -202,10 +202,15 @@ function FocalPointsAdmin() {
           <h1 className="font-display text-3xl font-black lg:text-4xl">Points focaux</h1>
           <p className="mt-1 text-muted-foreground">Gestion des relais terrain — accès admin uniquement, protégé par RLS.</p>
         </div>
-        <Button onClick={openCreate} className="bg-primary">
-          <Plus className="mr-1 h-4 w-4" />
-          Nouveau point focal
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild variant="outline">
+            <a href="/points-focaux" target="_blank" rel="noreferrer">Voir répertoire public</a>
+          </Button>
+          <Button onClick={openCreate} className="bg-primary">
+            <Plus className="mr-1 h-4 w-4" />
+            Nouveau point focal
+          </Button>
+        </div>
       </div>
 
       <Tabs defaultValue="list">
@@ -279,7 +284,20 @@ function FocalPointsAdmin() {
                           <div className="font-medium">{r.region}</div>
                           <div className="text-xs text-muted-foreground">{r.country ?? "—"}</div>
                         </td>
-                        <td className="p-3 font-mono text-xs">{r.phone ?? "—"}</td>
+                        <td className="p-3">
+                          {r.phone ? (
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-xs">{r.phone}</span>
+                              <a href={`tel:${r.phone}`} className="text-primary hover:underline" title="Appeler">
+                                <Phone className="h-3.5 w-3.5" />
+                              </a>
+                              <a href={`https://wa.me/${r.phone.replace(/[^\d]/g, "")}`} target="_blank" rel="noreferrer"
+                                 className="text-primary hover:underline" title="WhatsApp">
+                                <MessageCircle className="h-3.5 w-3.5" />
+                              </a>
+                            </div>
+                          ) : "—"}
+                        </td>
                         <td className="p-3">{r.assigned_producers}</td>
                         <td className="p-3">
                           <Badge variant={r.active ? "default" : "outline"}>

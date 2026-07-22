@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Leaf, ShoppingBasket, LayoutDashboard, Users, User as UserIcon, Bell, LogOut, ShieldCheck, FileText, Truck, Wallet, Settings2, Package, AlertTriangle, UserCog, Database } from "lucide-react";
+import { Leaf, ShoppingBasket, LayoutDashboard, Users, User as UserIcon, Bell, LogOut, ShieldCheck, FileText, Truck, Wallet, Settings2, Package, AlertTriangle, UserCog, Database, MapPin } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ export function NavHeader() {
     { to: "/jobs", label: "Emplois", icon: Users },
     { to: "/trainings", label: "Formations", icon: Users },
     { to: "/alerts", label: "Alertes", icon: Bell },
+    { to: "/points-focaux", label: "Points focaux", icon: MapPin },
     { to: "/dashboard", label: "Espace", icon: LayoutDashboard },
   ];
 

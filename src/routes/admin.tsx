@@ -1286,4 +1286,110 @@ function AdminNotificationComposer({ users, orders, coops }: { users: any[]; ord
   );
 }
 
+function CoopApplicationsPanel() {
+  const qc = useQueryClient();
+  const { data: apps = [], isLoading } = useQuery({
+    queryKey: ["admin-coop-applications"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("cooperative_applications")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const pending = apps.filter((a: any) => a.status === "pending");
+
+  const review = async (id: string, status: "approved" | "rejected", legal_name: string) => {
+    let note: string | null = null;
+    if (status === "rejected") {
+      note = prompt(`Motif du refus pour "${legal_name}" :`) || "";
+      if (!note) return;
+    } else {
+      if (!confirm(`Approuver la demande de "${legal_name}" ? La coopérative sera créée et activée.`)) return;
+    }
+    const { error } = await supabase
+      .from("cooperative_applications")
+      .update({ status, admin_note: note })
+      .eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success(status === "approved" ? "Coopérative approuvée et activée" : "Demande refusée");
+    qc.invalidateQueries({ queryKey: ["admin-coop-applications"] });
+    qc.invalidateQueries({ queryKey: ["admin-coops"] });
+  };
+
+  const signedUrl = async (path: string) => {
+    const { data } = await supabase.storage.from("kyc-documents").createSignedUrl(path, 300);
+    if (data?.signedUrl) window.open(data.signedUrl, "_blank");
+  };
+
+  return (
+    <Card className="p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <h2 className="font-display text-lg font-bold">Demandes KYC coopératives</h2>
+          <p className="text-sm text-muted-foreground">
+            Dossiers soumis via <code className="text-xs">/form</code>. À l'approbation, la coopérative est créée et
+            son représentant reçoit le rôle « coopérative » pour ajouter des produits.
+          </p>
+        </div>
+        <Badge variant="secondary">{pending.length} en attente</Badge>
+      </div>
+      {isLoading ? (
+        <p className="py-4 text-center text-sm text-muted-foreground">Chargement…</p>
+      ) : apps.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">Aucune demande.</p>
+      ) : (
+        <ul className="space-y-3">
+          {apps.map((a: any) => (
+            <li key={a.id} className="rounded-lg border p-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-semibold">{a.legal_name}</p>
+                    <Badge variant="outline" className="text-xs">{a.entity_type}</Badge>
+                    {a.status === "pending" && <Badge variant="secondary">En attente</Badge>}
+                    {a.status === "approved" && <Badge className="bg-primary text-primary-foreground">Approuvée</Badge>}
+                    {a.status === "rejected" && <Badge variant="destructive">Refusée</Badge>}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {a.representative_name} · {a.representative_phone} · {a.representative_email}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {[a.region, a.department, a.commune, a.country].filter(Boolean).join(" · ")}
+                    {a.member_count ? ` · ${a.member_count} membres` : ""}
+                  </p>
+                  {a.filieres?.length > 0 && (
+                    <p className="mt-1 text-xs">Filières : {a.filieres.join(", ")}</p>
+                  )}
+                  {a.description && <p className="mt-1 text-xs italic text-muted-foreground line-clamp-2">{a.description}</p>}
+                  <div className="mt-2 flex flex-wrap gap-2 text-xs">
+                    {a.id_doc_url && <button className="underline" onClick={() => signedUrl(a.id_doc_url)}>Voir pièce d'identité</button>}
+                    {a.registration_doc_url && <button className="underline" onClick={() => signedUrl(a.registration_doc_url)}>Voir enregistrement</button>}
+                    {a.registration_number && <span className="text-muted-foreground">N° : {a.registration_number}</span>}
+                  </div>
+                  {a.admin_note && <p className="mt-1 text-xs italic text-destructive">Note admin : {a.admin_note}</p>}
+                </div>
+                {a.status === "pending" && (
+                  <div className="flex gap-2">
+                    <Button size="sm" onClick={() => review(a.id, "approved", a.legal_name)}>
+                      <Check className="mr-1 h-3 w-3" />Approuver
+                    </Button>
+                    <Button size="sm" variant="destructive" onClick={() => review(a.id, "rejected", a.legal_name)}>
+                      <X className="mr-1 h-3 w-3" />Refuser
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+
 

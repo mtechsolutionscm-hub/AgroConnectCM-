@@ -422,6 +422,104 @@ export type Database = {
           },
         ]
       }
+      cooperative_applications: {
+        Row: {
+          admin_note: string | null
+          applicant_id: string | null
+          bank_info: string | null
+          commune: string | null
+          cooperative_id: string | null
+          country: string | null
+          created_at: string
+          department: string | null
+          description: string | null
+          entity_type: string
+          filieres: string[]
+          id: string
+          id_doc_url: string | null
+          id_number: string | null
+          legal_name: string
+          member_count: number | null
+          region: string | null
+          registration_doc_url: string | null
+          registration_number: string | null
+          representative_email: string
+          representative_name: string
+          representative_phone: string
+          representative_role: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          admin_note?: string | null
+          applicant_id?: string | null
+          bank_info?: string | null
+          commune?: string | null
+          cooperative_id?: string | null
+          country?: string | null
+          created_at?: string
+          department?: string | null
+          description?: string | null
+          entity_type?: string
+          filieres?: string[]
+          id?: string
+          id_doc_url?: string | null
+          id_number?: string | null
+          legal_name: string
+          member_count?: number | null
+          region?: string | null
+          registration_doc_url?: string | null
+          registration_number?: string | null
+          representative_email: string
+          representative_name: string
+          representative_phone: string
+          representative_role?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_note?: string | null
+          applicant_id?: string | null
+          bank_info?: string | null
+          commune?: string | null
+          cooperative_id?: string | null
+          country?: string | null
+          created_at?: string
+          department?: string | null
+          description?: string | null
+          entity_type?: string
+          filieres?: string[]
+          id?: string
+          id_doc_url?: string | null
+          id_number?: string | null
+          legal_name?: string
+          member_count?: number | null
+          region?: string | null
+          registration_doc_url?: string | null
+          registration_number?: string | null
+          representative_email?: string
+          representative_name?: string
+          representative_phone?: string
+          representative_role?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cooperative_applications_cooperative_id_fkey"
+            columns: ["cooperative_id"]
+            isOneToOne: false
+            referencedRelation: "cooperatives"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cooperative_join_requests: {
         Row: {
           cooperative_id: string

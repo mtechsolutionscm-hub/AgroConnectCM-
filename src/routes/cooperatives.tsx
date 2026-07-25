@@ -101,27 +101,30 @@ function CoopsPage() {
           <h1 className="font-display text-3xl font-bold">Coopératives partenaires</h1>
           <p className="mt-1 text-muted-foreground">Rejoignez une coopérative pour mutualiser ventes, achats et formations.</p>
         </div>
-        {user && (
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-              <Button disabled={!canCreate} title={canCreate ? "" : "Rôle producteur ou coopérative requis"}>
-                <Plus className="mr-1 h-4 w-4" /> Créer une coopérative
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader><DialogTitle>Nouvelle coopérative</DialogTitle></DialogHeader>
-              <div className="space-y-3">
-                <div><Label>Nom</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-                <div><Label>Description</Label><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div><Label>Région</Label><Input value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} /></div>
-                  <div><Label>Pays</Label><Input value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} /></div>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="lg">
+            <Link to="/form"><Plus className="mr-1 h-4 w-4" /> Enregistrer ma coopérative</Link>
+          </Button>
+          {user && canCreate && (
+            <Dialog open={open} onOpenChange={setOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline">Création rapide (admin)</Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader><DialogTitle>Nouvelle coopérative</DialogTitle></DialogHeader>
+                <div className="space-y-3">
+                  <div><Label>Nom</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+                  <div><Label>Description</Label><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div><Label>Région</Label><Input value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} /></div>
+                    <div><Label>Pays</Label><Input value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} /></div>
+                  </div>
+                  <Button className="w-full" onClick={create}>Créer</Button>
                 </div>
-                <Button className="w-full" onClick={create}>Créer</Button>
-              </div>
-            </DialogContent>
-          </Dialog>
-        )}
+              </DialogContent>
+            </Dialog>
+          )}
+        </div>
       </div>
 
       {isLoading ? (

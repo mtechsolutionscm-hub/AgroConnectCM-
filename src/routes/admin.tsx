@@ -486,7 +486,9 @@ function AdminPage() {
           </Card>
         </TabsContent>
         <TabsContent value="coops">
-          <Card className="p-5">
+          <div className="space-y-4">
+            <CoopApplicationsPanel />
+            <Card className="p-5">
             <div className="mb-4">
               <h2 className="font-display text-lg font-bold">Accès dashboards coopératives</h2>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -521,6 +523,7 @@ function AdminPage() {
               )}
             </ul>
           </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="orders">

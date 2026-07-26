@@ -56,8 +56,8 @@ export const simulateNotchpayWebhook = createServerFn({ method: "POST" })
     const { error: insErr } = await supabaseAdmin.from("wallet_transactions").insert({
       wallet_id: wallet.id,
       direction: "debit",
-      amount_fcfa: order.total_fcfa,
-      category: "order_payment",
+      amount_fcfa: order.total_cfa,
+      category: "purchase",
       status: "pending",
       provider: "notchpay",
       provider_ref: reference,
@@ -71,7 +71,7 @@ export const simulateNotchpayWebhook = createServerFn({ method: "POST" })
     const payload = {
       status: data.outcome === "success" ? "complete" : "failed",
       merchant_reference: reference,
-      amount: order.total_fcfa,
+      amount: order.total_cfa,
       sandbox: data.mode === "sandbox",
     };
 

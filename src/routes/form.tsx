@@ -16,9 +16,16 @@ export const Route = createFileRoute("/form")({
   head: () => ({
     meta: [
       { title: "Enregistrer une coopérative — AgroConnect" },
-      { name: "description", content: "Formulaire KYC pour enregistrer votre coopérative ou GIC sur AgroConnect. Après validation par l'administration, ajoutez vos produits au marché." },
+      {
+        name: "description",
+        content:
+          "Formulaire KYC pour enregistrer votre coopérative ou GIC sur AgroConnect. Après validation par l'administration, ajoutez vos produits au marché.",
+      },
       { property: "og:title", content: "Enregistrer une coopérative — AgroConnect" },
-      { property: "og:description", content: "Formulaire KYC pour enregistrer votre coopérative ou GIC sur AgroConnect." },
+      {
+        property: "og:description",
+        content: "Formulaire KYC pour enregistrer votre coopérative ou GIC sur AgroConnect.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -33,7 +40,23 @@ const ENTITY_TYPES = [
   { value: "union", label: "Union / fédération" },
 ];
 
-const FILIERES = ["Cacao", "Café", "Maïs", "Riz", "Manioc", "Igname", "Haricot", "Arachide", "Palmier à huile", "Élevage", "Aviculture", "Pisciculture", "Maraîchage", "Fruits", "Apiculture"];
+const FILIERES = [
+  "Cacao",
+  "Café",
+  "Maïs",
+  "Riz",
+  "Manioc",
+  "Igname",
+  "Haricot",
+  "Arachide",
+  "Palmier à huile",
+  "Élevage",
+  "Aviculture",
+  "Pisciculture",
+  "Maraîchage",
+  "Fruits",
+  "Apiculture",
+];
 
 function FormPage() {
   const { user } = useAuth();
@@ -78,7 +101,10 @@ function FormPage() {
   });
 
   const toggleFiliere = (fi: string) =>
-    setF((s) => ({ ...s, filieres: s.filieres.includes(fi) ? s.filieres.filter((x) => x !== fi) : [...s.filieres, fi] }));
+    setF((s) => ({
+      ...s,
+      filieres: s.filieres.includes(fi) ? s.filieres.filter((x) => x !== fi) : [...s.filieres, fi],
+    }));
 
   const uploadDoc = async (file: File, kind: "id" | "reg") => {
     if (!user) return null;
@@ -109,7 +135,10 @@ function FormPage() {
   };
 
   const submit = async () => {
-    if (!user) { nav({ to: "/auth" }); return; }
+    if (!user) {
+      nav({ to: "/auth" });
+      return;
+    }
     if (!f.legal_name.trim()) return toast.error("Nom légal requis");
     if (!f.representative_name.trim() || !f.representative_phone.trim() || !f.representative_email.trim())
       return toast.error("Informations du représentant obligatoires");
@@ -151,7 +180,9 @@ function FormPage() {
           <Building2 className="mx-auto mb-4 h-10 w-10 text-primary" />
           <h1 className="font-display text-2xl font-bold">Enregistrer une coopérative</h1>
           <p className="mt-2 text-sm text-muted-foreground">Connectez-vous pour soumettre votre dossier KYC.</p>
-          <Button asChild className="mt-4"><Link to="/auth">Se connecter</Link></Button>
+          <Button asChild className="mt-4">
+            <Link to="/auth">Se connecter</Link>
+          </Button>
         </Card>
       </div>
     );
@@ -179,12 +210,20 @@ function FormPage() {
                     <p className="text-xs text-muted-foreground">{new Date(a.created_at).toLocaleString()}</p>
                     {a.admin_note && <p className="mt-1 text-xs italic text-muted-foreground">Note : {a.admin_note}</p>}
                   </div>
-                  {a.status === "pending" && <Badge variant="secondary"><Clock className="mr-1 h-3 w-3" />En attente</Badge>}
+                  {a.status === "pending" && (
+                    <Badge variant="secondary">
+                      <Clock className="mr-1 h-3 w-3" />
+                      En attente
+                    </Badge>
+                  )}
                   {a.status === "approved" && (
                     <Badge className="bg-primary text-primary-foreground">
-                      <Check className="mr-1 h-3 w-3" />Approuvée
+                      <Check className="mr-1 h-3 w-3" />
+                      Approuvée
                       {a.cooperative_id && (
-                        <Link to="/cooperatives/$id" params={{ id: a.cooperative_id }} className="ml-2 underline">Ouvrir</Link>
+                        <Link to="/cooperatives/$id" params={{ id: a.cooperative_id }} className="ml-2 underline">
+                          Ouvrir
+                        </Link>
                       )}
                     </Badge>
                   )}
@@ -197,24 +236,52 @@ function FormPage() {
 
         <Card className="space-y-6 p-6">
           <section className="space-y-3">
-            <h2 className="flex items-center gap-2 font-semibold"><Building2 className="h-4 w-4" />Informations générales</h2>
-            <div><Label>Nom légal *</Label><Input value={f.legal_name} onChange={(e) => setF({ ...f, legal_name: e.target.value })} /></div>
+            <h2 className="flex items-center gap-2 font-semibold">
+              <Building2 className="h-4 w-4" />
+              Informations générales
+            </h2>
+            <div>
+              <Label>Nom légal *</Label>
+              <Input value={f.legal_name} onChange={(e) => setF({ ...f, legal_name: e.target.value })} />
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label>Type d'entité *</Label>
-                <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={f.entity_type} onChange={(e) => setF({ ...f, entity_type: e.target.value })}>
-                  {ENTITY_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                <select
+                  className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                  value={f.entity_type}
+                  onChange={(e) => setF({ ...f, entity_type: e.target.value })}
+                >
+                  {ENTITY_TYPES.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
+                  ))}
                 </select>
               </div>
-              <div><Label>Nombre de membres</Label><Input type="number" value={f.member_count} onChange={(e) => setF({ ...f, member_count: e.target.value })} /></div>
+              <div>
+                <Label>Nombre de membres</Label>
+                <Input
+                  type="number"
+                  value={f.member_count}
+                  onChange={(e) => setF({ ...f, member_count: e.target.value })}
+                />
+              </div>
             </div>
-            <div><Label>Description / activités</Label><Textarea value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} rows={3} /></div>
+            <div>
+              <Label>Description / activités</Label>
+              <Textarea value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} rows={3} />
+            </div>
             <div>
               <Label>Filières *</Label>
               <div className="mt-2 flex flex-wrap gap-2">
                 {FILIERES.map((fi) => (
-                  <button key={fi} type="button" onClick={() => toggleFiliere(fi)}
-                    className={`rounded-full border px-3 py-1 text-xs font-medium transition ${f.filieres.includes(fi) ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground hover:bg-muted"}`}>
+                  <button
+                    key={fi}
+                    type="button"
+                    onClick={() => toggleFiliere(fi)}
+                    className={`rounded-full border px-3 py-1 text-xs font-medium transition ${f.filieres.includes(fi) ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground hover:bg-muted"}`}
+                  >
                     {fi}
                   </button>
                 ))}
@@ -225,25 +292,70 @@ function FormPage() {
           <section className="space-y-3">
             <h2 className="font-semibold">Localisation</h2>
             <div className="grid grid-cols-2 gap-3">
-              <div><Label>Région</Label><Input value={f.region} onChange={(e) => setF({ ...f, region: e.target.value })} /></div>
-              <div><Label>Pays</Label><Input value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} /></div>
-              <div><Label>Département</Label><Input value={f.department} onChange={(e) => setF({ ...f, department: e.target.value })} /></div>
-              <div><Label>Commune</Label><Input value={f.commune} onChange={(e) => setF({ ...f, commune: e.target.value })} /></div>
+              <div>
+                <Label>Région</Label>
+                <Input value={f.region} onChange={(e) => setF({ ...f, region: e.target.value })} />
+              </div>
+              <div>
+                <Label>Pays</Label>
+                <Input value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} />
+              </div>
+              <div>
+                <Label>Département</Label>
+                <Input value={f.department} onChange={(e) => setF({ ...f, department: e.target.value })} />
+              </div>
+              <div>
+                <Label>Commune</Label>
+                <Input value={f.commune} onChange={(e) => setF({ ...f, commune: e.target.value })} />
+              </div>
             </div>
           </section>
 
           <section className="space-y-3">
             <h2 className="font-semibold">Représentant légal</h2>
             <div className="grid grid-cols-2 gap-3">
-              <div><Label>Nom complet *</Label><Input value={f.representative_name} onChange={(e) => setF({ ...f, representative_name: e.target.value })} /></div>
-              <div><Label>Fonction</Label><Input value={f.representative_role} onChange={(e) => setF({ ...f, representative_role: e.target.value })} /></div>
-              <div><Label>Téléphone *</Label><Input value={f.representative_phone} onChange={(e) => setF({ ...f, representative_phone: e.target.value })} /></div>
-              <div><Label>Email *</Label><Input type="email" value={f.representative_email} onChange={(e) => setF({ ...f, representative_email: e.target.value })} /></div>
-              <div><Label>N° pièce d'identité</Label><Input value={f.id_number} onChange={(e) => setF({ ...f, id_number: e.target.value })} /></div>
               <div>
-                <Label>Copie pièce d'identité</Label>
+                <Label>Nom complet *</Label>
+                <Input
+                  value={f.representative_name}
+                  onChange={(e) => setF({ ...f, representative_name: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Fonction</Label>
+                <Input
+                  value={f.representative_role}
+                  onChange={(e) => setF({ ...f, representative_role: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Téléphone *</Label>
+                <Input
+                  value={f.representative_phone}
+                  onChange={(e) => setF({ ...f, representative_phone: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Email *</Label>
+                <Input
+                  type="email"
+                  value={f.representative_email}
+                  onChange={(e) => setF({ ...f, representative_email: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>N° pièce d'identité</Label>
+                <Input value={f.id_number} onChange={(e) => setF({ ...f, id_number: e.target.value })} />
+              </div>
+              <div>
+                <Label>Copie pièce d'identité recto verso scanne de la CNI/PASSEPORt</Label>
                 <div className="flex items-center gap-2">
-                  <Input type="file" accept="image/*,application/pdf" onChange={(e) => onFile(e, "id")} disabled={uploadingId} />
+                  <Input
+                    type="file"
+                    accept="image/*,application/pdf"
+                    onChange={(e) => onFile(e, "id")}
+                    disabled={uploadingId}
+                  />
                   {f.id_doc_url && <Check className="h-4 w-4 text-primary" />}
                 </div>
               </div>
@@ -251,18 +363,35 @@ function FormPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="flex items-center gap-2 font-semibold"><FileText className="h-4 w-4" />Documents officiels</h2>
+            <h2 className="flex items-center gap-2 font-semibold">
+              <FileText className="h-4 w-4" />
+              Documents officiels
+            </h2>
             <div className="grid grid-cols-2 gap-3">
-              <div><Label>N° d'enregistrement / agrément</Label><Input value={f.registration_number} onChange={(e) => setF({ ...f, registration_number: e.target.value })} /></div>
+              <div>
+                <Label>N° d'enregistrement / agrément SCANNE DES DOCUMENTS LEGALES</Label>
+                <Input
+                  value={f.registration_number}
+                  onChange={(e) => setF({ ...f, registration_number: e.target.value })}
+                />
+              </div>
               <div>
                 <Label>Document d'enregistrement</Label>
                 <div className="flex items-center gap-2">
-                  <Input type="file" accept="image/*,application/pdf" onChange={(e) => onFile(e, "reg")} disabled={uploadingReg} />
+                  <Input
+                    type="file"
+                    accept="image/*,application/pdf"
+                    onChange={(e) => onFile(e, "reg")}
+                    disabled={uploadingReg}
+                  />
                   {f.registration_doc_url && <Check className="h-4 w-4 text-primary" />}
                 </div>
               </div>
             </div>
-            <div><Label>Informations bancaires / MoMo (facultatif)</Label><Textarea value={f.bank_info} onChange={(e) => setF({ ...f, bank_info: e.target.value })} rows={2} /></div>
+            <div>
+              <Label>Informations bancaires / MoMo (facultatif)</Label>
+              <Textarea value={f.bank_info} onChange={(e) => setF({ ...f, bank_info: e.target.value })} rows={2} />
+            </div>
           </section>
 
           <Button className="w-full" size="lg" onClick={submit} disabled={submitting}>

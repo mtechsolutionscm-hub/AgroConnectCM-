@@ -669,6 +669,8 @@ function AdminPage() {
             </div>
             <ReconcileButton />
           </Card>
+          <WebhookSimulatorCard />
+
           <Card className="p-4">
             {adminTx.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">Aucune transaction.</p>

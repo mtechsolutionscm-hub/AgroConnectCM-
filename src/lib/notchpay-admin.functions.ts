@@ -35,7 +35,7 @@ export const simulateNotchpayWebhook = createServerFn({ method: "POST" })
 
     const { data: order, error: oErr } = await supabaseAdmin
       .from("orders")
-      .select("id, buyer_id, total_fcfa, status")
+      .select("id, buyer_id, total_cfa, status")
       .eq("id", data.orderId)
       .maybeSingle();
     if (oErr || !order) throw new Error("Commande introuvable");

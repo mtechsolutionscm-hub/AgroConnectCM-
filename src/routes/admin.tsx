@@ -22,7 +22,7 @@ import {
 import { adminTakeoverDelivery } from "@/lib/checkout.functions";
 import { generateCoopCredentials } from "@/lib/coop-auth.functions";
 import { seedDemoData } from "@/lib/demo-seed.functions";
-import { reconcileNotchpayNow } from "@/lib/notchpay-admin.functions";
+import { reconcileNotchpayNow, simulateNotchpayWebhook } from "@/lib/notchpay-admin.functions";
 import * as adminLedgerFns from "@/lib/admin-ledger.functions";
 import * as walletPayoutFns from "@/lib/wallet-payout.functions";
 import * as adminWalletsFns from "@/lib/admin-wallets.functions";
@@ -669,6 +669,8 @@ function AdminPage() {
             </div>
             <ReconcileButton />
           </Card>
+          <WebhookSimulatorCard />
+
           <Card className="p-4">
             {adminTx.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">Aucune transaction.</p>
@@ -798,6 +800,65 @@ function ReconcileButton() {
       <RefreshCw className={`mr-2 h-4 w-4 ${mut.isPending ? "animate-spin" : ""}`} />
       {mut.isPending ? "Vérification…" : "Réconcilier maintenant"}
     </Button>
+  );
+}
+
+function WebhookSimulatorCard() {
+  const fn = useServerFn(simulateNotchpayWebhook);
+  const [orderId, setOrderId] = useState("");
+  const [mode, setMode] = useState<"sandbox" | "live">("sandbox");
+  const [outcome, setOutcome] = useState<"success" | "failed">("success");
+  const [result, setResult] = useState<any>(null);
+  const mut = useMutation({
+    mutationFn: async () => fn({ data: { orderId: orderId.trim(), mode, outcome } }),
+    onSuccess: (r) => { setResult(r); toast.success(`Webhook ${mode} · ${r.outcome}`); },
+    onError: (e: Error) => { setResult(null); toast.error(e.message); },
+  });
+  return (
+    <Card className="mb-4 space-y-3 p-4">
+      <div>
+        <h3 className="font-display text-sm font-bold">Simulateur webhook NotchPay</h3>
+        <p className="text-xs text-muted-foreground">
+          Injecte une transaction test liée à une commande puis exécute la finalisation (sandbox ou live).
+          Vérifie que la commande bascule sur <code>paid</code> (succès) ou <code>cancelled</code> (échec).
+        </p>
+      </div>
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="flex-1 min-w-[240px]">
+          <label className="text-xs text-muted-foreground">ID commande</label>
+          <input
+            className="w-full rounded-md border bg-background px-2 py-1 text-sm"
+            placeholder="uuid de la commande"
+            value={orderId}
+            onChange={(e) => setOrderId(e.target.value)}
+          />
+        </div>
+        <select
+          className="rounded-md border bg-background px-2 py-1 text-sm"
+          value={mode}
+          onChange={(e) => setMode(e.target.value as any)}
+        >
+          <option value="sandbox">Sandbox</option>
+          <option value="live">Live</option>
+        </select>
+        <select
+          className="rounded-md border bg-background px-2 py-1 text-sm"
+          value={outcome}
+          onChange={(e) => setOutcome(e.target.value as any)}
+        >
+          <option value="success">payment.complete</option>
+          <option value="failed">payment.failed</option>
+        </select>
+        <Button size="sm" onClick={() => mut.mutate()} disabled={!orderId || mut.isPending}>
+          {mut.isPending ? "Simulation…" : "Envoyer webhook"}
+        </Button>
+      </div>
+      {result && (
+        <pre className="overflow-auto rounded-md bg-muted p-3 text-xs">
+{JSON.stringify(result, null, 2)}
+        </pre>
+      )}
+    </Card>
   );
 }
 

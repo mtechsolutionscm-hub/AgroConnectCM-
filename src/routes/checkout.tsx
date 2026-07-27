@@ -35,6 +35,8 @@ function CheckoutPage() {
   const [channel, setChannel] = useState<"cm.mtn" | "cm.orange">("cm.mtn");
   const [phone, setPhone] = useState("");
   const [fulfillment, setFulfillment] = useState<"delivery" | "pickup">("delivery");
+  const [serviceType, setServiceType] = useState<"urban" | "interurban">("urban");
+  const [agencyId, setAgencyId] = useState<string>("");
 
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
@@ -61,24 +63,35 @@ function CheckoutPage() {
 
   // Fetch active agencies' fee tiers to compute the cheapest quote client-side.
   // The server re-computes and enforces the same rule at order creation time.
+  // Fetch active agencies (with service_type) so buyer can pick urban / interurban.
   const { data: agencies = [] } = useQuery({
     queryKey: ["active-agencies-quote"],
     queryFn: async () => {
       const { data } = await supabase.from("delivery_agencies")
-        .select("id, name, base_fee_fcfa, fee_tiers, region")
+        .select("id, name, base_fee_fcfa, fee_tiers, region, service_type, phone")
         .eq("is_active", true);
       return (data ?? []) as any[];
     },
   });
-  const quotes = useMemo(() => {
-    if (agencies.length === 0) return [] as { id: string; name: string; fee: number }[];
-    return agencies.map((a: any) => ({
-      id: a.id,
-      name: a.name as string,
-      fee: pickTierFee(a.fee_tiers, totalWeight) ?? Number(a.base_fee_fcfa ?? 0),
-    })).sort((x, y) => x.fee - y.fee);
-  }, [agencies, totalWeight]);
-  const deliveryFee = fulfillment === "pickup" ? 0 : (quotes.length > 0 ? quotes[0].fee : 0);
+  const filteredAgencies = useMemo(() => {
+    return agencies
+      .filter((a: any) => a.service_type === serviceType || a.service_type === "both")
+      .map((a: any) => ({
+        ...a,
+        fee: pickTierFee(a.fee_tiers, totalWeight) ?? Number(a.base_fee_fcfa ?? 0),
+      }))
+      .sort((x: any, y: any) => x.fee - y.fee);
+  }, [agencies, serviceType, totalWeight]);
+  // Auto-select cheapest match when list changes
+  useEffect(() => {
+    if (fulfillment !== "delivery") return;
+    if (filteredAgencies.length === 0) { setAgencyId(""); return; }
+    if (!filteredAgencies.some((a: any) => a.id === agencyId)) {
+      setAgencyId(filteredAgencies[0].id);
+    }
+  }, [filteredAgencies, fulfillment, agencyId]);
+  const selectedAgency = filteredAgencies.find((a: any) => a.id === agencyId);
+  const deliveryFee = fulfillment === "pickup" ? 0 : (selectedAgency?.fee ?? 0);
   const grandTotal = subtotal + deliveryFee;
 
   const { data: wallet } = useQuery({
@@ -100,10 +113,15 @@ function CheckoutPage() {
       if (fulfillment === "pickup" && method === "cod") {
         throw new Error("Le paiement à la livraison n'est pas disponible en retrait sur place.");
       }
+      if (fulfillment === "delivery" && !agencyId) {
+        throw new Error("Choisissez une agence de livraison.");
+      }
       return checkoutFn({ data: {
         address, notes: notes || undefined,
         payment_method: method,
         fulfillment_mode: fulfillment,
+        delivery_agency_id: fulfillment === "delivery" ? agencyId : undefined,
+        delivery_service_type: fulfillment === "delivery" ? serviceType : undefined,
         momo_channel: method === "momo" ? channel : undefined,
         momo_phone: method === "momo" ? phone : undefined,
       }});
@@ -177,26 +195,51 @@ function CheckoutPage() {
                 <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
               </div>
               {fulfillment === "delivery" ? (
-                <div className="rounded-lg border bg-muted/30 p-3">
-                  <div className="mb-1 flex items-center gap-2 text-sm font-semibold">
-                    <Scale className="h-4 w-4 text-primary" />
-                    Poids estimé : {fmtWeight(totalWeight)}
+                <div className="space-y-3">
+                  <div>
+                    <Label>Type de livraison</Label>
+                    <RadioGroup value={serviceType} onValueChange={(v) => setServiceType(v as any)} className="mt-1 grid gap-2 sm:grid-cols-2">
+                      <Label className="flex cursor-pointer items-center gap-2 rounded-lg border p-2 text-sm hover:bg-accent/50">
+                        <RadioGroupItem value="urban" />
+                        <span>Urbaine <span className="text-xs text-muted-foreground">(même ville)</span></span>
+                      </Label>
+                      <Label className="flex cursor-pointer items-center gap-2 rounded-lg border p-2 text-sm hover:bg-accent/50">
+                        <RadioGroupItem value="interurban" />
+                        <span>Interurbaine <span className="text-xs text-muted-foreground">(entre villes)</span></span>
+                      </Label>
+                    </RadioGroup>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Frais de livraison calculés automatiquement selon le poids.
-                    Le premier transporteur disponible prendra en charge votre commande.
-                  </p>
-                  {quotes.length > 0 ? (
-                    <p className="mt-2 text-xs">
-                      Tarif le plus avantageux : <strong>{fcfa(deliveryFee)}</strong>
-                      {" "}(via {quotes[0].name})
-                      {quotes.length > 1 && (
-                        <span className="text-muted-foreground"> · autres agences : {quotes.slice(1, 4).map((q) => fcfa(q.fee)).join(" · ")}</span>
-                      )}
+
+                  <div>
+                    <Label>Agence de livraison *</Label>
+                    {filteredAgencies.length === 0 ? (
+                      <p className="mt-1 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-800">
+                        Aucune agence {serviceType === "urban" ? "urbaine" : "interurbaine"} disponible pour l'instant. Essayez l'autre type ou choisissez « Retrait sur place ».
+                      </p>
+                    ) : (
+                      <Select value={agencyId} onValueChange={setAgencyId}>
+                        <SelectTrigger className="mt-1"><SelectValue placeholder="Choisir une agence" /></SelectTrigger>
+                        <SelectContent>
+                          {filteredAgencies.map((a: any) => (
+                            <SelectItem key={a.id} value={a.id}>
+                              {a.name} — {fcfa(a.fee)}{a.region ? ` · ${a.region}` : ""}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  </div>
+
+                  <div className="rounded-lg border bg-muted/30 p-3 text-xs">
+                    <div className="mb-1 flex items-center gap-2 font-semibold">
+                      <Scale className="h-4 w-4 text-primary" />
+                      Poids estimé : {fmtWeight(totalWeight)}
+                    </div>
+                    <p className="text-muted-foreground">
+                      Tarif calculé selon la grille de l'agence (base + paliers de poids).
+                      {selectedAgency ? <> Frais retenus : <strong>{fcfa(deliveryFee)}</strong>.</> : null}
                     </p>
-                  ) : (
-                    <p className="mt-2 text-xs text-amber-700">Aucune agence active pour l'instant — la livraison sera assurée par la plateforme.</p>
-                  )}
+                  </div>
                 </div>
               ) : (
                 <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-800">

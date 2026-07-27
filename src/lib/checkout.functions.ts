@@ -29,6 +29,8 @@ const checkoutSchema = z.object({
   notes: z.string().max(500).optional(),
   payment_method: z.enum(["momo", "wallet", "cod"]),
   fulfillment_mode: z.enum(["delivery", "pickup"]).default("delivery"),
+  delivery_agency_id: z.string().uuid().optional(),
+  delivery_service_type: z.enum(["urban", "interurban"]).optional(),
   momo_channel: z.enum(["cm.mtn", "cm.orange"]).optional(),
   momo_phone: z.string().min(8).max(20).optional(),
 }).superRefine((val, ctx) => {
@@ -40,6 +42,9 @@ const checkoutSchema = z.object({
   }
   if (val.fulfillment_mode === "pickup" && val.payment_method === "cod") {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["payment_method"], message: "Le paiement à la livraison n'est pas disponible pour un retrait sur place." });
+  }
+  if (val.fulfillment_mode === "delivery" && !val.delivery_agency_id) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["delivery_agency_id"], message: "Sélectionnez une agence de livraison." });
   }
 });
 
@@ -91,10 +96,9 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       0,
     );
 
-    // 2. Fetch settings + pick cheapest delivery fee across active agencies
-    const [{ data: settings }, { data: agencies }, { data: coop }] = await Promise.all([
+    // 2. Fetch settings + resolve the buyer's chosen agency (delivery mode only)
+    const [{ data: settings }, { data: coop }] = await Promise.all([
       supabase.from("platform_settings").select("*").eq("id", true).single(),
-      supabase.from("delivery_agencies").select("id, base_fee_fcfa, fee_tiers").eq("is_active", true),
       coopId
         ? supabase.from("cooperatives").select("id, commission_pct").eq("id", coopId).single()
         : Promise.resolve({ data: null }),
@@ -102,14 +106,18 @@ export const checkoutOrder = createServerFn({ method: "POST" })
     if (!settings) throw new Error("Configuration plateforme manquante");
 
     let deliveryFee = 0;
+    let chosenAgencyId: string | null = null;
     if (data.fulfillment_mode === "delivery") {
-      const activeAgencies = (agencies ?? []) as any[];
-      if (activeAgencies.length > 0) {
-        const quotes = activeAgencies.map((a) =>
-          tierFee(a.fee_tiers, totalWeightKg) ?? Number(a.base_fee_fcfa ?? 0),
-        );
-        deliveryFee = Math.max(0, Math.min(...quotes));
-      }
+      if (!data.delivery_agency_id) throw new Error("Sélectionnez une agence de livraison");
+      const { data: agency, error: agencyErr } = await supabase
+        .from("delivery_agencies")
+        .select("id, base_fee_fcfa, fee_tiers, is_active")
+        .eq("id", data.delivery_agency_id)
+        .single();
+      if (agencyErr || !agency) throw new Error("Agence de livraison introuvable");
+      if (!agency.is_active) throw new Error("Cette agence n'est pas active");
+      chosenAgencyId = agency.id as string;
+      deliveryFee = tierFee((agency as any).fee_tiers, totalWeightKg) ?? Number((agency as any).base_fee_fcfa ?? 0);
     }
 
     const platformPct = Number(settings.platform_commission_pct);
@@ -145,7 +153,7 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       delivery_address: data.address,
       notes: data.notes ?? null,
       payment_method: data.payment_method,
-      delivery_agency_id: null, // any active transporter may claim (delivery mode only)
+      delivery_agency_id: chosenAgencyId,
       delivery_fee_fcfa: deliveryFee,
       total_weight_kg: totalWeightKg,
       buyer_pin_hash: deliveryCodeHash,
@@ -176,7 +184,7 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       delivery_fee_fcfa: deliveryFee,
       seller_net_fcfa: sellerNet,
       cooperative_id: coopId,
-      agency_id: null,
+      agency_id: chosenAgencyId,
       status: "held",
     });
     await supabaseAdmin.from("order_delivery_codes").insert({
@@ -511,6 +519,7 @@ const agencySchema = z.object({
   region: z.string().max(80).optional(),
   zone: z.string().max(200).optional(),
   base_fee_fcfa: z.number().int().min(0).max(1_000_000),
+  service_type: z.enum(["urban", "interurban", "both"]).optional(),
   fee_tiers: z.array(z.object({
     max_kg: z.number().min(0).max(10_000),
     fee_fcfa: z.number().int().min(0).max(1_000_000),
@@ -530,6 +539,7 @@ export const upsertMyDeliveryAgency = createServerFn({ method: "POST" })
       zone: data.zone ?? null,
       base_fee_fcfa: data.base_fee_fcfa,
     };
+    if (data.service_type) payload.service_type = data.service_type;
     if (data.fee_tiers) payload.fee_tiers = data.fee_tiers;
     if (data.id) {
       const { error } = await supabase.from("delivery_agencies").update(payload).eq("id", data.id);

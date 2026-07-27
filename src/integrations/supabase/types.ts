@@ -705,6 +705,7 @@ export type Database = {
           region: string | null
           reviewed_at: string | null
           reviewed_by: string | null
+          service_type: Database["public"]["Enums"]["delivery_service_type"]
           updated_at: string
           vehicle_type: string | null
           zone: string | null
@@ -727,6 +728,7 @@ export type Database = {
           region?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
+          service_type?: Database["public"]["Enums"]["delivery_service_type"]
           updated_at?: string
           vehicle_type?: string | null
           zone?: string | null
@@ -749,6 +751,7 @@ export type Database = {
           region?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
+          service_type?: Database["public"]["Enums"]["delivery_service_type"]
           updated_at?: string
           vehicle_type?: string | null
           zone?: string | null
@@ -2359,6 +2362,7 @@ export type Database = {
         | "transporter"
       application_status: "pending" | "accepted" | "rejected"
       coop_role: "president" | "treasurer" | "secretary" | "member"
+      delivery_service_type: "urban" | "interurban" | "both"
       escrow_status: "held" | "released" | "refunded"
       job_status: "open" | "closed"
       join_status: "pending" | "approved" | "rejected"
@@ -2557,6 +2561,7 @@ export const Constants = {
       ],
       application_status: ["pending", "accepted", "rejected"],
       coop_role: ["president", "treasurer", "secretary", "member"],
+      delivery_service_type: ["urban", "interurban", "both"],
       escrow_status: ["held", "released", "refunded"],
       job_status: ["open", "closed"],
       join_status: ["pending", "approved", "rejected"],

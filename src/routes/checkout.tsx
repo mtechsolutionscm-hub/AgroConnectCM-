@@ -63,24 +63,35 @@ function CheckoutPage() {
 
   // Fetch active agencies' fee tiers to compute the cheapest quote client-side.
   // The server re-computes and enforces the same rule at order creation time.
+  // Fetch active agencies (with service_type) so buyer can pick urban / interurban.
   const { data: agencies = [] } = useQuery({
     queryKey: ["active-agencies-quote"],
     queryFn: async () => {
       const { data } = await supabase.from("delivery_agencies")
-        .select("id, name, base_fee_fcfa, fee_tiers, region")
+        .select("id, name, base_fee_fcfa, fee_tiers, region, service_type, phone")
         .eq("is_active", true);
       return (data ?? []) as any[];
     },
   });
-  const quotes = useMemo(() => {
-    if (agencies.length === 0) return [] as { id: string; name: string; fee: number }[];
-    return agencies.map((a: any) => ({
-      id: a.id,
-      name: a.name as string,
-      fee: pickTierFee(a.fee_tiers, totalWeight) ?? Number(a.base_fee_fcfa ?? 0),
-    })).sort((x, y) => x.fee - y.fee);
-  }, [agencies, totalWeight]);
-  const deliveryFee = fulfillment === "pickup" ? 0 : (quotes.length > 0 ? quotes[0].fee : 0);
+  const filteredAgencies = useMemo(() => {
+    return agencies
+      .filter((a: any) => a.service_type === serviceType || a.service_type === "both")
+      .map((a: any) => ({
+        ...a,
+        fee: pickTierFee(a.fee_tiers, totalWeight) ?? Number(a.base_fee_fcfa ?? 0),
+      }))
+      .sort((x: any, y: any) => x.fee - y.fee);
+  }, [agencies, serviceType, totalWeight]);
+  // Auto-select cheapest match when list changes
+  useEffect(() => {
+    if (fulfillment !== "delivery") return;
+    if (filteredAgencies.length === 0) { setAgencyId(""); return; }
+    if (!filteredAgencies.some((a: any) => a.id === agencyId)) {
+      setAgencyId(filteredAgencies[0].id);
+    }
+  }, [filteredAgencies, fulfillment, agencyId]);
+  const selectedAgency = filteredAgencies.find((a: any) => a.id === agencyId);
+  const deliveryFee = fulfillment === "pickup" ? 0 : (selectedAgency?.fee ?? 0);
   const grandTotal = subtotal + deliveryFee;
 
   const { data: wallet } = useQuery({

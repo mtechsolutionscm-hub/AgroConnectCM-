@@ -566,6 +566,7 @@ export const claimDelivery = createServerFn({ method: "POST" })
       .update({ delivery_agency_id: agency.id })
       .eq("id", data.order_id)
       .is("delivery_agency_id", null)
+      .eq("fulfillment_mode", "delivery")
       .in("status", ["paid", "shipped"])
       .select("id")
       .maybeSingle();

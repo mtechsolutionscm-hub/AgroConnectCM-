@@ -175,7 +175,7 @@ function FormPage() {
 
   const submit = async () => {
     if (!user) {
-      nav({ to: "/auth" });
+      nav({ to: "/auth", search: { next: "/form" } as any });
       return;
     }
     if (!f.legal_name.trim()) return toast.error("Nom légal requis");

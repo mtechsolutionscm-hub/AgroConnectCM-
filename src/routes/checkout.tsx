@@ -35,6 +35,8 @@ function CheckoutPage() {
   const [channel, setChannel] = useState<"cm.mtn" | "cm.orange">("cm.mtn");
   const [phone, setPhone] = useState("");
   const [fulfillment, setFulfillment] = useState<"delivery" | "pickup">("delivery");
+  const [serviceType, setServiceType] = useState<"urban" | "interurban">("urban");
+  const [agencyId, setAgencyId] = useState<string>("");
 
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);

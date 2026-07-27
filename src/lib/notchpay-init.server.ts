@@ -69,7 +69,7 @@ export async function initializeNotchpayIdempotent(input: NotchpayInitInput): Pr
       status: "pending",
       provider: "notchpay",
       provider_ref: input.reference,
-      metadata: { ...(input.pendingRow.metadata ?? {}) },
+      metadata: { ...(input.pendingRow.metadata ?? {}) } as any,
     });
     // Concurrent duplicate → the other caller inserted first; treat as reused.
     if (insErr && !/duplicate|unique/i.test(insErr.message)) throw new Error(insErr.message);

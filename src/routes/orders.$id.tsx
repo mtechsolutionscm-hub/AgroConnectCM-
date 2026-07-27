@@ -442,6 +442,10 @@ function OrderDetail() {
             </div>
           )}
 
+          <PaymentStatusCard payments={payments} paymentMethod={order.payment_method} isCod={isCod} orderStatus={order.status} />
+
+
+
           {/* QR receipt / packing ticket */}
           <div className="mt-4 rounded-lg border-2 border-dashed border-primary/30 bg-primary/5 p-3">
             <p className="mb-2 flex items-center gap-1 text-xs font-bold text-primary">

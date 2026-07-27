@@ -24,9 +24,15 @@ function AuthPage() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
 
+  const nextPath = (() => {
+    if (typeof window === "undefined") return "/";
+    const q = new URL(window.location.href).searchParams.get("next");
+    return q && q.startsWith("/") ? q : "/";
+  })();
+
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => { if (data.session) nav({ to: "/" }); });
-  }, [nav]);
+    supabase.auth.getSession().then(({ data }) => { if (data.session) nav({ to: nextPath }); });
+  }, [nav, nextPath]);
 
   const handle = async (e: React.FormEvent) => {
     e.preventDefault();

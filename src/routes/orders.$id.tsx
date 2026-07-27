@@ -493,8 +493,8 @@ function Row({ label, value }: { label: string; value: string }) {
   return (<div className="flex justify-between"><span className="text-muted-foreground">{label}</span><span>{value}</span></div>);
 }
 
-function PaymentStatusCard({ payments, paymentMethod, isCod, orderStatus }: {
-  payments: any[]; paymentMethod?: string | null; isCod: boolean; orderStatus: string;
+function PaymentStatusCard({ orderId, payments, paymentMethod, isCod, orderStatus }: {
+  orderId: string; payments: any[]; paymentMethod?: string | null; isCod: boolean; orderStatus: string;
 }) {
   const latest = payments[0];
   const label = paymentMethod === "momo" ? "Mobile Money (NotchPay)"
@@ -517,10 +517,24 @@ function PaymentStatusCard({ payments, paymentMethod, isCod, orderStatus }: {
     statusLabel = "Succès"; statusClass = "bg-emerald-500/15 text-emerald-700"; Icon = CheckCircle2;
   }
 
-  const trxRef = latest?.metadata?.webhook?.reference
-    || latest?.metadata?.webhook?.trxref
-    || latest?.metadata?.trx_ref
-    || null;
+  const meta = latest?.metadata ?? {};
+  const webhookMeta = meta?.webhook ?? {};
+  const trxRef = webhookMeta.reference || webhookMeta.trxref || meta.trx_ref || null;
+  const providerStatus: string | null = webhookMeta.status || meta.provider_status || null;
+
+  // Full NotchPay event history for this order (initialize / webhook / finalize).
+  const fetchEvents = useServerFn(listOrderNotchpayEvents);
+  const { data: events = [] } = useQuery({
+    queryKey: ["notchpay-events", orderId],
+    queryFn: () => fetchEvents({ data: { order_id: orderId } }),
+    refetchInterval: 15_000,
+    enabled: paymentMethod === "momo" || payments.length > 0,
+  });
+  const webhookEvents = (events as any[]).filter((e) => e.source === "webhook" || e.source === "finalize");
+
+  const providerStatusClass = providerStatus === "complete" ? "bg-emerald-500/15 text-emerald-700"
+    : providerStatus === "failed" || providerStatus === "canceled" || providerStatus === "rejected" ? "bg-red-500/15 text-red-700"
+    : "bg-amber-500/15 text-amber-700";
 
   return (
     <div className="mt-4 rounded-lg border bg-background p-3 text-xs">
@@ -533,14 +547,22 @@ function PaymentStatusCard({ payments, paymentMethod, isCod, orderStatus }: {
           <span className="font-medium">{label}</span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">Statut</span>
+          <span className="text-muted-foreground">Statut interne</span>
           <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${statusClass}`}>
             <Icon className="h-3 w-3" />{statusLabel}
           </span>
         </div>
+        {providerStatus && (
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">Statut NotchPay</span>
+            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${providerStatusClass}`}>
+              {providerStatus}
+            </span>
+          </div>
+        )}
         {latest?.provider_ref && (
           <div className="flex items-start justify-between gap-2">
-            <span className="text-muted-foreground">Réf. interne</span>
+            <span className="text-muted-foreground">provider_ref</span>
             <span className="break-all text-right font-mono text-[10px]">{latest.provider_ref}</span>
           </div>
         )}
@@ -552,14 +574,48 @@ function PaymentStatusCard({ payments, paymentMethod, isCod, orderStatus }: {
         )}
         {latest?.created_at && (
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Horodatage</span>
+            <span className="text-muted-foreground">Dernière mise à jour</span>
             <span>{new Date(latest.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
           </div>
         )}
       </div>
+
+      {webhookEvents.length > 0 && (
+        <details className="mt-3" open>
+          <summary className="cursor-pointer font-semibold text-muted-foreground">
+            Historique webhook ({webhookEvents.length})
+          </summary>
+          <ol className="mt-2 space-y-1.5 border-l-2 border-muted pl-3">
+            {webhookEvents.map((e: any) => {
+              const isFinal = e.source === "finalize";
+              const outcome = isFinal ? e.event.replace("finalize.", "") : (e.payload?.data?.status ?? e.payload?.status ?? null);
+              const outcomeClass = outcome === "complete" || outcome === "completed"
+                ? "text-emerald-700" : outcome === "failed" || outcome === "canceled" ? "text-red-700" : "text-amber-700";
+              return (
+                <li key={e.id} className="text-[11px]">
+                  <div className="flex flex-wrap items-baseline gap-1.5">
+                    <span className="tabular-nums text-muted-foreground">
+                      {new Date(e.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "medium" })}
+                    </span>
+                    <span className="font-mono">{e.event}</span>
+                    {outcome && <span className={`font-semibold ${outcomeClass}`}>→ {outcome}</span>}
+                    {typeof e.latency_ms === "number" && (
+                      <span className="text-muted-foreground">{e.latency_ms} ms</span>
+                    )}
+                  </div>
+                  {e.message && <p className="text-muted-foreground">{e.message}</p>}
+                </li>
+              );
+            })}
+          </ol>
+        </details>
+      )}
+
       {payments.length > 1 && (
         <details className="mt-2">
-          <summary className="cursor-pointer text-muted-foreground">Historique ({payments.length})</summary>
+          <summary className="cursor-pointer text-muted-foreground">
+            Tentatives ({payments.length})
+          </summary>
           <ul className="mt-1 space-y-1">
             {payments.slice(1).map((p) => (
               <li key={p.id} className="flex justify-between border-t pt-1">
@@ -573,6 +629,7 @@ function PaymentStatusCard({ payments, paymentMethod, isCod, orderStatus }: {
     </div>
   );
 }
+
 
 const STEPS = [
   { key: "created", label: "Commande passée", icon: Package },

@@ -195,26 +195,51 @@ function CheckoutPage() {
                 <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
               </div>
               {fulfillment === "delivery" ? (
-                <div className="rounded-lg border bg-muted/30 p-3">
-                  <div className="mb-1 flex items-center gap-2 text-sm font-semibold">
-                    <Scale className="h-4 w-4 text-primary" />
-                    Poids estimé : {fmtWeight(totalWeight)}
+                <div className="space-y-3">
+                  <div>
+                    <Label>Type de livraison</Label>
+                    <RadioGroup value={serviceType} onValueChange={(v) => setServiceType(v as any)} className="mt-1 grid gap-2 sm:grid-cols-2">
+                      <Label className="flex cursor-pointer items-center gap-2 rounded-lg border p-2 text-sm hover:bg-accent/50">
+                        <RadioGroupItem value="urban" />
+                        <span>Urbaine <span className="text-xs text-muted-foreground">(même ville)</span></span>
+                      </Label>
+                      <Label className="flex cursor-pointer items-center gap-2 rounded-lg border p-2 text-sm hover:bg-accent/50">
+                        <RadioGroupItem value="interurban" />
+                        <span>Interurbaine <span className="text-xs text-muted-foreground">(entre villes)</span></span>
+                      </Label>
+                    </RadioGroup>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Frais de livraison calculés automatiquement selon le poids.
-                    Le premier transporteur disponible prendra en charge votre commande.
-                  </p>
-                  {quotes.length > 0 ? (
-                    <p className="mt-2 text-xs">
-                      Tarif le plus avantageux : <strong>{fcfa(deliveryFee)}</strong>
-                      {" "}(via {quotes[0].name})
-                      {quotes.length > 1 && (
-                        <span className="text-muted-foreground"> · autres agences : {quotes.slice(1, 4).map((q) => fcfa(q.fee)).join(" · ")}</span>
-                      )}
+
+                  <div>
+                    <Label>Agence de livraison *</Label>
+                    {filteredAgencies.length === 0 ? (
+                      <p className="mt-1 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-800">
+                        Aucune agence {serviceType === "urban" ? "urbaine" : "interurbaine"} disponible pour l'instant. Essayez l'autre type ou choisissez « Retrait sur place ».
+                      </p>
+                    ) : (
+                      <Select value={agencyId} onValueChange={setAgencyId}>
+                        <SelectTrigger className="mt-1"><SelectValue placeholder="Choisir une agence" /></SelectTrigger>
+                        <SelectContent>
+                          {filteredAgencies.map((a: any) => (
+                            <SelectItem key={a.id} value={a.id}>
+                              {a.name} — {fcfa(a.fee)}{a.region ? ` · ${a.region}` : ""}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  </div>
+
+                  <div className="rounded-lg border bg-muted/30 p-3 text-xs">
+                    <div className="mb-1 flex items-center gap-2 font-semibold">
+                      <Scale className="h-4 w-4 text-primary" />
+                      Poids estimé : {fmtWeight(totalWeight)}
+                    </div>
+                    <p className="text-muted-foreground">
+                      Tarif calculé selon la grille de l'agence (base + paliers de poids).
+                      {selectedAgency ? <> Frais retenus : <strong>{fcfa(deliveryFee)}</strong>.</> : null}
                     </p>
-                  ) : (
-                    <p className="mt-2 text-xs text-amber-700">Aucune agence active pour l'instant — la livraison sera assurée par la plateforme.</p>
-                  )}
+                  </div>
                 </div>
               ) : (
                 <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-800">

@@ -38,6 +38,7 @@ function CheckoutPage() {
 
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
+  useEffect(() => { if (fulfillment === "pickup" && method === "cod") setMethod("momo"); }, [fulfillment, method]);
 
   const { data: cart = [] } = useQuery({
     queryKey: ["cart-checkout", user?.id],

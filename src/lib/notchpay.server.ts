@@ -6,7 +6,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 const NOTCHPAY_BASE = "https://api.notchpay.co";
-const PLATFORM_WALLET_ID = "00000000-0000-0000-0000-000000000001";
+const PLATFORM_WALLET_ID = "4c98d704-abaf-4e37-a109-cb39c5b38f21";
 
 type FinalizeOutcome = "completed" | "failed" | "pending" | "noop";
 

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { createHash } from "node:crypto";
 
 const NOTCHPAY_BASE = "https://api.notchpay.co";
-const PLATFORM_WALLET_ID = "00000000-0000-0000-0000-000000000001";
+const PLATFORM_WALLET_ID = "4c98d704-abaf-4e37-a109-cb39c5b38f21";
 
 const hashPin = (pin: string, salt: string) =>
   createHash("sha256").update(`${salt}::${pin}`).digest("hex");

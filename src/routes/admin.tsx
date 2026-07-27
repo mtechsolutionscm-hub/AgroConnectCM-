@@ -22,7 +22,7 @@ import {
 import { adminTakeoverDelivery } from "@/lib/checkout.functions";
 import { generateCoopCredentials } from "@/lib/coop-auth.functions";
 import { seedDemoData } from "@/lib/demo-seed.functions";
-import { reconcileNotchpayNow, simulateNotchpayWebhook } from "@/lib/notchpay-admin.functions";
+import { reconcileNotchpayNow, simulateNotchpayWebhook, listNotchpayEvents } from "@/lib/notchpay-admin.functions";
 import * as adminLedgerFns from "@/lib/admin-ledger.functions";
 import * as walletPayoutFns from "@/lib/wallet-payout.functions";
 import * as adminWalletsFns from "@/lib/admin-wallets.functions";
@@ -670,6 +670,8 @@ function AdminPage() {
             <ReconcileButton />
           </Card>
           <WebhookSimulatorCard />
+          <NotchpayEventsCard />
+
 
           <Card className="p-4">
             {adminTx.length === 0 ? (
@@ -1451,6 +1453,93 @@ function CoopApplicationsPanel() {
     </Card>
   );
 }
+
+function NotchpayEventsCard() {
+  const [filter, setFilter] = useState("");
+  const listFn = useServerFn(listNotchpayEvents);
+  const { data: events = [], refetch, isFetching } = useQuery({
+    queryKey: ["notchpay-events", filter],
+    queryFn: async () => listFn({ data: { reference: filter.trim() || undefined, limit: 300 } }),
+    refetchInterval: 15_000,
+  });
+
+  // Group by reference to compute latency init → finalize
+  const groups = new Map<string, any[]>();
+  for (const e of events as any[]) {
+    const arr = groups.get(e.reference) ?? [];
+    arr.push(e);
+    groups.set(e.reference, arr);
+  }
+  const refs = Array.from(groups.entries()).map(([ref, evs]) => {
+    const sorted = evs.slice().sort((a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+    const init = sorted.find((e: any) => e.event === "initialize.request");
+    const finalized = sorted.find((e: any) => e.event.startsWith("finalize."));
+    const totalMs = init && finalized
+      ? new Date(finalized.created_at).getTime() - new Date(init.created_at).getTime()
+      : null;
+    return { ref, sorted, totalMs, finalOutcome: finalized?.event.replace("finalize.", "") ?? null };
+  });
+
+  return (
+    <Card className="p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="font-semibold">Journal NotchPay</h3>
+          <p className="text-xs text-muted-foreground">
+            initialize → trx_ref → webhook → finalize (rafraîchi 15 s). Vise &lt; 60 s init → finalize.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Input value={filter} onChange={(e) => setFilter(e.target.value)}
+            placeholder="Filtrer par référence (ord_… / wal_…)" className="h-8 w-72" />
+          <Button size="sm" variant="outline" onClick={() => refetch()} disabled={isFetching}>Actualiser</Button>
+        </div>
+      </div>
+
+      {refs.length === 0 ? (
+        <p className="p-6 text-center text-sm text-muted-foreground">Aucun événement.</p>
+      ) : (
+        <div className="space-y-4">
+          {refs.map(({ ref, sorted, totalMs, finalOutcome }) => (
+            <div key={ref} className="rounded-lg border p-3">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <code className="text-xs">{ref}</code>
+                <div className="flex items-center gap-2 text-xs">
+                  {finalOutcome && (
+                    <Badge variant={finalOutcome === "completed" ? "default" : finalOutcome === "failed" ? "destructive" : "secondary"}>
+                      {finalOutcome}
+                    </Badge>
+                  )}
+                  {totalMs !== null && (
+                    <span className={totalMs < 60_000 ? "text-emerald-600" : "text-amber-600"}>
+                      total {(totalMs / 1000).toFixed(1)}s
+                    </span>
+                  )}
+                </div>
+              </div>
+              <ol className="space-y-1 text-xs">
+                {sorted.map((e: any) => (
+                  <li key={e.id} className="flex flex-wrap items-baseline gap-2 border-l-2 border-muted pl-2">
+                    <span className="tabular-nums text-muted-foreground">
+                      {new Date(e.created_at).toLocaleTimeString("fr-FR", { hour12: false })}
+                      .{String(new Date(e.created_at).getMilliseconds()).padStart(3, "0")}
+                    </span>
+                    <span className="font-medium">{e.event}</span>
+                    <span className="text-muted-foreground">[{e.source}]</span>
+                    {e.http_status ? <span className="text-muted-foreground">HTTP {e.http_status}</span> : null}
+                    {e.latency_ms ? <span className="text-muted-foreground">{e.latency_ms} ms</span> : null}
+                    {e.message ? <span className="truncate">— {e.message}</span> : null}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 
 
 

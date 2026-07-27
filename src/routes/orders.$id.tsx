@@ -457,7 +457,7 @@ function OrderDetail() {
             </span>
           </div>
 
-          <PaymentStatusCard payments={payments} paymentMethod={order.payment_method} isCod={isCod} orderStatus={order.status} />
+          <PaymentStatusCard orderId={order.id} payments={payments} paymentMethod={order.payment_method} isCod={isCod} orderStatus={order.status} />
 
 
 

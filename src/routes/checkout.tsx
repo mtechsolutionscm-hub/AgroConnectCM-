@@ -92,13 +92,17 @@ function CheckoutPage() {
 
   const mut = useMutation({
     mutationFn: async () => {
-      if (!address) throw new Error("Adresse de livraison requise");
+      if (!address) throw new Error(fulfillment === "pickup" ? "Précisez le point de retrait / vos coordonnées" : "Adresse de livraison requise");
       if (method === "momo" && phone.replace(/\s+/g, "").length < 8) {
         throw new Error("Numéro Mobile Money requis (8 chiffres min.)");
+      }
+      if (fulfillment === "pickup" && method === "cod") {
+        throw new Error("Le paiement à la livraison n'est pas disponible en retrait sur place.");
       }
       return checkoutFn({ data: {
         address, notes: notes || undefined,
         payment_method: method,
+        fulfillment_mode: fulfillment,
         momo_channel: method === "momo" ? channel : undefined,
         momo_phone: method === "momo" ? phone : undefined,
       }});

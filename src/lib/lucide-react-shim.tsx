@@ -144,3 +144,4 @@ export const Settings = makeIcon("fa-solid fa-gear");
 export const Scale = makeIcon("fa-solid fa-scale-balanced");
 export const Beef = makeIcon("fa-solid fa-cow");
 export const Menu = makeIcon("fa-solid fa-bars");
+export const Store = makeIcon("fa-solid fa-store");

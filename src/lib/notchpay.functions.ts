@@ -40,7 +40,21 @@ export const chargeNotchpayTopup = createServerFn({ method: "POST" })
     const reference = `wal_${data.wallet_id}_${Date.now()}`;
     const phone = data.phone.replace(/\s+/g, "");
 
-    // 1. Initialize
+    // 1. Insert pending row FIRST so the webhook can always match on provider_ref.
+    await supabase.from("wallet_transactions").insert({
+      wallet_id: data.wallet_id,
+      direction: "credit",
+      amount_fcfa: data.amount_fcfa,
+      category: "topup",
+      status: "pending",
+      description: data.description ?? "Recharge Mobile Money",
+      provider: "notchpay",
+      provider_ref: reference,
+      metadata: { channel: data.channel, phone },
+      created_by: userId,
+    });
+
+    // 2. Initialize
     const initRes = await fetch(`${NOTCHPAY_BASE}/payments/initialize`, {
       method: "POST",
       headers: {
@@ -58,25 +72,23 @@ export const chargeNotchpayTopup = createServerFn({ method: "POST" })
     });
     const initJson: any = await initRes.json().catch(() => ({}));
     if (!initRes.ok || !initJson?.transaction?.reference) {
+      await supabase
+        .from("wallet_transactions")
+        .update({ status: "failed", metadata: { channel: data.channel, phone, init_error: initJson } })
+        .eq("provider", "notchpay")
+        .eq("provider_ref", reference);
       throw new Error(initJson?.message || `Échec initialisation (${initRes.status})`);
     }
     const trxRef: string = initJson.transaction.reference;
 
-    // 2. Insert pending row (before completing so webhook races safely)
-    await supabase.from("wallet_transactions").insert({
-      wallet_id: data.wallet_id,
-      direction: "credit",
-      amount_fcfa: data.amount_fcfa,
-      category: "topup",
-      status: "pending",
-      description: data.description ?? "Recharge Mobile Money",
-      provider: "notchpay",
-      provider_ref: reference,
-      metadata: { trx_ref: trxRef, channel: data.channel, phone },
-      created_by: userId,
-    });
+    // 3. Attach trx_ref for status polling
+    await supabase
+      .from("wallet_transactions")
+      .update({ metadata: { trx_ref: trxRef, channel: data.channel, phone } })
+      .eq("provider", "notchpay")
+      .eq("provider_ref", reference);
 
-    // 3. Complete → triggers USSD push on the customer's phone
+    // 4. Complete → triggers USSD push on the customer's phone
     const chargeRes = await fetch(`${NOTCHPAY_BASE}/payments/${trxRef}`, {
       method: "PUT",
       headers: {
@@ -98,6 +110,7 @@ export const chargeNotchpayTopup = createServerFn({ method: "POST" })
         .eq("provider_ref", reference);
       throw new Error(chargeJson?.message || `Échec du paiement (${chargeRes.status})`);
     }
+
 
     return {
       reference,

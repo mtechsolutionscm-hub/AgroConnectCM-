@@ -77,7 +77,7 @@ function CheckoutPage() {
       fee: pickTierFee(a.fee_tiers, totalWeight) ?? Number(a.base_fee_fcfa ?? 0),
     })).sort((x, y) => x.fee - y.fee);
   }, [agencies, totalWeight]);
-  const deliveryFee = quotes.length > 0 ? quotes[0].fee : 0;
+  const deliveryFee = fulfillment === "pickup" ? 0 : (quotes.length > 0 ? quotes[0].fee : 0);
   const grandTotal = subtotal + deliveryFee;
 
   const { data: wallet } = useQuery({

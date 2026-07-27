@@ -69,7 +69,19 @@ function NotifPage() {
                   <p className="mt-1 text-xs text-muted-foreground">{dateShort(n.created_at)}</p>
                 </div>
                 {n.link && (
-                  <Link to={n.link} className="text-sm font-semibold text-primary hover:underline">Voir</Link>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      markOne(n.id);
+                      const href = n.link!;
+                      if (/^https?:\/\//i.test(href)) window.location.href = href;
+                      else nav({ to: href, replace: false } as never);
+                    }}
+                    className="text-sm font-semibold text-primary hover:underline"
+                  >
+                    Voir
+                  </button>
                 )}
               </Card>
             </li>

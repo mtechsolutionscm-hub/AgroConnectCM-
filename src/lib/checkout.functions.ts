@@ -153,7 +153,7 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       delivery_address: data.address,
       notes: data.notes ?? null,
       payment_method: data.payment_method,
-      delivery_agency_id: null, // any active transporter may claim (delivery mode only)
+      delivery_agency_id: chosenAgencyId,
       delivery_fee_fcfa: deliveryFee,
       total_weight_kg: totalWeightKg,
       buyer_pin_hash: deliveryCodeHash,

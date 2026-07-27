@@ -13,7 +13,7 @@ import { fcfa, dateShort } from "@/lib/format";
 import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
 import { useServerFn } from "@tanstack/react-start";
-import { signDelivery } from "@/lib/checkout.functions";
+import { signDelivery, updateOrderDelivery } from "@/lib/checkout.functions";
 import { openDispute } from "@/lib/admin.functions";
 import { ArrowLeft, Package, Truck, ShieldCheck, CheckCircle2, Wallet, AlertTriangle, MapPin, Printer, QrCode, CreditCard, XCircle, Clock } from "lucide-react";
 import { LiveDeliveryMap } from "@/components/live-delivery-map";
@@ -321,6 +321,11 @@ function OrderDetail() {
             )}
             {order.notes && <p className="mt-2 text-sm text-muted-foreground">Note : {order.notes}</p>}
           </Card>
+
+          {isBuyer && order.status === "pending_payment" && (
+            <EditDeliveryCard order={order} onDone={() => qc.invalidateQueries({ queryKey: ["order", id] })} />
+          )}
+
 
 
           {isBuyer && deliveryCode && !hasAgentSig && (
@@ -632,3 +637,137 @@ function OrderStepper({ status, isCod, hasAgentSig, hasBuyerSig, stepDates }: {
     </ol>
   );
 }
+
+function EditDeliveryCard({ order, onDone }: { order: any; onDone: () => void }) {
+  const updateFn = useServerFn(updateOrderDelivery);
+  const isCod = order.payment_method === "cod";
+  const [editing, setEditing] = useState(false);
+  const [mode, setMode] = useState<"delivery" | "pickup">(order.fulfillment_mode ?? "delivery");
+  const [serviceType, setServiceType] = useState<"urban" | "interurban">("urban");
+  const [agencyId, setAgencyId] = useState<string>(order.delivery_agency_id ?? "");
+  const [address, setAddress] = useState<string>(order.delivery_address ?? "");
+  const weight = Number(order.total_weight_kg ?? 0);
+
+  const { data: agencies = [] } = useQuery({
+    queryKey: ["edit-agencies-quote"],
+    enabled: editing,
+    queryFn: async () => {
+      const { data } = await supabase.from("delivery_agencies")
+        .select("id, name, base_fee_fcfa, fee_tiers, service_type, phone")
+        .eq("is_active", true);
+      return (data ?? []) as any[];
+    },
+  });
+  const filtered = agencies
+    .filter((a: any) => a.service_type === serviceType || a.service_type === "both")
+    .map((a: any) => {
+      // Reuse the same tier picker as /checkout
+      const tiers = Array.isArray(a.fee_tiers) ? a.fee_tiers : [];
+      const sorted = tiers.slice().sort((x: any, y: any) => Number(x.max_kg) - Number(y.max_kg));
+      const hit = sorted.find((t: any) => weight <= Number(t.max_kg));
+      const fee = hit ? Math.max(0, Math.round(Number(hit.fee_fcfa))) : Number(a.base_fee_fcfa ?? 0);
+      return { ...a, fee };
+    })
+    .sort((x: any, y: any) => x.fee - y.fee);
+
+  useEffect(() => {
+    if (mode !== "delivery" || filtered.length === 0) return;
+    if (!filtered.some((a: any) => a.id === agencyId)) setAgencyId(filtered[0].id);
+  }, [filtered, mode, agencyId]);
+
+  const selected = filtered.find((a: any) => a.id === agencyId);
+  const newFee = mode === "pickup" ? 0 : (selected?.fee ?? 0);
+
+  const mut = useMutation({
+    mutationFn: async () => updateFn({ data: {
+      order_id: order.id,
+      fulfillment_mode: mode,
+      delivery_agency_id: mode === "delivery" ? agencyId : undefined,
+      address: address.trim() || undefined,
+    }}),
+    onSuccess: (res: any) => {
+      toast.success(`Livraison mise à jour · nouveau total ${fcfa(res.total_cfa)}`);
+      setEditing(false);
+      onDone();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (!editing) {
+    return (
+      <Card className="border-dashed p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold">Modifier la livraison</p>
+            <p className="text-xs text-muted-foreground">Vous pouvez changer le mode ou l'agence tant que la commande n'est pas payée.</p>
+          </div>
+          <Button size="sm" variant="outline" onClick={() => setEditing(true)}>Modifier</Button>
+        </div>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="p-5">
+      <h2 className="mb-3 flex items-center gap-2 font-semibold"><Truck className="h-4 w-4" />Modifier la livraison</h2>
+
+      <div className="mb-3 grid grid-cols-2 gap-2">
+        <button type="button"
+          className={`rounded-lg border p-3 text-left text-sm ${mode === "delivery" ? "border-primary bg-primary/5" : ""}`}
+          onClick={() => setMode("delivery")}>
+          <p className="font-semibold">Livraison à domicile</p>
+          <p className="text-xs text-muted-foreground">Coursier / agence</p>
+        </button>
+        <button type="button" disabled={isCod}
+          className={`rounded-lg border p-3 text-left text-sm ${mode === "pickup" ? "border-primary bg-primary/5" : ""} ${isCod ? "opacity-50" : ""}`}
+          onClick={() => !isCod && setMode("pickup")}>
+          <p className="font-semibold">Retrait sur place</p>
+          <p className="text-xs text-muted-foreground">{isCod ? "Indisponible en COD" : "Frais 0 FCFA"}</p>
+        </button>
+      </div>
+
+      {mode === "delivery" && (
+        <>
+          <div className="mb-3 flex gap-2">
+            <Button type="button" size="sm" variant={serviceType === "urban" ? "default" : "outline"} onClick={() => setServiceType("urban")}>Urbaine</Button>
+            <Button type="button" size="sm" variant={serviceType === "interurban" ? "default" : "outline"} onClick={() => setServiceType("interurban")}>Interurbaine</Button>
+          </div>
+          <Label className="text-xs">Agence de livraison</Label>
+          {filtered.length === 0 ? (
+            <p className="mt-2 text-xs text-muted-foreground">Aucune agence disponible pour ce type.</p>
+          ) : (
+            <div className="mt-1 space-y-1.5">
+              {filtered.map((a: any) => (
+                <label key={a.id} className={`flex cursor-pointer items-center justify-between rounded-lg border p-2 text-sm ${agencyId === a.id ? "border-primary bg-primary/5" : ""}`}>
+                  <span className="flex items-center gap-2">
+                    <input type="radio" name="agency" checked={agencyId === a.id} onChange={() => setAgencyId(a.id)} />
+                    <span>{a.name}</span>
+                  </span>
+                  <span className="font-semibold">{fcfa(a.fee)}</span>
+                </label>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      <div className="mt-3">
+        <Label className="text-xs">Adresse / point de retrait</Label>
+        <Input value={address} onChange={(e) => setAddress(e.target.value)} className="mt-1" />
+      </div>
+
+      <div className="mt-4 flex items-center justify-between rounded-lg bg-accent/40 p-3 text-sm">
+        <span className="text-muted-foreground">Nouveau frais de livraison</span>
+        <span className="font-display text-lg font-bold">{fcfa(newFee)}</span>
+      </div>
+
+      <div className="mt-3 flex justify-end gap-2">
+        <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>Annuler</Button>
+        <Button size="sm" onClick={() => mut.mutate()} disabled={mut.isPending || (mode === "delivery" && !agencyId)}>
+          {mut.isPending ? "…" : "Enregistrer"}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+

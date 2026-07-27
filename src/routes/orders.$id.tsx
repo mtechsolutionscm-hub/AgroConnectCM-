@@ -322,6 +322,11 @@ function OrderDetail() {
             {order.notes && <p className="mt-2 text-sm text-muted-foreground">Note : {order.notes}</p>}
           </Card>
 
+          {isBuyer && order.status === "pending_payment" && (
+            <EditDeliveryCard order={order} onDone={() => qc.invalidateQueries({ queryKey: ["order", id] })} />
+          )}
+
+
 
           {isBuyer && deliveryCode && !hasAgentSig && (
             <Card className="border-primary/40 bg-primary/5 p-5">

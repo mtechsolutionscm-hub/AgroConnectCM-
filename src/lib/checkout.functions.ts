@@ -365,7 +365,7 @@ export const signDelivery = createServerFn({ method: "POST" })
 
     const { data: order, error } = await supabase
       .from("orders")
-      .select("id, buyer_id, delivery_agency_id, buyer_pin_hash, status")
+      .select("id, buyer_id, delivery_agency_id, buyer_pin_hash, status, payment_method")
       .eq("id", data.order_id).single();
     if (error || !order) throw new Error("Commande introuvable");
 
@@ -383,9 +383,21 @@ export const signDelivery = createServerFn({ method: "POST" })
           .select("owner_id").eq("id", order.delivery_agency_id).single();
         if (!agency || agency.owner_id !== userId) throw new Error("Agent non autorisé");
       }
+
+      // Gate: payment (and platform commission) must be captured before delivery signing.
+      // Accept any post-payment status; block pending_payment / pending / cancelled / refunded.
+      const paidStatuses = new Set(["paid", "preparing", "shipped", "delivered_by_agent", "delivered_confirmed", "settled", "delivered", "confirmed"]);
+      if (!paidStatuses.has(order.status as string)) {
+        if (order.payment_method === "cod") {
+          throw new Error("Paiement Mobile Money non encore encaissé — lancez « Encaisser à la livraison » (OM/MTN) avant de signer.");
+        }
+        throw new Error("Paiement non confirmé — impossible de signer la livraison tant que la commande n'est pas payée.");
+      }
+
       if (!data.pin) throw new Error("Code de livraison à 8 chiffres requis");
       const expected = hashPin(data.pin, "delivery");
       if (expected !== order.buyer_pin_hash) throw new Error("Code de livraison incorrect");
+
 
       // Record agent signature + auto-record buyer signature so settlement fires
       const { error: sigErr } = await supabaseAdmin.from("order_signatures").insert([

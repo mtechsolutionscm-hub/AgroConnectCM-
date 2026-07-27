@@ -1,4 +1,3 @@
-import "@tanstack/start-client-core/dist/esm/serverRoute.js";
 import { createFileRoute } from "@tanstack/react-router";
 import { convertToModelMessages, streamText, type UIMessage } from "ai";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";

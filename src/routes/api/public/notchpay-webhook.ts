@@ -1,4 +1,3 @@
-import "@tanstack/start-client-core/dist/esm/serverRoute.js";
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "node:crypto";
 

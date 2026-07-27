@@ -109,6 +109,21 @@ function OrderDetail() {
     return () => { supabase.removeChannel(ch); };
   }, [id, user, qc]);
 
+  // NotchPay payment transactions attached to this order
+  const { data: payments = [] } = useQuery({
+    queryKey: ["order-payments", id],
+    enabled: !!user,
+    refetchInterval: 15000,
+    queryFn: async () => {
+      const { data } = await supabase.from("wallet_transactions")
+        .select("id, status, amount_fcfa, provider, provider_ref, created_at, metadata, description")
+        .eq("related_order_id", id)
+        .eq("provider", "notchpay")
+        .order("created_at", { ascending: false });
+      return (data ?? []) as any[];
+    },
+  });
+
   const stepDates = ((): Record<string, string | null> => {
     const first = (kinds: string[]) => events.find((e) => kinds.includes(e.kind))?.created_at ?? null;
     return {

@@ -139,39 +139,72 @@ function CheckoutPage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           <Card className="p-5">
-            <h2 className="mb-3 font-semibold">Livraison</h2>
+            <h2 className="mb-3 font-semibold">Mode de récupération</h2>
+            <RadioGroup value={fulfillment} onValueChange={(v) => setFulfillment(v as any)} className="grid gap-2 sm:grid-cols-2">
+              <Label className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 hover:bg-accent/50 data-[state=on]:border-primary">
+                <RadioGroupItem value="delivery" />
+                <Truck className="mt-0.5 h-5 w-5 text-primary" />
+                <div className="flex-1">
+                  <p className="font-medium">Livraison à domicile</p>
+                  <p className="text-xs text-muted-foreground">Un transporteur récupère et livre à votre adresse.</p>
+                </div>
+              </Label>
+              <Label className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 hover:bg-accent/50 data-[state=on]:border-primary">
+                <RadioGroupItem value="pickup" />
+                <Store className="mt-0.5 h-5 w-5 text-primary" />
+                <div className="flex-1">
+                  <p className="font-medium">Retrait sur place</p>
+                  <p className="text-xs text-muted-foreground">Aucun frais — vous récupérez la commande auprès du vendeur.</p>
+                </div>
+              </Label>
+            </RadioGroup>
+          </Card>
+
+          <Card className="p-5">
+            <h2 className="mb-3 font-semibold">{fulfillment === "pickup" ? "Coordonnées" : "Livraison"}</h2>
             <div className="space-y-3">
               <div>
-                <Label>Adresse *</Label>
-                <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Quartier, ville" />
+                <Label>{fulfillment === "pickup" ? "Nom / téléphone du contact *" : "Adresse *"}</Label>
+                <Input
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder={fulfillment === "pickup" ? "Ex. Jean Dupont — +237 6XX XX XX XX" : "Quartier, ville"}
+                />
               </div>
               <div>
                 <Label>Instructions (optionnel)</Label>
                 <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
               </div>
-              <div className="rounded-lg border bg-muted/30 p-3">
-                <div className="mb-1 flex items-center gap-2 text-sm font-semibold">
-                  <Scale className="h-4 w-4 text-primary" />
-                  Poids estimé : {fmtWeight(totalWeight)}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Frais de livraison calculés automatiquement selon le poids.
-                  Le premier transporteur disponible prendra en charge votre commande.
-                </p>
-                {quotes.length > 0 ? (
-                  <p className="mt-2 text-xs">
-                    Tarif le plus avantageux : <strong>{fcfa(deliveryFee)}</strong>
-                    {" "}(via {quotes[0].name})
-                    {quotes.length > 1 && (
-                      <span className="text-muted-foreground"> · autres agences : {quotes.slice(1, 4).map((q) => fcfa(q.fee)).join(" · ")}</span>
-                    )}
+              {fulfillment === "delivery" ? (
+                <div className="rounded-lg border bg-muted/30 p-3">
+                  <div className="mb-1 flex items-center gap-2 text-sm font-semibold">
+                    <Scale className="h-4 w-4 text-primary" />
+                    Poids estimé : {fmtWeight(totalWeight)}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Frais de livraison calculés automatiquement selon le poids.
+                    Le premier transporteur disponible prendra en charge votre commande.
                   </p>
-                ) : (
-                  <p className="mt-2 text-xs text-amber-700">Aucune agence active pour l'instant — la livraison sera assurée par la plateforme.</p>
-                )}
-              </div>
+                  {quotes.length > 0 ? (
+                    <p className="mt-2 text-xs">
+                      Tarif le plus avantageux : <strong>{fcfa(deliveryFee)}</strong>
+                      {" "}(via {quotes[0].name})
+                      {quotes.length > 1 && (
+                        <span className="text-muted-foreground"> · autres agences : {quotes.slice(1, 4).map((q) => fcfa(q.fee)).join(" · ")}</span>
+                      )}
+                    </p>
+                  ) : (
+                    <p className="mt-2 text-xs text-amber-700">Aucune agence active pour l'instant — la livraison sera assurée par la plateforme.</p>
+                  )}
+                </div>
+              ) : (
+                <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-800">
+                  Retrait sur place : <strong>0 FCFA</strong> de livraison. Le vendeur vous contactera pour convenir du lieu et de l'heure de remise.
+                </div>
+              )}
             </div>
           </Card>
+
 
           <Card className="p-5">
             <h2 className="mb-3 font-semibold">Méthode de paiement</h2>

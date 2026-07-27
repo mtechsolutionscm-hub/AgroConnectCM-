@@ -678,3 +678,97 @@ export const adminTakeoverDelivery = createServerFn({ method: "POST" })
 
     return { ok: true, agency_id: agency.id };
   });
+
+
+// ---------------------------------------------------------------
+// Update delivery mode / agency on an unpaid order
+//  - buyer-only, order must be pending_payment (no successful charge yet)
+//  - recomputes delivery_fee, total_cfa, and syncs order_escrow
+//  - cancels any pending NotchPay wallet_transactions so a fresh init can run
+// ---------------------------------------------------------------
+const updateDeliverySchema = z.object({
+  order_id: z.string().uuid(),
+  fulfillment_mode: z.enum(["delivery", "pickup"]),
+  delivery_agency_id: z.string().uuid().optional(),
+  address: z.string().min(3).max(300).optional(),
+}).superRefine((val, ctx) => {
+  if (val.fulfillment_mode === "delivery" && !val.delivery_agency_id) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["delivery_agency_id"], message: "Sélectionnez une agence de livraison." });
+  }
+});
+
+export const updateOrderDelivery = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => updateDeliverySchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+
+    const { data: order, error: oErr } = await supabase
+      .from("orders")
+      .select("id, buyer_id, status, payment_method, total_weight_kg, delivery_fee_fcfa, delivery_agency_id, fulfillment_mode, delivery_address")
+      .eq("id", data.order_id).single();
+    if (oErr || !order) throw new Error("Commande introuvable");
+    if (order.buyer_id !== userId) throw new Error("Non autorisé");
+    if (order.status !== "pending_payment") {
+      throw new Error("La livraison ne peut être modifiée qu'avant le paiement");
+    }
+    if (order.payment_method === "cod" && data.fulfillment_mode === "pickup") {
+      throw new Error("Le paiement à la livraison n'est pas disponible pour un retrait sur place.");
+    }
+
+    let deliveryFee = 0;
+    let chosenAgencyId: string | null = null;
+    if (data.fulfillment_mode === "delivery") {
+      const { data: agency, error: agencyErr } = await supabase
+        .from("delivery_agencies")
+        .select("id, base_fee_fcfa, fee_tiers, is_active")
+        .eq("id", data.delivery_agency_id!)
+        .single();
+      if (agencyErr || !agency) throw new Error("Agence de livraison introuvable");
+      if (!agency.is_active) throw new Error("Cette agence n'est pas active");
+      chosenAgencyId = agency.id as string;
+      deliveryFee = tierFee((agency as any).fee_tiers, Number(order.total_weight_kg ?? 0))
+        ?? Number((agency as any).base_fee_fcfa ?? 0);
+    }
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Recompute total from existing escrow subtotal (immutable at this stage)
+    const { data: esc } = await supabaseAdmin
+      .from("order_escrow").select("subtotal_fcfa").eq("order_id", order.id).single();
+    const subtotal = Number(esc?.subtotal_fcfa ?? 0);
+    const grandTotal = subtotal + deliveryFee;
+
+    const { error: uErr } = await supabaseAdmin.from("orders").update({
+      fulfillment_mode: data.fulfillment_mode,
+      delivery_agency_id: chosenAgencyId,
+      delivery_fee_fcfa: deliveryFee,
+      total_cfa: grandTotal,
+      delivery_address: data.address ?? order.delivery_address,
+    }).eq("id", order.id);
+    if (uErr) throw new Error(uErr.message);
+
+    await supabaseAdmin.from("order_escrow").update({
+      delivery_fee_fcfa: deliveryFee,
+      agency_id: chosenAgencyId,
+    }).eq("order_id", order.id);
+
+    // Void any pending NotchPay init tied to the old amount so a fresh
+    // /payments/initialize can be started at the new total.
+    await supabaseAdmin.from("wallet_transactions").update({ status: "cancelled" })
+      .eq("related_order_id", order.id)
+      .eq("provider", "notchpay")
+      .eq("status", "pending");
+
+    await supabaseAdmin.rpc("log_order_event", {
+      _order: order.id,
+      _kind: "delivery_updated",
+      _actor: userId,
+      _actor_role: "buyer",
+      _message: `Livraison mise à jour : ${data.fulfillment_mode === "pickup" ? "retrait sur place" : "livraison à domicile"}${deliveryFee ? ` (${deliveryFee} FCFA)` : ""}`,
+      _meta: { fulfillment_mode: data.fulfillment_mode, delivery_agency_id: chosenAgencyId, delivery_fee_fcfa: deliveryFee, total_cfa: grandTotal },
+    });
+
+    return { ok: true, delivery_fee_fcfa: deliveryFee, total_cfa: grandTotal, delivery_agency_id: chosenAgencyId };
+  });
+

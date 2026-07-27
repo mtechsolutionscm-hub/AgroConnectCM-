@@ -59,7 +59,7 @@ function AuthPage() {
         if (userError) throw userError;
         toast.success("Bienvenue !");
       }
-      nav({ to: "/" });
+      nav({ to: nextPath });
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : "Erreur d'authentification";
       const isUnconfirmed = /email not confirmed/i.test(message);

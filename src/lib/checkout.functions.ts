@@ -184,7 +184,7 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       delivery_fee_fcfa: deliveryFee,
       seller_net_fcfa: sellerNet,
       cooperative_id: coopId,
-      agency_id: null,
+      agency_id: chosenAgencyId,
       status: "held",
     });
     await supabaseAdmin.from("order_delivery_codes").insert({

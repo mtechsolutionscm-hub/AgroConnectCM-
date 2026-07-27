@@ -248,85 +248,106 @@ export const checkoutOrder = createServerFn({ method: "POST" })
     const secretKey = process.env.NOTCHPAY_SECRET_KEY;
     if (!publicKey || !secretKey) throw new Error("NotchPay non configuré");
 
-    const reference = `ord_${order.id}_${Date.now()}`;
     const phone = data.momo_phone.replace(/\s+/g, "");
+    // Reference is derived from order.id (unique per attempt) + optional client idem key.
+    // This makes the whole init/charge sequence safely retryable.
+    const reference = `ord_${order.id}${data.idempotency_key ? `_${data.idempotency_key.slice(0, 16)}` : ""}`;
 
-    // 1. Insert pending escrow row FIRST so the webhook always has a row to
-    //    match on `provider_ref`, even if it races the initialize response.
-    await supabaseAdmin.from("wallet_transactions").insert({
-      wallet_id: PLATFORM_WALLET_ID,
-      direction: "credit",
-      amount_fcfa: grandTotal,
-      category: "escrow_hold",
-      status: "pending",
-      description: `Escrow commande ${order.id.slice(0, 8)}`,
-      related_order_id: order.id,
-      provider: "notchpay",
-      provider_ref: reference,
-      metadata: { channel: data.momo_channel, phone, order_id: order.id,
-                  platform_fee: platformFee, coop_fee: coopFee, coop_id: coopId },
+    const { initializeNotchpayIdempotent } = await import("@/lib/notchpay-init.server");
+    await initializeNotchpayIdempotent({
+      reference,
+      amount: grandTotal,
+      phone,
+      channel: data.momo_channel,
+      description: `Commande AgroConnect ${order.id.slice(0, 8)}`,
+      customerEmail: `${userId}@order.agroconnect`,
+      source: "checkout_order",
+      pendingRow: {
+        wallet_id: PLATFORM_WALLET_ID,
+        direction: "credit",
+        amount_fcfa: grandTotal,
+        category: "escrow_hold",
+        description: `Escrow commande ${order.id.slice(0, 8)}`,
+        related_order_id: order.id,
+        metadata: { channel: data.momo_channel, phone, order_id: order.id,
+                    platform_fee: platformFee, coop_fee: coopFee, coop_id: coopId },
+      },
     });
 
-    // 2. Initialize the NotchPay payment
-    const { logNotchpayEvent } = await import("@/lib/notchpay-log.server");
-    await logNotchpayEvent({ reference, event: "initialize.request", source: "checkout_order",
-      message: `Init MoMo ${data.momo_channel} · ${grandTotal} FCFA`,
-      payload: { amount: grandTotal, channel: data.momo_channel, order_id: order.id } });
-    const initStart = Date.now();
-    const initRes = await fetch(`${NOTCHPAY_BASE}/payments/initialize`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: publicKey, "X-Grant": secretKey },
-      body: JSON.stringify({
-        amount: grandTotal, currency: "XAF",
-        description: `Commande AgroConnect ${order.id.slice(0, 8)}`,
-        reference,
-        customer: { email: `${userId}@order.agroconnect`, phone },
-      }),
-    });
-    const initJson: any = await initRes.json().catch(() => ({}));
-    await logNotchpayEvent({ reference, event: "initialize.response", source: "checkout_order",
-      http_status: initRes.status, latency_ms: Date.now() - initStart,
-      message: initRes.ok ? "Init acceptée" : `Init refusée: ${initJson?.message ?? "erreur"}`,
-      payload: initJson });
-    if (!initRes.ok || !initJson?.transaction?.reference) {
-      await supabaseAdmin.from("wallet_transactions")
-        .update({ status: "failed", metadata: { channel: data.momo_channel, phone, order_id: order.id,
-                  platform_fee: platformFee, coop_fee: coopFee, coop_id: coopId,
-                  init_error: initJson } })
-        .eq("provider", "notchpay").eq("provider_ref", reference);
-      throw new Error(initJson?.message || `Échec initialisation (${initRes.status})`);
-    }
-    const trxRef = initJson.transaction.reference;
-
-    // 3. Store trx_ref on the pending row for later lookups
-    await supabaseAdmin.from("wallet_transactions")
-      .update({ metadata: { trx_ref: trxRef, channel: data.momo_channel, phone, order_id: order.id,
-                  platform_fee: platformFee, coop_fee: coopFee, coop_id: coopId } })
-      .eq("provider", "notchpay").eq("provider_ref", reference);
-    await logNotchpayEvent({ reference, event: "trx_ref.attached", source: "checkout_order",
-      message: `trx_ref NotchPay: ${trxRef}`, payload: { trx_ref: trxRef } });
-
-    // 4. Complete → NotchPay pushes USSD prompt to the buyer's SIM
-    const chargeStart = Date.now();
-    const chargeRes = await fetch(`${NOTCHPAY_BASE}/payments/${trxRef}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json", Authorization: publicKey, "X-Grant": secretKey },
-      body: JSON.stringify({ channel: data.momo_channel, data: { phone } }),
-    });
-    const chargeJson: any = await chargeRes.json().catch(() => ({}));
-    await logNotchpayEvent({ reference, event: "charge.response", source: "checkout_order",
-      http_status: chargeRes.status, latency_ms: Date.now() - chargeStart,
-      message: chargeRes.ok ? "USSD envoyé à l'acheteur" : `Charge KO: ${chargeJson?.message ?? "erreur"}`,
-      payload: chargeJson });
-    if (!chargeRes.ok) {
-      await supabaseAdmin.from("wallet_transactions")
-        .update({ status: "failed" })
-        .eq("provider", "notchpay").eq("provider_ref", reference);
-      throw new Error(chargeJson?.message || `Échec du paiement (${chargeRes.status})`);
-    }
     await clearCart(supabase, userId);
     return { order_id: order.id, status: "momo_pending" as const, reference };
   });
+
+// ---------------------------------------------------------------
+// Retry payment for an existing pending order — reuses the same reference/trx_ref,
+// so no duplicate NotchPay transaction is created even after multiple retries.
+// ---------------------------------------------------------------
+export const retryOrderPayment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { order_id: string; momo_phone?: string; momo_channel?: "cm.mtn" | "cm.orange" }) => d)
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: order, error } = await context.supabase
+      .from("orders")
+      .select("id, buyer_id, total_cfa, status, payment_method")
+      .eq("id", data.order_id)
+      .maybeSingle();
+    if (error || !order) throw new Error("Commande introuvable");
+    if (order.buyer_id !== context.userId) throw new Error("Accès refusé");
+    if (order.status !== "pending_payment") throw new Error("Commande non éligible au retry");
+    if (order.payment_method !== "momo") throw new Error("Retry disponible uniquement pour Mobile Money");
+
+    // Find existing pending tx for this order (there should be exactly one)
+    const { data: existing } = await supabaseAdmin
+      .from("wallet_transactions")
+      .select("provider_ref, metadata, status")
+      .eq("related_order_id", order.id)
+      .eq("provider", "notchpay")
+      .in("status", ["pending", "failed"])
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!existing?.provider_ref) throw new Error("Aucune tentative de paiement à reprendre");
+
+    const meta = (existing.metadata ?? {}) as Record<string, any>;
+    const phone = (data.momo_phone ?? meta.phone ?? "").replace(/\s+/g, "");
+    const channel = (data.momo_channel ?? meta.channel) as "cm.mtn" | "cm.orange";
+    if (!phone || !channel) throw new Error("Détails Mobile Money manquants");
+
+    // If we already have a trx_ref, poll status first — the payment may already be finalized.
+    if (meta.trx_ref) {
+      const { finalizeNotchpayReference } = await import("@/lib/notchpay.server");
+      const publicKey = process.env.NOTCHPAY_PUBLIC_KEY!;
+      const secretKey = process.env.NOTCHPAY_SECRET_KEY!;
+      const check = await fetch(`${NOTCHPAY_BASE}/payments/${meta.trx_ref}`, {
+        headers: { Authorization: publicKey, "X-Grant": secretKey },
+      });
+      const checkJson: any = await check.json().catch(() => ({}));
+      const status = checkJson?.transaction?.status;
+      if (status === "complete") {
+        await finalizeNotchpayReference(existing.provider_ref, checkJson.transaction, "payment.complete");
+        return { status: "completed" as const, reference: existing.provider_ref };
+      }
+      if (status === "failed" || status === "canceled" || status === "rejected") {
+        await finalizeNotchpayReference(existing.provider_ref, checkJson.transaction, "payment.failed");
+        throw new Error("Le paiement précédent a échoué. Relancez une nouvelle commande.");
+      }
+    }
+
+    // Otherwise re-run the idempotent init+charge on the SAME reference.
+    const { initializeNotchpayIdempotent } = await import("@/lib/notchpay-init.server");
+    await initializeNotchpayIdempotent({
+      reference: existing.provider_ref,
+      amount: order.total_cfa,
+      phone,
+      channel,
+      description: `Commande AgroConnect ${order.id.slice(0, 8)}`,
+      customerEmail: `${context.userId}@order.agroconnect`,
+      source: "checkout_order",
+    });
+    return { status: "reissued" as const, reference: existing.provider_ref };
+  });
+
 
 
 

@@ -478,6 +478,87 @@ function Row({ label, value }: { label: string; value: string }) {
   return (<div className="flex justify-between"><span className="text-muted-foreground">{label}</span><span>{value}</span></div>);
 }
 
+function PaymentStatusCard({ payments, paymentMethod, isCod, orderStatus }: {
+  payments: any[]; paymentMethod?: string | null; isCod: boolean; orderStatus: string;
+}) {
+  const latest = payments[0];
+  const label = paymentMethod === "momo" ? "Mobile Money (NotchPay)"
+    : paymentMethod === "wallet" ? "Portefeuille interne"
+    : paymentMethod === "cod" ? "Paiement à la livraison" : "—";
+
+  let statusLabel = "En attente";
+  let statusClass = "bg-amber-500/15 text-amber-700";
+  let Icon: any = Clock;
+  if (isCod) {
+    statusLabel = orderStatus === "settled" ? "Payé au livreur" : "À payer à la livraison";
+    statusClass = orderStatus === "settled" ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-700";
+    Icon = orderStatus === "settled" ? CheckCircle2 : Clock;
+  } else if (latest) {
+    if (latest.status === "completed") { statusLabel = "Succès"; statusClass = "bg-emerald-500/15 text-emerald-700"; Icon = CheckCircle2; }
+    else if (latest.status === "failed") { statusLabel = "Échec"; statusClass = "bg-red-500/15 text-red-700"; Icon = XCircle; }
+    else if (latest.status === "cancelled") { statusLabel = "Annulé"; statusClass = "bg-red-500/15 text-red-700"; Icon = XCircle; }
+    else { statusLabel = "En attente"; statusClass = "bg-amber-500/15 text-amber-700"; Icon = Clock; }
+  } else if (["paid","preparing","shipped","delivered_by_agent","delivered_confirmed","settled"].includes(orderStatus)) {
+    statusLabel = "Succès"; statusClass = "bg-emerald-500/15 text-emerald-700"; Icon = CheckCircle2;
+  }
+
+  const trxRef = latest?.metadata?.webhook?.reference
+    || latest?.metadata?.webhook?.trxref
+    || latest?.metadata?.trx_ref
+    || null;
+
+  return (
+    <div className="mt-4 rounded-lg border bg-background p-3 text-xs">
+      <p className="mb-2 flex items-center gap-1 font-bold">
+        <CreditCard className="h-3.5 w-3.5" />Paiement
+      </p>
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between">
+          <span className="text-muted-foreground">Méthode</span>
+          <span className="font-medium">{label}</span>
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="text-muted-foreground">Statut</span>
+          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${statusClass}`}>
+            <Icon className="h-3 w-3" />{statusLabel}
+          </span>
+        </div>
+        {latest?.provider_ref && (
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-muted-foreground">Réf. interne</span>
+            <span className="break-all text-right font-mono text-[10px]">{latest.provider_ref}</span>
+          </div>
+        )}
+        {trxRef && (
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-muted-foreground">Réf. NotchPay</span>
+            <span className="break-all text-right font-mono text-[10px]">{String(trxRef)}</span>
+          </div>
+        )}
+        {latest?.created_at && (
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">Horodatage</span>
+            <span>{new Date(latest.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
+          </div>
+        )}
+      </div>
+      {payments.length > 1 && (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-muted-foreground">Historique ({payments.length})</summary>
+          <ul className="mt-1 space-y-1">
+            {payments.slice(1).map((p) => (
+              <li key={p.id} className="flex justify-between border-t pt-1">
+                <span>{p.status}</span>
+                <span className="font-mono text-[10px]">{p.provider_ref?.slice(0, 24)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
 const STEPS = [
   { key: "created", label: "Commande passée", icon: Package },
   { key: "paid", label: "Paiement confirmé", icon: ShieldCheck },

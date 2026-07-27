@@ -79,7 +79,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
 }));
 
 // ---- test setup ----------------------------------------------------------
-const PLATFORM_WALLET = "00000000-0000-0000-0000-000000000001";
+const PLATFORM_WALLET = "4c98d704-abaf-4e37-a109-cb39c5b38f21";
 const COOP_ID = "coop-1111";
 const COOP_WALLET = "wallet-coop-1";
 const ORDER_ID = "order-abcd-1234";

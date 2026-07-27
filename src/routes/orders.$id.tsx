@@ -443,6 +443,13 @@ function OrderDetail() {
             </div>
           )}
 
+          <div className="mt-3 flex items-center justify-between rounded-lg border bg-background p-3 text-xs">
+            <span className="text-muted-foreground">Mode de récupération</span>
+            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${isPickup ? "bg-blue-500/15 text-blue-700" : "bg-emerald-500/15 text-emerald-700"}`}>
+              {isPickup ? "Retrait sur place" : "Livraison à domicile"}
+            </span>
+          </div>
+
           <PaymentStatusCard payments={payments} paymentMethod={order.payment_method} isCod={isCod} orderStatus={order.status} />
 
 

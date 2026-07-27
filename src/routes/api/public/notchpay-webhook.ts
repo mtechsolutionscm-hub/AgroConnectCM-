@@ -19,14 +19,18 @@ export const Route = createFileRoute("/api/public/notchpay-webhook")({
           return new Response("Invalid signature", { status: 401 });
         }
 
-        let payload: any;
-        try { payload = JSON.parse(raw); } catch { return new Response("Bad JSON", { status: 400 }); }
+        let body: any;
+        try { body = JSON.parse(raw); } catch { return new Response("Bad JSON", { status: 400 }); }
 
-        const event: string = payload?.event ?? "";
-        const data = payload?.data ?? {};
+        // NotchPay may send either the bare payload {event,data} or an envelope
+        // {name, reference, payload:{event,data}}. Support both.
+        const inner = body?.payload && typeof body.payload === "object" ? body.payload : body;
+        const event: string = inner?.event ?? body?.name ?? "";
+        const data = inner?.data ?? {};
         const reference: string | undefined =
-          data.merchant_reference || data.trxref || data.reference;
-        console.log("[notchpay-webhook]", { event, reference, has_data: !!data });
+          data.merchant_reference || data.trxref || data.reference ||
+          body?.reference || inner?.reference;
+        console.log("[notchpay-webhook]", { event, reference, has_data: !!data && Object.keys(data).length > 0 });
 
         const { logNotchpayEvent } = await import("@/lib/notchpay-log.server");
         await logNotchpayEvent({

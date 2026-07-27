@@ -196,6 +196,12 @@ function WalletPage() {
         )}
       </section>
 
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="font-display text-lg font-semibold">Opérations récentes</h2>
+        <Button asChild variant="outline" size="sm">
+          <a href="/wallet/transactions">Suivi détaillé →</a>
+        </Button>
+      </div>
       <Tabs defaultValue="all">
         <TabsList>
           <TabsTrigger value="all">Toutes les opérations</TabsTrigger>
@@ -206,6 +212,7 @@ function WalletPage() {
         <TabsContent value="in" className="mt-4"><TxList txs={txs.filter((t) => t.direction === "credit")} wallets={wallets} /></TabsContent>
         <TabsContent value="out" className="mt-4"><TxList txs={txs.filter((t) => t.direction === "debit")} wallets={wallets} /></TabsContent>
       </Tabs>
+
     </div>
   );
 }

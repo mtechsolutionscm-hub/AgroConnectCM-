@@ -91,6 +91,14 @@ function CoopLoginPage() {
           </p>
         </div>
 
+        {prefilled && (
+          <p className="mb-4 rounded-lg border border-primary/30 bg-primary/5 p-3 text-center text-xs text-primary">
+            Identifiants pré-remplis — cliquez sur « Se connecter » pour continuer.
+          </p>
+        )}
+
+
+
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
             <Label htmlFor="login">Identifiant coopérative</Label>

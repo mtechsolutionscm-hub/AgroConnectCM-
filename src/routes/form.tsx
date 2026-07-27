@@ -147,7 +147,30 @@ function FormPage() {
     if (path) {
       setF((s) => ({ ...s, [kind === "id" ? "id_doc_url" : "registration_doc_url"]: path }));
       toast.success("Document téléversé");
+      // Lancer la vérification IA uniquement sur la pièce d'identité.
+      if (kind === "id" && f.representative_name.trim()) {
+        setKycChecking(true);
+        setKycResult(null);
+        try {
+          const res = await verifyFn({
+            data: {
+              storage_path: path,
+              expected_name: f.representative_name.trim(),
+              expected_id_number: f.id_number || null,
+            },
+          });
+          setKycResult(res);
+          if (!res.readable) toast.warning("Document peu lisible — reprenez la photo si possible");
+          else if (!res.name_match) toast.warning("Le nom sur la pièce ne correspond pas au représentant");
+          else toast.success("Pièce d'identité vérifiée par l'IA");
+        } catch (err: any) {
+          toast.error(err?.message ?? "Vérification IA impossible");
+        } finally {
+          setKycChecking(false);
+        }
+      }
     }
+
   };
 
   const submit = async () => {

@@ -185,7 +185,8 @@ function OrderDetail() {
     : order.status === "preparing" ? 40
     : order.status === "paid" ? 20
     : 5;
-  const showMap = ["paid","preparing","shipped","delivered_by_agent"].includes(order.status);
+  const isPickup = (order as any).fulfillment_mode === "pickup";
+  const showMap = !isPickup && ["paid","preparing","shipped","delivered_by_agent"].includes(order.status);
   const eta = order.status === "shipped" ? "Livraison prévue aujourd'hui"
     : order.status === "preparing" ? "Emballage en cours — expédition sous 24h"
     : order.status === "paid" ? (isCod ? "Commande confirmée — paiement à la livraison" : "Paiement confirmé — préparation à venir")

@@ -599,6 +599,17 @@ function PaymentStatusCard({ orderId, payments, paymentMethod, isCod, orderStatu
         )}
       </div>
 
+      {(notFinal || latest?.status === "failed" || latest?.status === "pending") && (
+        <Button
+          size="sm" variant="outline" className="mt-3 h-7 w-full text-[11px]"
+          onClick={() => reconcileMut.mutate()} disabled={reconcileMut.isPending}
+        >
+          {reconcileMut.isPending ? "Vérification…" : "Réconcilier avec NotchPay"}
+        </Button>
+      )}
+
+
+
       {webhookEvents.length > 0 && (
         <details className="mt-3" open>
           <summary className="cursor-pointer font-semibold text-muted-foreground">

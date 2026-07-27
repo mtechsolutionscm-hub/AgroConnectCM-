@@ -519,6 +519,7 @@ const agencySchema = z.object({
   region: z.string().max(80).optional(),
   zone: z.string().max(200).optional(),
   base_fee_fcfa: z.number().int().min(0).max(1_000_000),
+  service_type: z.enum(["urban", "interurban", "both"]).optional(),
   fee_tiers: z.array(z.object({
     max_kg: z.number().min(0).max(10_000),
     fee_fcfa: z.number().int().min(0).max(1_000_000),
@@ -538,6 +539,7 @@ export const upsertMyDeliveryAgency = createServerFn({ method: "POST" })
       zone: data.zone ?? null,
       base_fee_fcfa: data.base_fee_fcfa,
     };
+    if (data.service_type) payload.service_type = data.service_type;
     if (data.fee_tiers) payload.fee_tiers = data.fee_tiers;
     if (data.id) {
       const { error } = await supabase.from("delivery_agencies").update(payload).eq("id", data.id);

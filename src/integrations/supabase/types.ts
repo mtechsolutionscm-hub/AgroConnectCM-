@@ -1264,6 +1264,42 @@ export type Database = {
           },
         ]
       }
+      notchpay_events: {
+        Row: {
+          created_at: string
+          event: string
+          http_status: number | null
+          id: number
+          latency_ms: number | null
+          message: string | null
+          payload: Json
+          reference: string
+          source: string
+        }
+        Insert: {
+          created_at?: string
+          event: string
+          http_status?: number | null
+          id?: number
+          latency_ms?: number | null
+          message?: string | null
+          payload?: Json
+          reference: string
+          source: string
+        }
+        Update: {
+          created_at?: string
+          event?: string
+          http_status?: number | null
+          id?: number
+          latency_ms?: number | null
+          message?: string | null
+          payload?: Json
+          reference?: string
+          source?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string | null

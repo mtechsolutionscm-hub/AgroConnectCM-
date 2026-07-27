@@ -504,10 +504,12 @@ function AgencyInlineCreate({ upsertFn, onSaved }: { upsertFn: any; onSaved: () 
   const [phone, setPhone] = useState("");
   const [region, setRegion] = useState("");
   const [fee, setFee] = useState("1000");
+  const [serviceType, setServiceType] = useState<"urban" | "interurban" | "both">("both");
   const mut = useMutation({
     mutationFn: async () => upsertFn({ data: {
       name, phone: phone || undefined, region: region || undefined,
       base_fee_fcfa: Math.round(Number(fee) || 0),
+      service_type: serviceType,
     }}),
     onSuccess: () => { toast.success("Agence créée. En attente d'activation."); setOpen(false); onSaved(); },
     onError: (e: Error) => toast.error(e.message),
@@ -523,6 +525,15 @@ function AgencyInlineCreate({ upsertFn, onSaved }: { upsertFn: any; onSaved: () 
           <div><Label>Nom *</Label><Input value={name} onChange={(e)=>setName(e.target.value)} /></div>
           <div><Label>Téléphone</Label><Input value={phone} onChange={(e)=>setPhone(e.target.value)} /></div>
           <div><Label>Région</Label><Input value={region} onChange={(e)=>setRegion(e.target.value)} placeholder="Centre, Littoral…" /></div>
+          <div>
+            <Label>Type de service</Label>
+            <select className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+              value={serviceType} onChange={(e) => setServiceType(e.target.value as any)}>
+              <option value="urban">Urbaine (même ville)</option>
+              <option value="interurban">Interurbaine (entre villes)</option>
+              <option value="both">Les deux</option>
+            </select>
+          </div>
           <div><Label>Frais de base (FCFA)</Label><Input type="number" value={fee} onChange={(e)=>setFee(e.target.value)} /></div>
         </div>
         <DialogFooter>

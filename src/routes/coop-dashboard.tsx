@@ -8,7 +8,9 @@ import {
   coopLogout,
   reviewCoopJoinRequest,
   removeCoopMember,
+  updateCoopMemberRole,
 } from "@/lib/coop-auth.functions";
+
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

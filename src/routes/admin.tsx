@@ -670,6 +670,8 @@ function AdminPage() {
             <ReconcileButton />
           </Card>
           <WebhookSimulatorCard />
+          <NotchpayEventsCard />
+
 
           <Card className="p-4">
             {adminTx.length === 0 ? (

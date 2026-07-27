@@ -113,10 +113,15 @@ function CheckoutPage() {
       if (fulfillment === "pickup" && method === "cod") {
         throw new Error("Le paiement à la livraison n'est pas disponible en retrait sur place.");
       }
+      if (fulfillment === "delivery" && !agencyId) {
+        throw new Error("Choisissez une agence de livraison.");
+      }
       return checkoutFn({ data: {
         address, notes: notes || undefined,
         payment_method: method,
         fulfillment_mode: fulfillment,
+        delivery_agency_id: fulfillment === "delivery" ? agencyId : undefined,
+        delivery_service_type: fulfillment === "delivery" ? serviceType : undefined,
         momo_channel: method === "momo" ? channel : undefined,
         momo_phone: method === "momo" ? phone : undefined,
       }});

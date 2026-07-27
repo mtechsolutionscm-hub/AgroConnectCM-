@@ -103,7 +103,7 @@ export async function finalizeNotchpayReference(
           .eq("wallet_id", PLATFORM_WALLET_ID)
           .maybeSingle();
         if (!existing) {
-          await supabaseAdmin.from("wallet_transactions").insert({
+          const { error: cErr } = await supabaseAdmin.from("wallet_transactions").insert({
             wallet_id: PLATFORM_WALLET_ID,
             direction: "credit",
             amount_fcfa: meta.platform_fee,
@@ -112,7 +112,9 @@ export async function finalizeNotchpayReference(
             description: `Commission plateforme commande ${pendingTx.related_order_id.slice(0, 8)}`,
             related_order_id: pendingTx.related_order_id,
           });
+          if (cErr && !/duplicate|unique/i.test(cErr.message)) throw new Error(cErr.message);
         }
+
       }
       if (meta.coop_fee > 0 && meta.coop_id) {
         const { data: cw } = await supabaseAdmin
@@ -131,7 +133,7 @@ export async function finalizeNotchpayReference(
             .eq("wallet_id", cw.id)
             .maybeSingle();
           if (!existing) {
-            await supabaseAdmin.from("wallet_transactions").insert({
+            const { error: cErr } = await supabaseAdmin.from("wallet_transactions").insert({
               wallet_id: cw.id,
               direction: "credit",
               amount_fcfa: meta.coop_fee,
@@ -140,7 +142,9 @@ export async function finalizeNotchpayReference(
               description: `Commission coop commande ${pendingTx.related_order_id.slice(0, 8)}`,
               related_order_id: pendingTx.related_order_id,
             });
+            if (cErr && !/duplicate|unique/i.test(cErr.message)) throw new Error(cErr.message);
           }
+
         }
       }
     }

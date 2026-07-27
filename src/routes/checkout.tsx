@@ -15,7 +15,7 @@ import { fcfa, fmtWeight, pickTierFee } from "@/lib/format";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { checkoutOrder } from "@/lib/checkout.functions";
-import { Smartphone, Wallet, HandCoins, Truck, ShieldCheck, Scale } from "lucide-react";
+import { Smartphone, Wallet, HandCoins, Truck, ShieldCheck, Scale, Store } from "lucide-react";
 
 import { RoleGuard } from "@/components/role-guard";
 

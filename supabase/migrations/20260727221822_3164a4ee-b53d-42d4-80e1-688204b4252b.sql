@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.is_order_party(uuid, uuid) TO authenticated;

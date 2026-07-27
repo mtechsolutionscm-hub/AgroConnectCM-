@@ -286,7 +286,7 @@ function CheckoutPage() {
           </ul>
           <div className="space-y-1 border-t pt-3 text-sm">
             <Row label="Sous-total" value={fcfa(subtotal)} />
-            <Row label={`Livraison (${fmtWeight(totalWeight)})`} value={deliveryFee ? fcfa(deliveryFee) : "—"} />
+            <Row label={fulfillment === "pickup" ? "Retrait sur place" : `Livraison (${fmtWeight(totalWeight)})`} value={fulfillment === "pickup" ? "Gratuit" : (deliveryFee ? fcfa(deliveryFee) : "—")} />
             <div className="mt-2 flex items-center justify-between border-t pt-2">
               <span className="font-semibold">Total</span>
               <span className="font-display text-xl font-bold">{fcfa(grandTotal)}</span>

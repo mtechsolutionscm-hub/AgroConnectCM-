@@ -28,7 +28,7 @@ export async function logNotchpayEvent(input: {
       http_status: input.http_status ?? null,
       latency_ms: input.latency_ms ?? null,
       message: input.message ?? null,
-      payload: input.payload ?? {},
+      payload: (input.payload ?? {}) as any,
     });
   } catch {
     // never throw from the logger

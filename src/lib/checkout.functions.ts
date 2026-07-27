@@ -96,10 +96,9 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       0,
     );
 
-    // 2. Fetch settings + pick cheapest delivery fee across active agencies
-    const [{ data: settings }, { data: agencies }, { data: coop }] = await Promise.all([
+    // 2. Fetch settings + resolve the buyer's chosen agency (delivery mode only)
+    const [{ data: settings }, { data: coop }] = await Promise.all([
       supabase.from("platform_settings").select("*").eq("id", true).single(),
-      supabase.from("delivery_agencies").select("id, base_fee_fcfa, fee_tiers").eq("is_active", true),
       coopId
         ? supabase.from("cooperatives").select("id, commission_pct").eq("id", coopId).single()
         : Promise.resolve({ data: null }),
@@ -107,14 +106,18 @@ export const checkoutOrder = createServerFn({ method: "POST" })
     if (!settings) throw new Error("Configuration plateforme manquante");
 
     let deliveryFee = 0;
+    let chosenAgencyId: string | null = null;
     if (data.fulfillment_mode === "delivery") {
-      const activeAgencies = (agencies ?? []) as any[];
-      if (activeAgencies.length > 0) {
-        const quotes = activeAgencies.map((a) =>
-          tierFee(a.fee_tiers, totalWeightKg) ?? Number(a.base_fee_fcfa ?? 0),
-        );
-        deliveryFee = Math.max(0, Math.min(...quotes));
-      }
+      if (!data.delivery_agency_id) throw new Error("Sélectionnez une agence de livraison");
+      const { data: agency, error: agencyErr } = await supabase
+        .from("delivery_agencies")
+        .select("id, base_fee_fcfa, fee_tiers, is_active")
+        .eq("id", data.delivery_agency_id)
+        .single();
+      if (agencyErr || !agency) throw new Error("Agence de livraison introuvable");
+      if (!agency.is_active) throw new Error("Cette agence n'est pas active");
+      chosenAgencyId = agency.id as string;
+      deliveryFee = tierFee((agency as any).fee_tiers, totalWeightKg) ?? Number((agency as any).base_fee_fcfa ?? 0);
     }
 
     const platformPct = Number(settings.platform_commission_pct);

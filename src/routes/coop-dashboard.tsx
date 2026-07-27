@@ -8,7 +8,9 @@ import {
   coopLogout,
   reviewCoopJoinRequest,
   removeCoopMember,
+  updateCoopMemberRole,
 } from "@/lib/coop-auth.functions";
+
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +37,8 @@ export function CoopDashboardPage() {
   const logoutFn = useServerFn(coopLogout);
   const reviewFn = useServerFn(reviewCoopJoinRequest);
   const removeFn = useServerFn(removeCoopMember);
+  const roleFn = useServerFn(updateCoopMemberRole);
+
 
   const { data: session, isLoading: sessionLoading } = useQuery({
     queryKey: ["coop-session"],
@@ -72,6 +76,17 @@ export function CoopDashboardPage() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const roleMut = useMutation({
+    mutationFn: (v: { member_id: string; role: "president" | "treasurer" | "secretary" | "member" }) =>
+      roleFn({ data: v }),
+    onSuccess: () => {
+      toast.success("Rôle mis à jour");
+      qc.invalidateQueries({ queryKey: ["coop-dashboard"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
 
   const doLogout = async () => {
     await logoutFn();
@@ -246,23 +261,42 @@ export function CoopDashboardPage() {
             <h2 className="mb-3 font-display text-lg font-bold">Membres actifs</h2>
             <ul className="divide-y">
               {(dash?.members ?? []).map((m: any) => (
-                <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                  <div>
+                <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="min-w-0 flex-1">
                     <p className="font-medium">{m.profiles?.full_name ?? "—"}</p>
                     <p className="text-xs text-muted-foreground">
                       {m.profiles?.email}{m.profiles?.phone ? ` · ${m.profiles.phone}` : ""}
                     </p>
                     <p className="text-xs text-muted-foreground">Depuis {dateShort(m.joined_at)}</p>
                   </div>
-                  <Button size="sm" variant="ghost"
-                    onClick={() => {
-                      if (confirm("Retirer ce membre de la coopérative ?")) removeMut.mutate(m.id);
-                    }}
-                    disabled={removeMut.isPending}>
-                    <UserMinus className="mr-1 h-3 w-3" />Retirer
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <select
+                      className="rounded-md border bg-background px-2 py-1 text-xs"
+                      value={m.role ?? "member"}
+                      onChange={(e) =>
+                        roleMut.mutate({
+                          member_id: m.id,
+                          role: e.target.value as "president" | "treasurer" | "secretary" | "member",
+                        })
+                      }
+                      disabled={roleMut.isPending}
+                    >
+                      <option value="member">Membre</option>
+                      <option value="secretary">Secrétaire</option>
+                      <option value="treasurer">Trésorier</option>
+                      <option value="president">Président</option>
+                    </select>
+                    <Button size="sm" variant="ghost"
+                      onClick={() => {
+                        if (confirm("Retirer ce membre de la coopérative ?")) removeMut.mutate(m.id);
+                      }}
+                      disabled={removeMut.isPending}>
+                      <UserMinus className="mr-1 h-3 w-3" />Retirer
+                    </Button>
+                  </div>
                 </li>
               ))}
+
               {(dash?.members ?? []).length === 0 && (
                 <li className="py-6 text-center text-sm text-muted-foreground">Aucun membre.</li>
               )}

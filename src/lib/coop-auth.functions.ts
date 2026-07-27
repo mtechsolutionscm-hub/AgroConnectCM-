@@ -203,7 +203,7 @@ export const getCoopDashboard = createServerFn({ method: "GET" }).handler(async 
         .eq("owner_id", coopId),
       supabaseAdmin
         .from("cooperative_members")
-        .select("id, user_id, joined_at, profiles:profiles!cooperative_members_user_id_fkey(full_name, email, phone)")
+        .select("id, user_id, role, joined_at, profiles:profiles!cooperative_members_user_id_fkey(full_name, email, phone)")
         .eq("cooperative_id", coopId)
         .order("joined_at", { ascending: false }),
       supabaseAdmin
@@ -295,4 +295,35 @@ export const removeCoopMember = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true as const };
   });
+
+// --- Update member role (CMS) ----------------------------------
+export const updateCoopMemberRole = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        member_id: z.string().uuid(),
+        role: z.enum(["president", "treasurer", "secretary", "member"]),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const coopId = await resolveCoopSession(supabaseAdmin);
+    if (!coopId) throw new Error("Session expirée");
+
+    const { data: mem } = await supabaseAdmin
+      .from("cooperative_members")
+      .select("id, cooperative_id")
+      .eq("id", data.member_id)
+      .single();
+    if (!mem || mem.cooperative_id !== coopId) throw new Error("Membre introuvable");
+
+    const { error } = await supabaseAdmin
+      .from("cooperative_members")
+      .update({ role: data.role })
+      .eq("id", data.member_id);
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });
+
 

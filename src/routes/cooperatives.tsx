@@ -1,17 +1,13 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Users, Plus, MapPin, UserPlus, Check, Clock } from "lucide-react";
+import { Users, Plus, MapPin, UserPlus, Check, Clock, LogIn } from "lucide-react";
 import { toast } from "sonner";
+
 
 import { RedirectRoles } from "@/components/redirect-roles";
 
@@ -23,11 +19,10 @@ export const Route = createFileRoute("/cooperatives")({
 type Coop = { id: string; name: string; description: string | null; region: string | null; country: string | null; owner_id: string; commission_pct: number };
 
 function CoopsPage() {
-  const { user, roles } = useAuth();
-  const nav = useNavigate();
+  const { user } = useAuth();
   const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ name: "", description: "", region: "", country: "Cameroun" });
+
+
 
   const { data: coops = [], isLoading } = useQuery({
     queryKey: ["coops"],
@@ -82,18 +77,6 @@ function CoopsPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const create = async () => {
-    if (!user) { nav({ to: "/auth" }); return; }
-    if (!form.name.trim()) return toast.error("Nom requis");
-    const { error } = await supabase.from("cooperatives").insert({ ...form, owner_id: user.id });
-    if (error) return toast.error(error.message);
-    toast.success("Coopérative créée !");
-    setOpen(false); setForm({ name: "", description: "", region: "", country: "Cameroun" });
-    qc.invalidateQueries({ queryKey: ["coops"] });
-  };
-
-  const canCreate = user && (roles.includes("cooperative") || roles.includes("admin") || roles.includes("farmer"));
-
   return (
     <div className="container-app py-10">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -105,27 +88,12 @@ function CoopsPage() {
           <Button asChild size="lg">
             <Link to="/form"><Plus className="mr-1 h-4 w-4" /> Enregistrer ma coopérative</Link>
           </Button>
-          {user && canCreate && (
-            <Dialog open={open} onOpenChange={setOpen}>
-              <DialogTrigger asChild>
-                <Button variant="outline">Création rapide (admin)</Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader><DialogTitle>Nouvelle coopérative</DialogTitle></DialogHeader>
-                <div className="space-y-3">
-                  <div><Label>Nom</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-                  <div><Label>Description</Label><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div><Label>Région</Label><Input value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} /></div>
-                    <div><Label>Pays</Label><Input value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} /></div>
-                  </div>
-                  <Button className="w-full" onClick={create}>Créer</Button>
-                </div>
-              </DialogContent>
-            </Dialog>
-          )}
+          <Button asChild variant="outline" size="lg">
+            <Link to="/coop-login"><LogIn className="mr-1 h-4 w-4" /> Accès coopérative</Link>
+          </Button>
         </div>
       </div>
+
 
       {isLoading ? (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

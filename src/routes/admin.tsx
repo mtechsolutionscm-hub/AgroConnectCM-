@@ -22,7 +22,7 @@ import {
 import { adminTakeoverDelivery } from "@/lib/checkout.functions";
 import { generateCoopCredentials } from "@/lib/coop-auth.functions";
 import { seedDemoData } from "@/lib/demo-seed.functions";
-import { reconcileNotchpayNow, simulateNotchpayWebhook, listNotchpayEvents } from "@/lib/notchpay-admin.functions";
+import { reconcileNotchpayNow, simulateNotchpayWebhook, listNotchpayEvents, runNotchpayEventBattery } from "@/lib/notchpay-admin.functions";
 import * as adminLedgerFns from "@/lib/admin-ledger.functions";
 import * as walletPayoutFns from "@/lib/wallet-payout.functions";
 import * as adminWalletsFns from "@/lib/admin-wallets.functions";

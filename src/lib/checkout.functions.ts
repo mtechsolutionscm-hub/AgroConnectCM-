@@ -264,6 +264,11 @@ export const checkoutOrder = createServerFn({ method: "POST" })
     });
 
     // 2. Initialize the NotchPay payment
+    const { logNotchpayEvent } = await import("@/lib/notchpay-log.server");
+    await logNotchpayEvent({ reference, event: "initialize.request", source: "checkout_order",
+      message: `Init MoMo ${data.momo_channel} · ${grandTotal} FCFA`,
+      payload: { amount: grandTotal, channel: data.momo_channel, order_id: order.id } });
+    const initStart = Date.now();
     const initRes = await fetch(`${NOTCHPAY_BASE}/payments/initialize`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: publicKey, "X-Grant": secretKey },
@@ -275,6 +280,10 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       }),
     });
     const initJson: any = await initRes.json().catch(() => ({}));
+    await logNotchpayEvent({ reference, event: "initialize.response", source: "checkout_order",
+      http_status: initRes.status, latency_ms: Date.now() - initStart,
+      message: initRes.ok ? "Init acceptée" : `Init refusée: ${initJson?.message ?? "erreur"}`,
+      payload: initJson });
     if (!initRes.ok || !initJson?.transaction?.reference) {
       await supabaseAdmin.from("wallet_transactions")
         .update({ status: "failed", metadata: { channel: data.momo_channel, phone, order_id: order.id,
@@ -290,23 +299,31 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       .update({ metadata: { trx_ref: trxRef, channel: data.momo_channel, phone, order_id: order.id,
                   platform_fee: platformFee, coop_fee: coopFee, coop_id: coopId } })
       .eq("provider", "notchpay").eq("provider_ref", reference);
+    await logNotchpayEvent({ reference, event: "trx_ref.attached", source: "checkout_order",
+      message: `trx_ref NotchPay: ${trxRef}`, payload: { trx_ref: trxRef } });
 
     // 4. Complete → NotchPay pushes USSD prompt to the buyer's SIM
+    const chargeStart = Date.now();
     const chargeRes = await fetch(`${NOTCHPAY_BASE}/payments/${trxRef}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json", Authorization: publicKey, "X-Grant": secretKey },
       body: JSON.stringify({ channel: data.momo_channel, data: { phone } }),
     });
+    const chargeJson: any = await chargeRes.json().catch(() => ({}));
+    await logNotchpayEvent({ reference, event: "charge.response", source: "checkout_order",
+      http_status: chargeRes.status, latency_ms: Date.now() - chargeStart,
+      message: chargeRes.ok ? "USSD envoyé à l'acheteur" : `Charge KO: ${chargeJson?.message ?? "erreur"}`,
+      payload: chargeJson });
     if (!chargeRes.ok) {
-      const j: any = await chargeRes.json().catch(() => ({}));
       await supabaseAdmin.from("wallet_transactions")
         .update({ status: "failed" })
         .eq("provider", "notchpay").eq("provider_ref", reference);
-      throw new Error(j?.message || `Échec du paiement (${chargeRes.status})`);
+      throw new Error(chargeJson?.message || `Échec du paiement (${chargeRes.status})`);
     }
     await clearCart(supabase, userId);
     return { order_id: order.id, status: "momo_pending" as const, reference };
   });
+
 
 
 async function creditPlatformAndCoop(

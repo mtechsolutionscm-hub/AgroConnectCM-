@@ -227,14 +227,16 @@ function CheckoutPage() {
                   </p>
                 </div>
               </Label>
-              <Label className="flex cursor-pointer items-center gap-3 rounded-lg border p-3 hover:bg-accent/50">
-                <RadioGroupItem value="cod" />
-                <HandCoins className="h-5 w-5 text-primary" />
-                <div className="flex-1">
-                  <p className="font-medium">Paiement à la livraison</p>
-                  <p className="text-xs text-muted-foreground">Payez en espèces à l'agent lors de la livraison.</p>
-                </div>
-              </Label>
+              {fulfillment === "delivery" && (
+                <Label className="flex cursor-pointer items-center gap-3 rounded-lg border p-3 hover:bg-accent/50">
+                  <RadioGroupItem value="cod" />
+                  <HandCoins className="h-5 w-5 text-primary" />
+                  <div className="flex-1">
+                    <p className="font-medium">Paiement à la livraison</p>
+                    <p className="text-xs text-muted-foreground">Payez en espèces à l'agent lors de la livraison.</p>
+                  </div>
+                </Label>
+              )}
             </RadioGroup>
 
             {method === "momo" && (

@@ -77,6 +77,17 @@ export function CoopDashboardPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const roleMut = useMutation({
+    mutationFn: (v: { member_id: string; role: "president" | "treasurer" | "secretary" | "member" }) =>
+      roleFn({ data: v }),
+    onSuccess: () => {
+      toast.success("Rôle mis à jour");
+      qc.invalidateQueries({ queryKey: ["coop-dashboard"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+
   const doLogout = async () => {
     await logoutFn();
     qc.clear();

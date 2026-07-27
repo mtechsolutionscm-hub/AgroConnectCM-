@@ -91,9 +91,10 @@ function AuthPage() {
   };
 
   const google = async () => {
-    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+    const redirect = `${window.location.origin}${nextPath !== "/" ? `/auth?next=${encodeURIComponent(nextPath)}` : ""}`;
+    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: redirect || window.location.origin });
     if (r.error) toast.error("Échec Google: " + (r.error.message ?? "inconnu"));
-    else if (!r.redirected) nav({ to: "/" });
+    else if (!r.redirected) nav({ to: nextPath });
   };
 
   return (

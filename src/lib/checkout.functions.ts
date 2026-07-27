@@ -246,6 +246,24 @@ export const checkoutOrder = createServerFn({ method: "POST" })
 
     const reference = `ord_${order.id}_${Date.now()}`;
     const phone = data.momo_phone.replace(/\s+/g, "");
+
+    // 1. Insert pending escrow row FIRST so the webhook always has a row to
+    //    match on `provider_ref`, even if it races the initialize response.
+    await supabaseAdmin.from("wallet_transactions").insert({
+      wallet_id: PLATFORM_WALLET_ID,
+      direction: "credit",
+      amount_fcfa: grandTotal,
+      category: "escrow_hold",
+      status: "pending",
+      description: `Escrow commande ${order.id.slice(0, 8)}`,
+      related_order_id: order.id,
+      provider: "notchpay",
+      provider_ref: reference,
+      metadata: { channel: data.momo_channel, phone, order_id: order.id,
+                  platform_fee: platformFee, coop_fee: coopFee, coop_id: coopId },
+    });
+
+    // 2. Initialize the NotchPay payment
     const initRes = await fetch(`${NOTCHPAY_BASE}/payments/initialize`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: publicKey, "X-Grant": secretKey },
@@ -258,25 +276,22 @@ export const checkoutOrder = createServerFn({ method: "POST" })
     });
     const initJson: any = await initRes.json().catch(() => ({}));
     if (!initRes.ok || !initJson?.transaction?.reference) {
+      await supabaseAdmin.from("wallet_transactions")
+        .update({ status: "failed", metadata: { channel: data.momo_channel, phone, order_id: order.id,
+                  platform_fee: platformFee, coop_fee: coopFee, coop_id: coopId,
+                  init_error: initJson } })
+        .eq("provider", "notchpay").eq("provider_ref", reference);
       throw new Error(initJson?.message || `Échec initialisation (${initRes.status})`);
     }
     const trxRef = initJson.transaction.reference;
 
-    // Record pending order payment on platform wallet (money incoming to escrow)
-    await supabaseAdmin.from("wallet_transactions").insert({
-      wallet_id: PLATFORM_WALLET_ID,
-      direction: "credit",
-      amount_fcfa: grandTotal,
-      category: "escrow_hold",
-      status: "pending",
-      description: `Escrow commande ${order.id.slice(0, 8)}`,
-      related_order_id: order.id,
-      provider: "notchpay",
-      provider_ref: reference,
-      metadata: { trx_ref: trxRef, channel: data.momo_channel, phone, order_id: order.id,
-                  platform_fee: platformFee, coop_fee: coopFee, coop_id: coopId },
-    });
+    // 3. Store trx_ref on the pending row for later lookups
+    await supabaseAdmin.from("wallet_transactions")
+      .update({ metadata: { trx_ref: trxRef, channel: data.momo_channel, phone, order_id: order.id,
+                  platform_fee: platformFee, coop_fee: coopFee, coop_id: coopId } })
+      .eq("provider", "notchpay").eq("provider_ref", reference);
 
+    // 4. Complete → NotchPay pushes USSD prompt to the buyer's SIM
     const chargeRes = await fetch(`${NOTCHPAY_BASE}/payments/${trxRef}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json", Authorization: publicKey, "X-Grant": secretKey },
@@ -284,11 +299,15 @@ export const checkoutOrder = createServerFn({ method: "POST" })
     });
     if (!chargeRes.ok) {
       const j: any = await chargeRes.json().catch(() => ({}));
+      await supabaseAdmin.from("wallet_transactions")
+        .update({ status: "failed" })
+        .eq("provider", "notchpay").eq("provider_ref", reference);
       throw new Error(j?.message || `Échec du paiement (${chargeRes.status})`);
     }
     await clearCart(supabase, userId);
     return { order_id: order.id, status: "momo_pending" as const, reference };
   });
+
 
 async function creditPlatformAndCoop(
   admin: any, orderId: string, platformFee: number, coopFee: number, coopId: string | null,

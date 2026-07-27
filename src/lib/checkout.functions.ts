@@ -28,6 +28,7 @@ const checkoutSchema = z.object({
   address: z.string().min(3).max(300),
   notes: z.string().max(500).optional(),
   payment_method: z.enum(["momo", "wallet", "cod"]),
+  fulfillment_mode: z.enum(["delivery", "pickup"]).default("delivery"),
   momo_channel: z.enum(["cm.mtn", "cm.orange"]).optional(),
   momo_phone: z.string().min(8).max(20).optional(),
 }).superRefine((val, ctx) => {
@@ -36,6 +37,9 @@ const checkoutSchema = z.object({
     if (!val.momo_phone || val.momo_phone.replace(/\s+/g, "").length < 8) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["momo_phone"], message: "Numéro Mobile Money requis (8 chiffres min.)" });
     }
+  }
+  if (val.fulfillment_mode === "pickup" && val.payment_method === "cod") {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["payment_method"], message: "Le paiement à la livraison n'est pas disponible pour un retrait sur place." });
   }
 });
 

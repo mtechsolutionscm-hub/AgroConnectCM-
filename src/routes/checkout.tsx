@@ -15,7 +15,7 @@ import { fcfa, fmtWeight, pickTierFee } from "@/lib/format";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { checkoutOrder } from "@/lib/checkout.functions";
-import { Smartphone, Wallet, HandCoins, Truck, ShieldCheck, Scale } from "lucide-react";
+import { Smartphone, Wallet, HandCoins, Truck, ShieldCheck, Scale, Store } from "lucide-react";
 
 import { RoleGuard } from "@/components/role-guard";
 
@@ -34,9 +34,11 @@ function CheckoutPage() {
   const [method, setMethod] = useState<"momo" | "wallet" | "cod">("momo");
   const [channel, setChannel] = useState<"cm.mtn" | "cm.orange">("cm.mtn");
   const [phone, setPhone] = useState("");
+  const [fulfillment, setFulfillment] = useState<"delivery" | "pickup">("delivery");
 
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
+  useEffect(() => { if (fulfillment === "pickup" && method === "cod") setMethod("momo"); }, [fulfillment, method]);
 
   const { data: cart = [] } = useQuery({
     queryKey: ["cart-checkout", user?.id],
@@ -76,7 +78,7 @@ function CheckoutPage() {
       fee: pickTierFee(a.fee_tiers, totalWeight) ?? Number(a.base_fee_fcfa ?? 0),
     })).sort((x, y) => x.fee - y.fee);
   }, [agencies, totalWeight]);
-  const deliveryFee = quotes.length > 0 ? quotes[0].fee : 0;
+  const deliveryFee = fulfillment === "pickup" ? 0 : (quotes.length > 0 ? quotes[0].fee : 0);
   const grandTotal = subtotal + deliveryFee;
 
   const { data: wallet } = useQuery({
@@ -91,13 +93,17 @@ function CheckoutPage() {
 
   const mut = useMutation({
     mutationFn: async () => {
-      if (!address) throw new Error("Adresse de livraison requise");
+      if (!address) throw new Error(fulfillment === "pickup" ? "Précisez le point de retrait / vos coordonnées" : "Adresse de livraison requise");
       if (method === "momo" && phone.replace(/\s+/g, "").length < 8) {
         throw new Error("Numéro Mobile Money requis (8 chiffres min.)");
+      }
+      if (fulfillment === "pickup" && method === "cod") {
+        throw new Error("Le paiement à la livraison n'est pas disponible en retrait sur place.");
       }
       return checkoutFn({ data: {
         address, notes: notes || undefined,
         payment_method: method,
+        fulfillment_mode: fulfillment,
         momo_channel: method === "momo" ? channel : undefined,
         momo_phone: method === "momo" ? phone : undefined,
       }});
@@ -134,39 +140,72 @@ function CheckoutPage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           <Card className="p-5">
-            <h2 className="mb-3 font-semibold">Livraison</h2>
+            <h2 className="mb-3 font-semibold">Mode de récupération</h2>
+            <RadioGroup value={fulfillment} onValueChange={(v) => setFulfillment(v as any)} className="grid gap-2 sm:grid-cols-2">
+              <Label className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 hover:bg-accent/50 data-[state=on]:border-primary">
+                <RadioGroupItem value="delivery" />
+                <Truck className="mt-0.5 h-5 w-5 text-primary" />
+                <div className="flex-1">
+                  <p className="font-medium">Livraison à domicile</p>
+                  <p className="text-xs text-muted-foreground">Un transporteur récupère et livre à votre adresse.</p>
+                </div>
+              </Label>
+              <Label className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 hover:bg-accent/50 data-[state=on]:border-primary">
+                <RadioGroupItem value="pickup" />
+                <Store className="mt-0.5 h-5 w-5 text-primary" />
+                <div className="flex-1">
+                  <p className="font-medium">Retrait sur place</p>
+                  <p className="text-xs text-muted-foreground">Aucun frais — vous récupérez la commande auprès du vendeur.</p>
+                </div>
+              </Label>
+            </RadioGroup>
+          </Card>
+
+          <Card className="p-5">
+            <h2 className="mb-3 font-semibold">{fulfillment === "pickup" ? "Coordonnées" : "Livraison"}</h2>
             <div className="space-y-3">
               <div>
-                <Label>Adresse *</Label>
-                <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Quartier, ville" />
+                <Label>{fulfillment === "pickup" ? "Nom / téléphone du contact *" : "Adresse *"}</Label>
+                <Input
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder={fulfillment === "pickup" ? "Ex. Jean Dupont — +237 6XX XX XX XX" : "Quartier, ville"}
+                />
               </div>
               <div>
                 <Label>Instructions (optionnel)</Label>
                 <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
               </div>
-              <div className="rounded-lg border bg-muted/30 p-3">
-                <div className="mb-1 flex items-center gap-2 text-sm font-semibold">
-                  <Scale className="h-4 w-4 text-primary" />
-                  Poids estimé : {fmtWeight(totalWeight)}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Frais de livraison calculés automatiquement selon le poids.
-                  Le premier transporteur disponible prendra en charge votre commande.
-                </p>
-                {quotes.length > 0 ? (
-                  <p className="mt-2 text-xs">
-                    Tarif le plus avantageux : <strong>{fcfa(deliveryFee)}</strong>
-                    {" "}(via {quotes[0].name})
-                    {quotes.length > 1 && (
-                      <span className="text-muted-foreground"> · autres agences : {quotes.slice(1, 4).map((q) => fcfa(q.fee)).join(" · ")}</span>
-                    )}
+              {fulfillment === "delivery" ? (
+                <div className="rounded-lg border bg-muted/30 p-3">
+                  <div className="mb-1 flex items-center gap-2 text-sm font-semibold">
+                    <Scale className="h-4 w-4 text-primary" />
+                    Poids estimé : {fmtWeight(totalWeight)}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Frais de livraison calculés automatiquement selon le poids.
+                    Le premier transporteur disponible prendra en charge votre commande.
                   </p>
-                ) : (
-                  <p className="mt-2 text-xs text-amber-700">Aucune agence active pour l'instant — la livraison sera assurée par la plateforme.</p>
-                )}
-              </div>
+                  {quotes.length > 0 ? (
+                    <p className="mt-2 text-xs">
+                      Tarif le plus avantageux : <strong>{fcfa(deliveryFee)}</strong>
+                      {" "}(via {quotes[0].name})
+                      {quotes.length > 1 && (
+                        <span className="text-muted-foreground"> · autres agences : {quotes.slice(1, 4).map((q) => fcfa(q.fee)).join(" · ")}</span>
+                      )}
+                    </p>
+                  ) : (
+                    <p className="mt-2 text-xs text-amber-700">Aucune agence active pour l'instant — la livraison sera assurée par la plateforme.</p>
+                  )}
+                </div>
+              ) : (
+                <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-800">
+                  Retrait sur place : <strong>0 FCFA</strong> de livraison. Le vendeur vous contactera pour convenir du lieu et de l'heure de remise.
+                </div>
+              )}
             </div>
           </Card>
+
 
           <Card className="p-5">
             <h2 className="mb-3 font-semibold">Méthode de paiement</h2>
@@ -189,14 +228,16 @@ function CheckoutPage() {
                   </p>
                 </div>
               </Label>
-              <Label className="flex cursor-pointer items-center gap-3 rounded-lg border p-3 hover:bg-accent/50">
-                <RadioGroupItem value="cod" />
-                <HandCoins className="h-5 w-5 text-primary" />
-                <div className="flex-1">
-                  <p className="font-medium">Paiement à la livraison</p>
-                  <p className="text-xs text-muted-foreground">Payez en espèces à l'agent lors de la livraison.</p>
-                </div>
-              </Label>
+              {fulfillment === "delivery" && (
+                <Label className="flex cursor-pointer items-center gap-3 rounded-lg border p-3 hover:bg-accent/50">
+                  <RadioGroupItem value="cod" />
+                  <HandCoins className="h-5 w-5 text-primary" />
+                  <div className="flex-1">
+                    <p className="font-medium">Paiement à la livraison</p>
+                    <p className="text-xs text-muted-foreground">Payez en espèces à l'agent lors de la livraison.</p>
+                  </div>
+                </Label>
+              )}
             </RadioGroup>
 
             {method === "momo" && (
@@ -245,7 +286,7 @@ function CheckoutPage() {
           </ul>
           <div className="space-y-1 border-t pt-3 text-sm">
             <Row label="Sous-total" value={fcfa(subtotal)} />
-            <Row label={`Livraison (${fmtWeight(totalWeight)})`} value={deliveryFee ? fcfa(deliveryFee) : "—"} />
+            <Row label={fulfillment === "pickup" ? "Retrait sur place" : `Livraison (${fmtWeight(totalWeight)})`} value={fulfillment === "pickup" ? "Gratuit" : (deliveryFee ? fcfa(deliveryFee) : "—")} />
             <div className="mt-2 flex items-center justify-between border-t pt-2">
               <span className="font-semibold">Total</span>
               <span className="font-display text-xl font-bold">{fcfa(grandTotal)}</span>

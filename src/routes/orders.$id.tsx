@@ -185,7 +185,8 @@ function OrderDetail() {
     : order.status === "preparing" ? 40
     : order.status === "paid" ? 20
     : 5;
-  const showMap = ["paid","preparing","shipped","delivered_by_agent"].includes(order.status);
+  const isPickup = (order as any).fulfillment_mode === "pickup";
+  const showMap = !isPickup && ["paid","preparing","shipped","delivered_by_agent"].includes(order.status);
   const eta = order.status === "shipped" ? "Livraison prévue aujourd'hui"
     : order.status === "preparing" ? "Emballage en cours — expédition sous 24h"
     : order.status === "paid" ? (isCod ? "Commande confirmée — paiement à la livraison" : "Paiement confirmé — préparation à venir")
@@ -441,6 +442,13 @@ function OrderDetail() {
               <p className="mt-1 text-muted-foreground">Statut : {esc.status}</p>
             </div>
           )}
+
+          <div className="mt-3 flex items-center justify-between rounded-lg border bg-background p-3 text-xs">
+            <span className="text-muted-foreground">Mode de récupération</span>
+            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${isPickup ? "bg-blue-500/15 text-blue-700" : "bg-emerald-500/15 text-emerald-700"}`}>
+              {isPickup ? "Retrait sur place" : "Livraison à domicile"}
+            </span>
+          </div>
 
           <PaymentStatusCard payments={payments} paymentMethod={order.payment_method} isCod={isCod} orderStatus={order.status} />
 

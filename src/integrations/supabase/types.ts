@@ -1519,6 +1519,7 @@ export type Database = {
           dispute_status: string | null
           disputed_at: string | null
           disputed_by: string | null
+          fulfillment_mode: string
           id: string
           notes: string | null
           payment_method: Database["public"]["Enums"]["payment_method"] | null
@@ -1542,6 +1543,7 @@ export type Database = {
           dispute_status?: string | null
           disputed_at?: string | null
           disputed_by?: string | null
+          fulfillment_mode?: string
           id?: string
           notes?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
@@ -1565,6 +1567,7 @@ export type Database = {
           dispute_status?: string | null
           disputed_at?: string | null
           disputed_by?: string | null
+          fulfillment_mode?: string
           id?: string
           notes?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"] | null

@@ -28,6 +28,7 @@ const checkoutSchema = z.object({
   address: z.string().min(3).max(300),
   notes: z.string().max(500).optional(),
   payment_method: z.enum(["momo", "wallet", "cod"]),
+  fulfillment_mode: z.enum(["delivery", "pickup"]).default("delivery"),
   momo_channel: z.enum(["cm.mtn", "cm.orange"]).optional(),
   momo_phone: z.string().min(8).max(20).optional(),
 }).superRefine((val, ctx) => {
@@ -36,6 +37,9 @@ const checkoutSchema = z.object({
     if (!val.momo_phone || val.momo_phone.replace(/\s+/g, "").length < 8) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["momo_phone"], message: "Numéro Mobile Money requis (8 chiffres min.)" });
     }
+  }
+  if (val.fulfillment_mode === "pickup" && val.payment_method === "cod") {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["payment_method"], message: "Le paiement à la livraison n'est pas disponible pour un retrait sur place." });
   }
 });
 
@@ -98,15 +102,14 @@ export const checkoutOrder = createServerFn({ method: "POST" })
     if (!settings) throw new Error("Configuration plateforme manquante");
 
     let deliveryFee = 0;
-    const activeAgencies = (agencies ?? []) as any[];
-    if (activeAgencies.length > 0) {
-      const quotes = activeAgencies.map((a) =>
-        tierFee(a.fee_tiers, totalWeightKg) ?? Number(a.base_fee_fcfa ?? 0),
-      );
-      deliveryFee = Math.max(0, Math.min(...quotes));
-    } else {
-      // No active agency yet — buyer still pays a platform fallback fee (0 by default)
-      deliveryFee = 0;
+    if (data.fulfillment_mode === "delivery") {
+      const activeAgencies = (agencies ?? []) as any[];
+      if (activeAgencies.length > 0) {
+        const quotes = activeAgencies.map((a) =>
+          tierFee(a.fee_tiers, totalWeightKg) ?? Number(a.base_fee_fcfa ?? 0),
+        );
+        deliveryFee = Math.max(0, Math.min(...quotes));
+      }
     }
 
     const platformPct = Number(settings.platform_commission_pct);
@@ -142,13 +145,15 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       delivery_address: data.address,
       notes: data.notes ?? null,
       payment_method: data.payment_method,
-      delivery_agency_id: null, // any active transporter may claim
+      delivery_agency_id: null, // any active transporter may claim (delivery mode only)
       delivery_fee_fcfa: deliveryFee,
       total_weight_kg: totalWeightKg,
       buyer_pin_hash: deliveryCodeHash,
       status: initialStatus,
+      fulfillment_mode: data.fulfillment_mode,
     }).select("id").single();
     if (oErr || !order) throw new Error(oErr?.message ?? "Erreur création commande");
+
 
 
     // 5. order_items
@@ -561,6 +566,7 @@ export const claimDelivery = createServerFn({ method: "POST" })
       .update({ delivery_agency_id: agency.id })
       .eq("id", data.order_id)
       .is("delivery_agency_id", null)
+      .eq("fulfillment_mode", "delivery")
       .in("status", ["paid", "shipped"])
       .select("id")
       .maybeSingle();

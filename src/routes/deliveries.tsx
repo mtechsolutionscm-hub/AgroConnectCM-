@@ -100,7 +100,7 @@ function DeliveriesPage() {
     enabled: !!user && (!!agency || !!isAdmin),
     refetchInterval: 8000,
     queryFn: async () => {
-      const { data } = await buildOrdersQuery().is("delivery_agency_id", null);
+      const { data } = await buildOrdersQuery().is("delivery_agency_id", null).eq("fulfillment_mode", "delivery");
       return attachProfiles(data ?? []);
     },
   });

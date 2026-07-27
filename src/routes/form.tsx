@@ -68,6 +68,19 @@ function FormPage() {
   const [submitting, setSubmitting] = useState(false);
   const [uploadingId, setUploadingId] = useState(false);
   const [uploadingReg, setUploadingReg] = useState(false);
+  const [kycChecking, setKycChecking] = useState(false);
+  const [kycResult, setKycResult] = useState<null | {
+    readable: boolean;
+    name_match: boolean;
+    id_match: boolean;
+    full_name: string;
+    id_number: string;
+    doc_type: string;
+    confidence: number;
+    notes: string;
+  }>(null);
+  const verifyFn = useServerFn(verifyKycDocument);
+
 
   const [f, setF] = useState({
     legal_name: "",

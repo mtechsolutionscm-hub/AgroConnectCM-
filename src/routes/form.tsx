@@ -195,9 +195,18 @@ function FormPage() {
           <h1 className="font-display text-3xl font-bold">Enregistrer une coopérative</h1>
           <p className="mt-1 text-muted-foreground">
             Complétez le dossier KYC ci-dessous. Après validation par l'administration, votre coopérative sera activée
-            et vous pourrez ajouter vos produits au marché.
+            et vous pourrez ajouter vos produits au marché depuis votre tableau de bord.
           </p>
+          <div className="mt-3 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+            <p className="font-semibold text-primary">Étapes</p>
+            <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-muted-foreground">
+              <li>Remplissez ce formulaire KYC (identité, filières, documents).</li>
+              <li>L'admin examine votre dossier et vous notifie de la décision.</li>
+              <li>Une fois approuvée, votre coopérative est active et l'onglet <strong>« Ajouter un produit »</strong> apparaît dans votre tableau de bord.</li>
+            </ol>
+          </div>
         </div>
+
 
         {myApps.length > 0 && (
           <Card className="p-4">

@@ -261,23 +261,42 @@ export function CoopDashboardPage() {
             <h2 className="mb-3 font-display text-lg font-bold">Membres actifs</h2>
             <ul className="divide-y">
               {(dash?.members ?? []).map((m: any) => (
-                <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                  <div>
+                <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="min-w-0 flex-1">
                     <p className="font-medium">{m.profiles?.full_name ?? "—"}</p>
                     <p className="text-xs text-muted-foreground">
                       {m.profiles?.email}{m.profiles?.phone ? ` · ${m.profiles.phone}` : ""}
                     </p>
                     <p className="text-xs text-muted-foreground">Depuis {dateShort(m.joined_at)}</p>
                   </div>
-                  <Button size="sm" variant="ghost"
-                    onClick={() => {
-                      if (confirm("Retirer ce membre de la coopérative ?")) removeMut.mutate(m.id);
-                    }}
-                    disabled={removeMut.isPending}>
-                    <UserMinus className="mr-1 h-3 w-3" />Retirer
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <select
+                      className="rounded-md border bg-background px-2 py-1 text-xs"
+                      value={m.role ?? "member"}
+                      onChange={(e) =>
+                        roleMut.mutate({
+                          member_id: m.id,
+                          role: e.target.value as "president" | "treasurer" | "secretary" | "member",
+                        })
+                      }
+                      disabled={roleMut.isPending}
+                    >
+                      <option value="member">Membre</option>
+                      <option value="secretary">Secrétaire</option>
+                      <option value="treasurer">Trésorier</option>
+                      <option value="president">Président</option>
+                    </select>
+                    <Button size="sm" variant="ghost"
+                      onClick={() => {
+                        if (confirm("Retirer ce membre de la coopérative ?")) removeMut.mutate(m.id);
+                      }}
+                      disabled={removeMut.isPending}>
+                      <UserMinus className="mr-1 h-3 w-3" />Retirer
+                    </Button>
+                  </div>
                 </li>
               ))}
+
               {(dash?.members ?? []).length === 0 && (
                 <li className="py-6 text-center text-sm text-muted-foreground">Aucun membre.</li>
               )}

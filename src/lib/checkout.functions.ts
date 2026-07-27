@@ -33,10 +33,14 @@ const checkoutSchema = z.object({
   delivery_service_type: z.enum(["urban", "interurban"]).optional(),
   momo_channel: z.enum(["cm.mtn", "cm.orange"]).optional(),
   momo_phone: z.string().min(8).max(20).optional(),
+  // Client-generated idempotency key (UUID). Same key → same NotchPay reference.
+  // Prevents duplicate orders/initializations when the client retries after a network hiccup.
+  idempotency_key: z.string().min(8).max(80).optional(),
 }).superRefine((val, ctx) => {
   if (val.payment_method === "momo") {
     if (!val.momo_channel) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["momo_channel"], message: "Opérateur requis" });
     if (!val.momo_phone || val.momo_phone.replace(/\s+/g, "").length < 8) {
+
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["momo_phone"], message: "Numéro Mobile Money requis (8 chiffres min.)" });
     }
   }

@@ -43,8 +43,9 @@ export function OrdersLiveWidget() {
         .order("created_at", { ascending: false })
         .limit(6);
       if (!isAdmin && agency) {
-        // Show assigned OR unclaimed
-        q = q.or(`delivery_agency_id.eq.${agency.id},delivery_agency_id.is.null`);
+        // Show assigned OR unclaimed — pickup orders never need a transporter.
+        q = q.eq("fulfillment_mode", "delivery")
+             .or(`delivery_agency_id.eq.${agency.id},delivery_agency_id.is.null`);
       }
       const { data } = await q;
       return data ?? [];

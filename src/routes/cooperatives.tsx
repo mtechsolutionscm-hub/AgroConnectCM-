@@ -19,11 +19,10 @@ export const Route = createFileRoute("/cooperatives")({
 type Coop = { id: string; name: string; description: string | null; region: string | null; country: string | null; owner_id: string; commission_pct: number };
 
 function CoopsPage() {
-  const { user, roles } = useAuth();
+  const { user } = useAuth();
   const nav = useNavigate();
   const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ name: "", description: "", region: "", country: "Cameroun" });
+
 
   const { data: coops = [], isLoading } = useQuery({
     queryKey: ["coops"],

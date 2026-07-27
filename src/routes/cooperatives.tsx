@@ -20,7 +20,7 @@ type Coop = { id: string; name: string; description: string | null; region: stri
 
 function CoopsPage() {
   const { user } = useAuth();
-  const nav = useNavigate();
+  const qc = useQueryClient();
   const qc = useQueryClient();
 
 

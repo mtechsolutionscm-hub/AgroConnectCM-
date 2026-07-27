@@ -24,9 +24,15 @@ function AuthPage() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
 
+  const nextPath = (() => {
+    if (typeof window === "undefined") return "/";
+    const q = new URL(window.location.href).searchParams.get("next");
+    return q && q.startsWith("/") ? q : "/";
+  })();
+
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => { if (data.session) nav({ to: "/" }); });
-  }, [nav]);
+    supabase.auth.getSession().then(({ data }) => { if (data.session) nav({ to: nextPath }); });
+  }, [nav, nextPath]);
 
   const handle = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,7 +59,7 @@ function AuthPage() {
         if (userError) throw userError;
         toast.success("Bienvenue !");
       }
-      nav({ to: "/" });
+      nav({ to: nextPath });
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : "Erreur d'authentification";
       const isUnconfirmed = /email not confirmed/i.test(message);
@@ -85,9 +91,10 @@ function AuthPage() {
   };
 
   const google = async () => {
-    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+    const redirect = `${window.location.origin}${nextPath !== "/" ? `/auth?next=${encodeURIComponent(nextPath)}` : ""}`;
+    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: redirect || window.location.origin });
     if (r.error) toast.error("Échec Google: " + (r.error.message ?? "inconnu"));
-    else if (!r.redirected) nav({ to: "/" });
+    else if (!r.redirected) nav({ to: nextPath });
   };
 
   return (

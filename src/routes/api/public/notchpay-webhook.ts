@@ -5,6 +5,7 @@ export const Route = createFileRoute("/api/public/notchpay-webhook")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const receivedAt = Date.now();
         const hash = process.env.NOTCHPAY_WEBHOOK_HASH;
         if (!hash) return new Response("Webhook not configured", { status: 500 });
 
@@ -22,18 +23,36 @@ export const Route = createFileRoute("/api/public/notchpay-webhook")({
 
         const event: string = payload?.event ?? "";
         const data = payload?.data ?? {};
-        // Prefer OUR merchant_reference (matches provider_ref like `ord_xxx_ts`)
-        // over Notchpay's own reference (`trx.xxx`) which never matches our rows.
         const reference: string | undefined =
           data.merchant_reference || data.trxref || data.reference;
         console.log("[notchpay-webhook]", { event, reference, has_data: !!data });
+
+        const { logNotchpayEvent } = await import("@/lib/notchpay-log.server");
+        await logNotchpayEvent({
+          reference: reference ?? "(missing)",
+          event: event || "webhook.received",
+          source: "webhook",
+          message: `Webhook reçu (${event || "sans event"})`,
+          payload: { data, notch_reference: data?.reference, trx_ref: data?.trxref },
+        });
+
         if (!reference) return new Response("Missing reference", { status: 400 });
 
         const { finalizeNotchpayReference } = await import("@/lib/notchpay.server");
+        const startedAt = Date.now();
         const outcome = await finalizeNotchpayReference(reference, data, event);
+        await logNotchpayEvent({
+          reference,
+          event: `finalize.${outcome}`,
+          source: "finalize",
+          latency_ms: Date.now() - startedAt,
+          message: `Finalisation → ${outcome} (webhook total ${Date.now() - receivedAt} ms)`,
+          payload: { outcome, event },
+        });
         return Response.json({ ok: true, outcome });
       },
     },
   },
 });
+
 

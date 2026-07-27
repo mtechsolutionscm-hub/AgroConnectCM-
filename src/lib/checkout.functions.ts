@@ -29,6 +29,8 @@ const checkoutSchema = z.object({
   notes: z.string().max(500).optional(),
   payment_method: z.enum(["momo", "wallet", "cod"]),
   fulfillment_mode: z.enum(["delivery", "pickup"]).default("delivery"),
+  delivery_agency_id: z.string().uuid().optional(),
+  delivery_service_type: z.enum(["urban", "interurban"]).optional(),
   momo_channel: z.enum(["cm.mtn", "cm.orange"]).optional(),
   momo_phone: z.string().min(8).max(20).optional(),
 }).superRefine((val, ctx) => {
@@ -40,6 +42,9 @@ const checkoutSchema = z.object({
   }
   if (val.fulfillment_mode === "pickup" && val.payment_method === "cod") {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["payment_method"], message: "Le paiement à la livraison n'est pas disponible pour un retrait sur place." });
+  }
+  if (val.fulfillment_mode === "delivery" && !val.delivery_agency_id) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["delivery_agency_id"], message: "Sélectionnez une agence de livraison." });
   }
 });
 

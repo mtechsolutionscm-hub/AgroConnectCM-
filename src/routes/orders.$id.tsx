@@ -15,6 +15,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useServerFn } from "@tanstack/react-start";
 import { signDelivery, updateOrderDelivery } from "@/lib/checkout.functions";
 import { listOrderNotchpayEvents } from "@/lib/notchpay-events.functions";
+import { reconcileOrderPayment } from "@/lib/notchpay-reconcile.functions";
+
 
 import { openDispute } from "@/lib/admin.functions";
 import { ArrowLeft, Package, Truck, ShieldCheck, CheckCircle2, Wallet, AlertTriangle, MapPin, Printer, QrCode, CreditCard, XCircle, Clock } from "lucide-react";
@@ -536,11 +538,28 @@ function PaymentStatusCard({ orderId, payments, paymentMethod, isCod, orderStatu
     : providerStatus === "failed" || providerStatus === "canceled" || providerStatus === "rejected" ? "bg-red-500/15 text-red-700"
     : "bg-amber-500/15 text-amber-700";
 
+  // Manual reconcile — polls NotchPay live for every attempt tied to this order.
+  const qc = useQueryClient();
+  const reconcile = useServerFn(reconcileOrderPayment);
+  const reconcileMut = useMutation({
+    mutationFn: () => reconcile({ data: { order_id: orderId } }),
+    onSuccess: (r: any) => {
+      if (r.recovered > 0) toast.success(`Paiement récupéré (${r.recovered}/${r.attempts}) — statut : ${r.order_status}`);
+      else toast.info(`Aucun changement — ${r.attempts} tentative(s) vérifiée(s)`);
+      qc.invalidateQueries({ queryKey: ["order", orderId] });
+      qc.invalidateQueries({ queryKey: ["notchpay-events", orderId] });
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Réconciliation impossible"),
+  });
+
+  const notFinal = !isCod && orderStatus === "pending_payment";
+
   return (
     <div className="mt-4 rounded-lg border bg-background p-3 text-xs">
       <p className="mb-2 flex items-center gap-1 font-bold">
         <CreditCard className="h-3.5 w-3.5" />Paiement
       </p>
+
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground">Méthode</span>
@@ -579,6 +598,17 @@ function PaymentStatusCard({ orderId, payments, paymentMethod, isCod, orderStatu
           </div>
         )}
       </div>
+
+      {(notFinal || latest?.status === "failed" || latest?.status === "pending") && (
+        <Button
+          size="sm" variant="outline" className="mt-3 h-7 w-full text-[11px]"
+          onClick={() => reconcileMut.mutate()} disabled={reconcileMut.isPending}
+        >
+          {reconcileMut.isPending ? "Vérification…" : "Réconcilier avec NotchPay"}
+        </Button>
+      )}
+
+
 
       {webhookEvents.length > 0 && (
         <details className="mt-3" open>

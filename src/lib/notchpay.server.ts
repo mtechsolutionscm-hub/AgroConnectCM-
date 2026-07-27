@@ -175,32 +175,75 @@ export async function finalizeNotchpayReference(
 }
 
 /**
- * Sweep every pending NotchPay ref from the last N days and reconcile.
- * Called by the cron endpoint and by the admin one-off button.
+ * Sweep every pending or recently-failed NotchPay ref from the last N days
+ * and reconcile against NotchPay's live status. Recently-failed rows are
+ * re-checked because an `initialize.request` may have failed on our side
+ * while NotchPay actually created the transaction and later fired the
+ * `payment.complete` webhook (late webhook / init failure).
  */
 export async function sweepPendingNotchpay(daysBack = 7) {
   const cutoff = new Date(Date.now() - daysBack * 24 * 60 * 60 * 1000).toISOString();
-  const { data: pending } = await supabaseAdmin
+  const { data: rows } = await supabaseAdmin
     .from("wallet_transactions")
-    .select("provider_ref")
+    .select("provider_ref, status")
     .eq("provider", "notchpay")
-    .eq("status", "pending")
+    .in("status", ["pending", "failed"])
     .gte("created_at", cutoff)
-    .limit(200);
+    .limit(500);
 
-  const summary = { checked: 0, completed: 0, failed: 0, still_pending: 0, noop: 0 };
-  for (const row of pending ?? []) {
+  const summary = { checked: 0, completed: 0, failed: 0, still_pending: 0, noop: 0, recovered: 0 };
+  for (const row of rows ?? []) {
     if (!row.provider_ref) continue;
     summary.checked++;
     try {
       const outcome = await finalizeNotchpayReference(row.provider_ref);
-      if (outcome === "completed") summary.completed++;
-      else if (outcome === "failed") summary.failed++;
+      if (outcome === "completed") {
+        summary.completed++;
+        if (row.status === "failed") summary.recovered++;
+      } else if (outcome === "failed") summary.failed++;
       else if (outcome === "pending") summary.still_pending++;
       else summary.noop++;
-    } catch (e) {
+    } catch (_e) {
       summary.still_pending++;
     }
   }
   return summary;
 }
+
+/**
+ * Per-order reconciliation. Called by the buyer/admin from the order page or
+ * by an automated retry. Reconciles every NotchPay attempt tied to this order
+ * against NotchPay's live status — handles late webhooks AND init failures.
+ */
+export async function reconcileOrder(orderId: string) {
+  const { data: txs } = await supabaseAdmin
+    .from("wallet_transactions")
+    .select("provider_ref, status")
+    .eq("provider", "notchpay")
+    .eq("related_order_id", orderId)
+    .order("created_at", { ascending: false })
+    .limit(20);
+
+  const results: Array<{ reference: string; before: string; after: FinalizeOutcome }> = [];
+  for (const tx of txs ?? []) {
+    if (!tx.provider_ref) continue;
+    let outcome: FinalizeOutcome = "noop";
+    try {
+      outcome = await finalizeNotchpayReference(tx.provider_ref);
+    } catch (_e) {
+      outcome = "pending";
+    }
+    results.push({ reference: tx.provider_ref, before: tx.status, after: outcome });
+  }
+
+  const { data: order } = await supabaseAdmin
+    .from("orders").select("id, status").eq("id", orderId).maybeSingle();
+
+  return {
+    attempts: results.length,
+    recovered: results.filter((r) => r.before !== "completed" && r.after === "completed").length,
+    order_status: order?.status ?? null,
+    details: results,
+  };
+}
+

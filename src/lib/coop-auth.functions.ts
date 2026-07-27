@@ -203,7 +203,7 @@ export const getCoopDashboard = createServerFn({ method: "GET" }).handler(async 
         .eq("owner_id", coopId),
       supabaseAdmin
         .from("cooperative_members")
-        .select("id, user_id, joined_at, profiles:profiles!cooperative_members_user_id_fkey(full_name, email, phone)")
+        .select("id, user_id, role, joined_at, profiles:profiles!cooperative_members_user_id_fkey(full_name, email, phone)")
         .eq("cooperative_id", coopId)
         .order("joined_at", { ascending: false }),
       supabaseAdmin

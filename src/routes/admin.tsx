@@ -777,11 +777,25 @@ function AdminPage() {
               <p className="text-xs text-muted-foreground">
                 Connexion : <code>/coop-login</code>
               </p>
+              <Button
+                variant="secondary"
+                className="w-full"
+                onClick={() => {
+                  const url = `${window.location.origin}/coop-login?login=${encodeURIComponent(issued.login_id)}&pass=${encodeURIComponent(issued.password)}`;
+                  navigator.clipboard.writeText(url).then(
+                    () => toast.success("Lien magique copié — envoyez-le au responsable"),
+                    () => toast.error("Copie impossible"),
+                  );
+                }}
+              >
+                Copier le lien magique de connexion
+              </Button>
             </div>
           )}
           <DialogFooter>
             <Button onClick={() => setIssued(null)}>J'ai noté</Button>
           </DialogFooter>
+
         </DialogContent>
       </Dialog>
 

@@ -37,6 +37,8 @@ export function CoopDashboardPage() {
   const logoutFn = useServerFn(coopLogout);
   const reviewFn = useServerFn(reviewCoopJoinRequest);
   const removeFn = useServerFn(removeCoopMember);
+  const roleFn = useServerFn(updateCoopMemberRole);
+
 
   const { data: session, isLoading: sessionLoading } = useQuery({
     queryKey: ["coop-session"],

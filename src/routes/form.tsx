@@ -207,9 +207,15 @@ function FormPage() {
     });
     setSubmitting(false);
     if (error) return toast.error(error.message);
-    toast.success("Demande envoyée. L'administration vous notifiera après validation KYC.");
+    const kycOk = kycResult?.readable && kycResult?.name_match;
+    if (kycOk) {
+      toast.success("Dossier soumis et pièce validée par l'IA. Redirection vers votre espace coopérative…");
+    } else {
+      toast.success("Demande envoyée. L'administration vous notifiera après validation KYC.");
+    }
     qc.invalidateQueries({ queryKey: ["my-coop-apps"] });
     setF({ ...f, legal_name: "", description: "", filieres: [] });
+    setTimeout(() => { nav({ to: "/coop-login" }); }, kycOk ? 800 : 1500);
   };
 
   if (!user) {

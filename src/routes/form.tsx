@@ -404,9 +404,31 @@ function FormPage() {
                     onChange={(e) => onFile(e, "id")}
                     disabled={uploadingId}
                   />
-                  {f.id_doc_url && <Check className="h-4 w-4 text-primary" />}
+                  {f.id_doc_url && !kycChecking && <Check className="h-4 w-4 text-primary" />}
+                  {kycChecking && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
                 </div>
+                {kycResult && (
+                  <div className={`mt-2 rounded-lg border p-3 text-xs ${
+                    kycResult.readable && kycResult.name_match
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                      : "border-amber-300 bg-amber-50 text-amber-900"
+                  }`}>
+                    <div className="mb-1 flex items-center gap-2 font-semibold">
+                      {kycResult.readable && kycResult.name_match ? (
+                        <><ShieldCheck className="h-4 w-4" /> Pièce vérifiée par l'IA</>
+                      ) : (
+                        <><AlertTriangle className="h-4 w-4" /> Vérification à revoir</>
+                      )}
+                      <Badge variant="outline" className="ml-auto">{Math.round(kycResult.confidence * 100)}%</Badge>
+                    </div>
+                    <p>Nom détecté : <strong>{kycResult.full_name || "—"}</strong></p>
+                    <p>N° détecté : <strong>{kycResult.id_number || "—"}</strong> · {kycResult.doc_type}</p>
+                    <p>Correspondance nom : {kycResult.name_match ? "✓" : "✗"} · N° : {kycResult.id_match ? "✓" : "✗"}</p>
+                    {kycResult.notes && <p className="mt-1 italic">« {kycResult.notes} »</p>}
+                  </div>
+                )}
               </div>
+
             </div>
           </section>
 

@@ -22,7 +22,7 @@ import {
 import { adminTakeoverDelivery } from "@/lib/checkout.functions";
 import { generateCoopCredentials } from "@/lib/coop-auth.functions";
 import { seedDemoData } from "@/lib/demo-seed.functions";
-import { reconcileNotchpayNow, simulateNotchpayWebhook, listNotchpayEvents } from "@/lib/notchpay-admin.functions";
+import { reconcileNotchpayNow, simulateNotchpayWebhook, listNotchpayEvents, runNotchpayEventBattery } from "@/lib/notchpay-admin.functions";
 import * as adminLedgerFns from "@/lib/admin-ledger.functions";
 import * as walletPayoutFns from "@/lib/wallet-payout.functions";
 import * as adminWalletsFns from "@/lib/admin-wallets.functions";
@@ -821,14 +821,21 @@ function ReconcileButton() {
 
 function WebhookSimulatorCard() {
   const fn = useServerFn(simulateNotchpayWebhook);
+  const battery = useServerFn(runNotchpayEventBattery);
   const [orderId, setOrderId] = useState("");
   const [mode, setMode] = useState<"sandbox" | "live">("sandbox");
   const [outcome, setOutcome] = useState<"success" | "failed">("success");
   const [result, setResult] = useState<any>(null);
+  const [report, setReport] = useState<any>(null);
   const mut = useMutation({
     mutationFn: async () => fn({ data: { orderId: orderId.trim(), mode, outcome } }),
     onSuccess: (r) => { setResult(r); toast.success(`Webhook ${mode} · ${r.outcome}`); },
     onError: (e: Error) => { setResult(null); toast.error(e.message); },
+  });
+  const bat = useMutation({
+    mutationFn: async () => battery({ data: { orderId: orderId.trim() } }),
+    onSuccess: (r: any) => { setReport(r); toast.success(`Batterie: ${r.summary.passed}/${r.summary.total} OK`); },
+    onError: (e: Error) => { setReport(null); toast.error(e.message); },
   });
   return (
     <Card className="mb-4 space-y-3 p-4">
@@ -849,34 +856,62 @@ function WebhookSimulatorCard() {
             onChange={(e) => setOrderId(e.target.value)}
           />
         </div>
-        <select
-          className="rounded-md border bg-background px-2 py-1 text-sm"
-          value={mode}
-          onChange={(e) => setMode(e.target.value as any)}
-        >
+        <select className="rounded-md border bg-background px-2 py-1 text-sm" value={mode} onChange={(e) => setMode(e.target.value as any)}>
           <option value="sandbox">Sandbox</option>
           <option value="live">Live</option>
         </select>
-        <select
-          className="rounded-md border bg-background px-2 py-1 text-sm"
-          value={outcome}
-          onChange={(e) => setOutcome(e.target.value as any)}
-        >
+        <select className="rounded-md border bg-background px-2 py-1 text-sm" value={outcome} onChange={(e) => setOutcome(e.target.value as any)}>
           <option value="success">payment.complete</option>
           <option value="failed">payment.failed</option>
         </select>
         <Button size="sm" onClick={() => mut.mutate()} disabled={!orderId || mut.isPending}>
           {mut.isPending ? "Simulation…" : "Envoyer webhook"}
         </Button>
+        <Button size="sm" variant="secondary" onClick={() => bat.mutate()} disabled={!orderId || bat.isPending}>
+          {bat.isPending ? "Batterie 8 events…" : "Lancer batterie 8 events"}
+        </Button>
       </div>
       {result && (
-        <pre className="overflow-auto rounded-md bg-muted p-3 text-xs">
-{JSON.stringify(result, null, 2)}
-        </pre>
+        <pre className="overflow-auto rounded-md bg-muted p-3 text-xs">{JSON.stringify(result, null, 2)}</pre>
+      )}
+      {report && (
+        <div className="space-y-2">
+          <div className="text-xs font-semibold">
+            Rapport batterie — {report.summary.passed}/{report.summary.total} OK
+            {report.summary.failed > 0 && <span className="text-destructive"> · {report.summary.failed} échec(s)</span>}
+          </div>
+          <div className="overflow-auto rounded-md border">
+            <table className="w-full text-xs">
+              <thead className="bg-muted">
+                <tr>
+                  <th className="p-2 text-left">Event</th>
+                  <th className="p-2 text-left">Scope</th>
+                  <th className="p-2 text-left">Attendu</th>
+                  <th className="p-2 text-left">Réel</th>
+                  <th className="p-2 text-left">Latence</th>
+                  <th className="p-2 text-left">OK</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.steps.map((s: any, i: number) => (
+                  <tr key={i} className={s.ok ? "" : "bg-destructive/10"}>
+                    <td className="p-2 font-mono">{s.event}</td>
+                    <td className="p-2">{s.scope}</td>
+                    <td className="p-2 font-mono">{JSON.stringify(s.expected)}</td>
+                    <td className="p-2 font-mono">{JSON.stringify(s.actual)}</td>
+                    <td className="p-2">{s.latency_ms} ms</td>
+                    <td className="p-2">{s.ok ? "✅" : "❌"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       )}
     </Card>
   );
 }
+
 
 function LedgerPanel() {
   const exportFn = useServerFn(adminLedgerFns.exportLedgerCsv);

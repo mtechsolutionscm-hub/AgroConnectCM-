@@ -213,14 +213,19 @@ function FormPage() {
   };
 
   if (!user) {
+    if (typeof window !== "undefined") {
+      nav({ to: "/auth", search: { next: "/form" } as any, replace: true });
+    }
     return (
       <div className="container-app py-16">
         <Card className="mx-auto max-w-md p-8 text-center">
           <Building2 className="mx-auto mb-4 h-10 w-10 text-primary" />
           <h1 className="font-display text-2xl font-bold">Enregistrer une coopérative</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Connectez-vous pour soumettre votre dossier KYC.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Redirection vers la connexion… Vous reviendrez ici automatiquement pour compléter votre dossier KYC.
+          </p>
           <Button asChild className="mt-4">
-            <Link to="/auth">Se connecter</Link>
+            <Link to="/auth" search={{ next: "/form" } as any}>Se connecter maintenant</Link>
           </Button>
         </Card>
       </div>

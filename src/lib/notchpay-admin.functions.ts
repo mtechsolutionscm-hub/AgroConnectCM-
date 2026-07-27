@@ -91,3 +91,29 @@ export const simulateNotchpayWebhook = createServerFn({ method: "POST" })
       transaction: { status: finalTx?.status ?? null },
     };
   });
+
+/**
+ * Admin-only: recent NotchPay events (initialize → trx_ref → webhook → finalize)
+ * with timestamps and latency, so you can verify status flips in < 1 min.
+ */
+export const listNotchpayEvents = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { reference?: string; limit?: number } | undefined) => d ?? {})
+  .handler(async ({ data, context }) => {
+    const { data: adminRow } = await context.supabase
+      .from("user_roles").select("user_id")
+      .eq("user_id", context.userId).eq("role", "admin").maybeSingle();
+    if (!adminRow) throw new Error("Réservé aux administrateurs");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    let q = supabaseAdmin
+      .from("notchpay_events")
+      .select("id, reference, event, source, http_status, latency_ms, message, payload, created_at")
+      .order("created_at", { ascending: false })
+      .limit(Math.min(data.limit ?? 200, 500));
+    if (data.reference) q = q.eq("reference", data.reference);
+    const { data: rows, error } = await q;
+    if (error) throw new Error(error.message);
+    return rows ?? [];
+  });
+

@@ -1,4 +1,4 @@
-import "@tanstack/react-start";
+import "@tanstack/start-client-core/dist/esm/serverRoute.js";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/public/verify-order/$id")({

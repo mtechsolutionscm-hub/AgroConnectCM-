@@ -2343,6 +2343,7 @@ export type Database = {
         }
         Returns: string
       }
+      institution_overview: { Args: never; Returns: Json }
       is_coop_member: {
         Args: { _coop: string; _user: string }
         Returns: boolean
@@ -2396,6 +2397,7 @@ export type Database = {
         | "admin"
         | "transformer"
         | "transporter"
+        | "institution"
       application_status: "pending" | "accepted" | "rejected"
       coop_role: "president" | "treasurer" | "secretary" | "member"
       delivery_service_type: "urban" | "interurban" | "both"
@@ -2594,6 +2596,7 @@ export const Constants = {
         "admin",
         "transformer",
         "transporter",
+        "institution",
       ],
       application_status: ["pending", "accepted", "rejected"],
       coop_role: ["president", "treasurer", "secretary", "member"],

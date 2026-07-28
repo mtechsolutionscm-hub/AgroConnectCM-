@@ -15,13 +15,15 @@ import {
   Leaf, ShoppingBasket, LayoutDashboard, Users, Sparkles,
   TrendingUp, GraduationCap, Briefcase, CloudRain, Wallet, Pencil,
   Truck, Package, Bell, ShieldCheck, PiggyBank, User, LifeBuoy, MapPin,
+  Landmark,
 } from "lucide-react";
 import type { QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 export type Role =
   | "admin" | "customer" | "farmer"
-  | "transformer" | "transporter" | "cooperative" | "coop";
+  | "transformer" | "transporter" | "cooperative" | "coop"
+  | "institution";
 
 const normalize = (r: Role): Role => (r === "coop" ? "cooperative" : r);
 const eq = (a: Role, b: Role) => normalize(a) === normalize(b);
@@ -180,6 +182,10 @@ export const MODULES: ModuleDef[] = [
     id: "admin", path: "/admin", label: "Administration", icon: ShieldCheck,
     auth: true, roles: ["admin"], showInNav: true,
     matches: ["/admin"],
+  },
+  {
+    id: "institution", path: "/institution", label: "MINADER", icon: Landmark,
+    auth: true, roles: ["institution", "admin"], showInNav: true,
   },
   { id: "profil", path: "/profil", label: "Profil", icon: User, auth: true },
   { id: "track", path: "/track", label: "Suivre commande", icon: MapPin },

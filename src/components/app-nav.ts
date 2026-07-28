@@ -75,6 +75,12 @@ export const ROLE_PRIMARY: Record<Role, NavItem[]> = {
     { to: "/orders", label: "Commandes", icon: Package },
     { to: "/profil", label: "Profil", icon: User },
   ],
+  institution: [
+    { to: "/institution", label: "MINADER", icon: ShieldCheck },
+    { to: "/cooperatives", label: "Coops", icon: Users },
+    { to: "/prix", label: "Prix", icon: TrendingUp },
+    { to: "/notifications", label: "Alertes", icon: Bell },
+  ],
 };
 
 export const GUEST_BOTTOM: NavItem[] = [

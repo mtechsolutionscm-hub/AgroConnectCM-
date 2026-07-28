@@ -407,7 +407,7 @@ function FormPage() {
                 <Input value={f.id_number} onChange={(e) => setF({ ...f, id_number: e.target.value })} />
               </div>
               <div>
-                <Label>Copie pièce d'identité recto verso scanne de la CNI/PASSEPORt</Label>
+                <Label>Copie pièce d'identité recto verso scanne de la CNI/PASSEPORT</Label>
                 <div className="flex items-center gap-2">
                   <Input
                     type="file"

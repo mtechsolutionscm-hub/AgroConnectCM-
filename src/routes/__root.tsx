@@ -10,6 +10,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/hooks/use-auth";
 import { AppShell } from "@/components/app-shell";
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt";
+import { useBrowserNotifications } from "@/hooks/use-browser-notifications";
 
 function NotFoundComponent() {
   return (
@@ -90,6 +91,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <NotificationsBridge />
         <AppShell><Outlet /></AppShell>
         <PwaInstallPrompt />
         <Toaster richColors position="top-right" />
@@ -97,3 +99,9 @@ function RootComponent() {
     </QueryClientProvider>
   );
 }
+
+function NotificationsBridge() {
+  useBrowserNotifications();
+  return null;
+}
+

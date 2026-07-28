@@ -15,13 +15,15 @@ import {
   Leaf, ShoppingBasket, LayoutDashboard, Users, Sparkles,
   TrendingUp, GraduationCap, Briefcase, CloudRain, Wallet, Pencil,
   Truck, Package, Bell, ShieldCheck, PiggyBank, User, LifeBuoy, MapPin,
+  Landmark,
 } from "lucide-react";
 import type { QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 export type Role =
   | "admin" | "customer" | "farmer"
-  | "transformer" | "transporter" | "cooperative" | "coop";
+  | "transformer" | "transporter" | "cooperative" | "coop"
+  | "institution";
 
 const normalize = (r: Role): Role => (r === "coop" ? "cooperative" : r);
 const eq = (a: Role, b: Role) => normalize(a) === normalize(b);

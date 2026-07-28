@@ -183,6 +183,10 @@ export const MODULES: ModuleDef[] = [
     auth: true, roles: ["admin"], showInNav: true,
     matches: ["/admin"],
   },
+  {
+    id: "institution", path: "/institution", label: "MINADER", icon: Landmark,
+    auth: true, roles: ["institution", "admin"], showInNav: true,
+  },
   { id: "profil", path: "/profil", label: "Profil", icon: User, auth: true },
   { id: "track", path: "/track", label: "Suivre commande", icon: MapPin },
   { id: "support", path: "/support", label: "Support", icon: LifeBuoy },

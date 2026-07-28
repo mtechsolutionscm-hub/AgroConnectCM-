@@ -12,8 +12,38 @@ import { useAuth } from "@/hooks/use-auth";
  * Affiche à la fois un toast Sonner et une notification système (avec son).
  */
 const STORAGE_KEY = "notif-perm-asked-v1";
+const SW_URL = "/notif-sw.js";
 const AUDIO_URL =
   "https://cdn.jsdelivr.net/gh/naptha/tesseract.js@master/tests/assets/notification.mp3";
+
+function isPreviewHost(): boolean {
+  if (typeof window === "undefined") return true;
+  const h = window.location.hostname;
+  if (window.self !== window.top) return true;
+  return (
+    h.startsWith("id-preview--") ||
+    h.startsWith("preview--") ||
+    h === "lovableproject.com" ||
+    h.endsWith(".lovableproject.com") ||
+    h === "lovableproject-dev.com" ||
+    h.endsWith(".lovableproject-dev.com") ||
+    h === "beta.lovable.dev" ||
+    h.endsWith(".beta.lovable.dev")
+  );
+}
+
+let swReg: ServiceWorkerRegistration | null = null;
+async function ensureNotifSW(): Promise<ServiceWorkerRegistration | null> {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return null;
+  if (isPreviewHost()) return null;
+  if (swReg) return swReg;
+  try {
+    swReg = await navigator.serviceWorker.register(SW_URL, { scope: "/" });
+    return swReg;
+  } catch {
+    return null;
+  }
+}
 
 function ping() {
   try {
@@ -31,24 +61,40 @@ function notify(title: string, body: string, link?: string) {
   if (typeof window === "undefined") return;
   if (!("Notification" in window)) return;
   if (Notification.permission !== "granted") return;
-  try {
-    const n = new Notification(title, {
-      body,
-      icon: "/favicon.png",
-      badge: "/favicon.png",
-      tag: link ?? title,
-      requireInteraction: false,
-    });
-    if (link) {
-      n.onclick = () => {
-        window.focus();
-        window.location.href = link;
-        n.close();
-      };
+
+  const opts: NotificationOptions = {
+    body,
+    icon: "/favicon.png",
+    badge: "/favicon.png",
+    tag: link ?? title,
+    data: { link: link ?? "/" },
+    requireInteraction: false,
+  };
+
+  (async () => {
+    // Prefer SW.showNotification (persistent, survives tab background).
+    const reg = await ensureNotifSW();
+    if (reg && (reg.active || reg.waiting || reg.installing)) {
+      try {
+        await reg.showNotification(title, opts);
+        return;
+      } catch {
+        /* fallback below */
+      }
     }
-  } catch {
-    /* ignore */
-  }
+    try {
+      const n = new Notification(title, opts);
+      if (link) {
+        n.onclick = () => {
+          window.focus();
+          window.location.href = link;
+          n.close();
+        };
+      }
+    } catch {
+      /* ignore */
+    }
+  })();
 }
 
 export function useBrowserNotifications() {
@@ -56,14 +102,19 @@ export function useBrowserNotifications() {
   const uid = user?.id;
   const askedRef = useRef(false);
 
-  // 1) Demande de permission
+  // 1) Permission + enregistrement du service worker de notifications
   useEffect(() => {
     if (!uid || typeof window === "undefined" || !("Notification" in window)) return;
     if (askedRef.current) return;
     askedRef.current = true;
+    void ensureNotifSW();
     if (Notification.permission === "default" && !localStorage.getItem(STORAGE_KEY)) {
       localStorage.setItem(STORAGE_KEY, "1");
-      Notification.requestPermission().catch(() => {});
+      Notification.requestPermission()
+        .then((p) => {
+          if (p === "granted") void ensureNotifSW();
+        })
+        .catch(() => {});
     }
   }, [uid]);
 

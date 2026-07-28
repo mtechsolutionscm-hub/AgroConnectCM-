@@ -101,9 +101,6 @@ function RootComponent() {
 }
 
 function NotificationsBridge() {
-  // Doit vivre à l'intérieur d'AuthProvider pour lire l'utilisateur courant.
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { useBrowserNotifications } = require("@/hooks/use-browser-notifications");
   useBrowserNotifications();
   return null;
 }

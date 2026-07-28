@@ -2343,6 +2343,7 @@ export type Database = {
         }
         Returns: string
       }
+      institution_overview: { Args: never; Returns: Json }
       is_coop_member: {
         Args: { _coop: string; _user: string }
         Returns: boolean

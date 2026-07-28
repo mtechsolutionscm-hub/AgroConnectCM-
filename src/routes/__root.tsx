@@ -10,6 +10,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/hooks/use-auth";
 import { AppShell } from "@/components/app-shell";
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt";
+import { useBrowserNotifications } from "@/hooks/use-browser-notifications";
 
 function NotFoundComponent() {
   return (

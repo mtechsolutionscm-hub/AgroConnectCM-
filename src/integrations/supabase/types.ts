@@ -2396,6 +2396,7 @@ export type Database = {
         | "admin"
         | "transformer"
         | "transporter"
+        | "institution"
       application_status: "pending" | "accepted" | "rejected"
       coop_role: "president" | "treasurer" | "secretary" | "member"
       delivery_service_type: "urban" | "interurban" | "both"
@@ -2594,6 +2595,7 @@ export const Constants = {
         "admin",
         "transformer",
         "transporter",
+        "institution",
       ],
       application_status: ["pending", "accepted", "rejected"],
       coop_role: ["president", "treasurer", "secretary", "member"],

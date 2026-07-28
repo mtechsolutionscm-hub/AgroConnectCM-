@@ -106,20 +106,20 @@ export function CoopDashboardPage() {
   );
 
   return (
-    <div className="container-app py-8">
+    <div className="container-app py-6 sm:py-8">
       {/* Header */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <div className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:flex-wrap sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3">
           {coop.logo_url ? (
-            <img src={coop.logo_url} alt={coop.name} className="h-12 w-12 rounded-lg object-cover" />
+            <img src={coop.logo_url} alt={coop.name} className="h-11 w-11 shrink-0 rounded-lg object-cover sm:h-12 sm:w-12" />
           ) : (
-            <div className="rounded-lg bg-primary/10 p-3">
-              <Building2 className="h-6 w-6 text-primary" />
+            <div className="shrink-0 rounded-lg bg-primary/10 p-2 sm:p-3">
+              <Building2 className="h-5 w-5 text-primary sm:h-6 sm:w-6" />
             </div>
           )}
-          <div>
-            <h1 className="font-display text-2xl font-bold">{coop.name}</h1>
-            <p className="text-sm text-muted-foreground">
+          <div className="min-w-0">
+            <h1 className="truncate font-display text-lg font-bold sm:text-2xl">{coop.name}</h1>
+            <p className="truncate text-xs text-muted-foreground sm:text-sm">
               <Badge variant="outline" className="mr-2">
                 {(coop as any).entity_type === "gic" ? "GIC" :
                  (coop as any).entity_type === "association" ? "Association" : "Coopérative"}
@@ -129,24 +129,24 @@ export function CoopDashboardPage() {
             </p>
           </div>
         </div>
-        <Button variant="outline" onClick={doLogout}>
-          <LogOut className="mr-2 h-4 w-4" />Déconnexion
+        <Button variant="outline" size="sm" onClick={doLogout} className="shrink-0">
+          <LogOut className="mr-2 h-4 w-4" /><span className="hidden sm:inline">Déconnexion</span>
         </Button>
       </div>
 
       {/* KPI cards */}
-      <div className="mb-6 grid gap-4 md:grid-cols-3">
-        <Card className="p-5">
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <Card className="p-4 sm:p-5">
           <p className="text-xs uppercase text-muted-foreground">Solde total</p>
-          <p className="mt-1 font-display text-3xl font-bold">{fcfa(totalBalance)}</p>
+          <p className="mt-1 font-display text-2xl font-bold sm:text-3xl">{fcfa(totalBalance)}</p>
         </Card>
-        <Card className="p-5">
+        <Card className="p-4 sm:p-5">
           <p className="text-xs uppercase text-muted-foreground">Membres</p>
-          <p className="mt-1 font-display text-3xl font-bold">{(dash?.members ?? []).length}</p>
+          <p className="mt-1 font-display text-2xl font-bold sm:text-3xl">{(dash?.members ?? []).length}</p>
         </Card>
-        <Card className="p-5">
+        <Card className="p-4 sm:p-5">
           <p className="text-xs uppercase text-muted-foreground">Commandes récentes</p>
-          <p className="mt-1 font-display text-3xl font-bold">{(dash?.orders ?? []).length}</p>
+          <p className="mt-1 font-display text-2xl font-bold sm:text-3xl">{(dash?.orders ?? []).length}</p>
         </Card>
       </div>
 

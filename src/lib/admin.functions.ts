@@ -415,9 +415,8 @@ export const adminDeleteUser = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-const _endMarker = () => {
-    return { ok: true };
-  });
+
+
 
 export const listAdminTransactions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

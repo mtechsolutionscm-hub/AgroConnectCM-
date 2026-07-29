@@ -1552,5 +1552,128 @@ function NotchpayEventsCard() {
 }
 
 
+const ALL_ROLES = ["customer", "farmer", "cooperative", "transformer", "transporter", "institution", "admin"] as const;
 
+function UsersAdminPanel({
+  adminUsers, roleMut, currentUserId, onRefresh,
+}: { adminUsers: any[]; roleMut: any; currentUserId?: string; onRefresh: () => void }) {
+  const inviteFn = useServerFn(adminInviteUser);
+  const banFn = useServerFn(adminSetUserBanned);
+  const delFn = useServerFn(adminDeleteUser);
+  const [email, setEmail] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [role, setRole] = useState<(typeof ALL_ROLES)[number]>("customer");
+  const [q, setQ] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const filtered = adminUsers.filter((u: any) => {
+    if (!q.trim()) return true;
+    const s = q.toLowerCase();
+    return (u.email ?? "").toLowerCase().includes(s) || (u.full_name ?? "").toLowerCase().includes(s);
+  });
+
+  const invite = async () => {
+    if (!email) return toast.error("Email requis");
+    try {
+      setBusyId("__invite");
+      await inviteFn({ data: { email, full_name: fullName || undefined, roles: [role] } });
+      toast.success("Invitation envoyée");
+      setEmail(""); setFullName("");
+      onRefresh();
+    } catch (e: any) { toast.error(e.message ?? "Échec"); }
+    finally { setBusyId(null); }
+  };
+
+  const act = async (fn: () => Promise<void>, id: string) => {
+    try { setBusyId(id); await fn(); onRefresh(); }
+    catch (e: any) { toast.error(e.message ?? "Échec"); }
+    finally { setBusyId(null); }
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card className="p-4">
+        <h3 className="mb-3 font-display text-sm font-bold">Inviter / créer un compte</h3>
+        <div className="grid gap-2 sm:grid-cols-[1fr_1fr_160px_auto]">
+          <Input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" />
+          <Input placeholder="Nom complet (optionnel)" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+          <select className="rounded-md border px-3 py-2 text-sm" value={role} onChange={(e) => setRole(e.target.value as any)}>
+            {ALL_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+          <Button onClick={invite} disabled={busyId === "__invite"}>
+            <Plus className="mr-1 h-4 w-4" /> Inviter
+          </Button>
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">Un email d'invitation est envoyé. Le rôle sélectionné est appliqué automatiquement.</p>
+      </Card>
+
+      <Card className="p-4">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <Input placeholder="Rechercher un utilisateur…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-sm" />
+          <span className="text-xs text-muted-foreground">{filtered.length} / {adminUsers.length}</span>
+        </div>
+        {filtered.length === 0 ? (
+          <p className="p-6 text-center text-sm text-muted-foreground">Aucun utilisateur.</p>
+        ) : (
+          <ul className="divide-y">
+            {filtered.map((u: any) => {
+              const isSelf = u.id === currentUserId;
+              const banned = !!u.banned_until || !!u.disabled;
+              return (
+                <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <p className="font-medium">{u.full_name || u.email} {isSelf && <Badge variant="outline" className="ml-1 text-xs">vous</Badge>}</p>
+                    <p className="text-xs text-muted-foreground">{u.email}{u.phone && ` · ${u.phone}`}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {ALL_ROLES.map((r) => {
+                      const active = (u.roles ?? []).includes(r);
+                      return (
+                        <label key={r} className={`flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs ${active ? "border-primary bg-primary/5" : "border-border"}`}>
+                          <Switch
+                            checked={active}
+                            disabled={roleMut.isPending}
+                            onCheckedChange={(v) => roleMut.mutate({ user_id: u.id, role: r, action: v ? "grant" : "revoke" })}
+                          />
+                          <span className={active ? "font-medium" : "text-muted-foreground"}>{r}</span>
+                        </label>
+                      );
+                    })}
+                    {!isSelf && (
+                      <>
+                        <Button
+                          size="sm" variant="outline"
+                          disabled={busyId === u.id}
+                          onClick={() => act(async () => {
+                            await banFn({ data: { user_id: u.id, banned: !banned } });
+                            toast.success(banned ? "Compte réactivé" : "Compte désactivé");
+                          }, u.id)}
+                        >
+                          {banned ? "Réactiver" : "Désactiver"}
+                        </Button>
+                        <Button
+                          size="sm" variant="destructive"
+                          disabled={busyId === u.id}
+                          onClick={() => {
+                            if (!confirm(`Supprimer définitivement ${u.email} ?`)) return;
+                            void act(async () => {
+                              await delFn({ data: { user_id: u.id } });
+                              toast.success("Utilisateur supprimé");
+                            }, u.id);
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}
 

@@ -360,6 +360,65 @@ export const setUserRole = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+// ---------------- Admin user management (invite / disable / enable / delete) ----------------
+const inviteSchema = z.object({
+  email: z.string().email(),
+  full_name: z.string().max(120).optional(),
+  roles: z.array(z.enum(["admin","customer","farmer","cooperative","transformer","transporter","institution"])).default(["customer"]),
+});
+export const adminInviteUser = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => inviteSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: created, error } = await supabaseAdmin.auth.admin.inviteUserByEmail(data.email, {
+      data: data.full_name ? { full_name: data.full_name } : undefined,
+    });
+    if (error) throw new Error(error.message);
+    const uid = created.user?.id;
+    if (uid && data.roles.length) {
+      await supabaseAdmin.from("user_roles").upsert(
+        data.roles.map((r) => ({ user_id: uid, role: r as any })),
+        { onConflict: "user_id,role" },
+      );
+    }
+    return { ok: true, user_id: uid };
+  });
+
+const uidSchema = z.object({ user_id: z.string().uuid() });
+const banSchema = z.object({ user_id: z.string().uuid(), banned: z.boolean() });
+
+export const adminSetUserBanned = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => banSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    if (data.user_id === context.userId) throw new Error("Impossible sur votre propre compte");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.user_id, {
+      ban_duration: data.banned ? "876000h" : "none",
+    } as any);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const adminDeleteUser = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => uidSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    if (data.user_id === context.userId) throw new Error("Impossible sur votre propre compte");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(data.user_id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+const _endMarker = () => {
+    return { ok: true };
+  });
+
 export const listAdminTransactions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

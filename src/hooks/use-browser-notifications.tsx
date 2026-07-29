@@ -97,22 +97,54 @@ function notify(title: string, body: string, link?: string) {
   })();
 }
 
+async function subscribeWebPush(userId: string) {
+  try {
+    const { VAPID_PUBLIC_KEY, urlBase64ToUint8Array } = await import("@/lib/webpush-config");
+    const reg = await ensureNotifSW();
+    if (!reg || !("pushManager" in reg)) return;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+      });
+    }
+    const json = sub.toJSON();
+    const endpoint = json.endpoint;
+    const p256dh = json.keys?.p256dh;
+    const auth = json.keys?.auth;
+    if (!endpoint || !p256dh || !auth) return;
+    await supabase
+      .from("push_subscriptions" as never)
+      .upsert(
+        { user_id: userId, endpoint, p256dh, auth, user_agent: navigator.userAgent, last_seen_at: new Date().toISOString() } as never,
+        { onConflict: "endpoint" },
+      );
+  } catch { /* ignore — push may be unavailable */ }
+}
+
 export function useBrowserNotifications() {
   const { user } = useAuth();
   const uid = user?.id;
   const askedRef = useRef(false);
 
-  // 1) Permission + enregistrement du service worker de notifications
+  // 1) Permission + enregistrement du service worker + abonnement Web Push
   useEffect(() => {
     if (!uid || typeof window === "undefined" || !("Notification" in window)) return;
     if (askedRef.current) return;
     askedRef.current = true;
-    void ensureNotifSW();
+    const trySubscribe = async () => {
+      await ensureNotifSW();
+      if (Notification.permission === "granted") void subscribeWebPush(uid);
+    };
+    void trySubscribe();
     if (Notification.permission === "default" && !localStorage.getItem(STORAGE_KEY)) {
       localStorage.setItem(STORAGE_KEY, "1");
       Notification.requestPermission()
         .then((p) => {
-          if (p === "granted") void ensureNotifSW();
+          if (p === "granted") {
+            void ensureNotifSW().then(() => subscribeWebPush(uid));
+          }
         })
         .catch(() => {});
     }

@@ -69,6 +69,18 @@ function OrderDetail() {
     },
   });
 
+  // Impression immédiate du reçu après passage de commande (#print).
+  useEffect(() => {
+    if (!order || typeof window === "undefined") return;
+    if (window.location.hash !== "#print") return;
+    const t = setTimeout(() => {
+      window.print();
+      history.replaceState(null, "", window.location.pathname);
+    }, 500);
+    return () => clearTimeout(t);
+  }, [order]);
+
+
   // Realtime : chaque changement de la commande / signature / expédition
   // invalide immédiatement le cache — le stepper et la barre passent à l'étape
   // suivante sans attendre le prochain poll.

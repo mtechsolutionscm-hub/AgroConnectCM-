@@ -431,9 +431,26 @@ function OrderDetail() {
           )}
         </div>
 
-        <Card className="h-fit p-5">
-          <h2 className="mb-3 font-display text-lg font-bold">Récapitulatif</h2>
+        <Card id="receipt-print" className="h-fit p-5 print:border-0 print:p-0 print:shadow-none">
+          <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            <div className="min-w-0">
+              <h2 className="truncate font-display text-lg font-bold">Récapitulatif</h2>
+              <p className="hidden text-[11px] text-muted-foreground print:block">
+                AgroConnect · Commande #{order.id.slice(0, 8).toUpperCase()} ·{" "}
+                {new Date(order.created_at).toLocaleString("fr-FR")}
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              className="shrink-0 print:hidden"
+              onClick={() => window.print()}
+            >
+              <Printer className="mr-1 h-3.5 w-3.5" />Imprimer
+            </Button>
+          </div>
           <div className="space-y-1 text-sm">
+
             <Row label="Sous-total" value={fcfa(esc?.subtotal_fcfa ?? 0)} />
             <Row label="Livraison" value={fcfa(order.delivery_fee_fcfa)} />
             <div className="mt-2 flex justify-between border-t pt-2">

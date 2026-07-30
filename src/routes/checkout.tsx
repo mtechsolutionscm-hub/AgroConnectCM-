@@ -135,7 +135,7 @@ function CheckoutPage() {
       } else {
         toast.success("Commande payée depuis votre portefeuille.");
       }
-      nav({ to: "/orders/$id", params: { id: res.order_id } });
+      nav({ to: "/orders/$id", params: { id: res.order_id }, hash: "print" });
     },
     onError: (e: Error) => toast.error(e.message),
   });

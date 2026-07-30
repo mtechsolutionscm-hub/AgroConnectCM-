@@ -55,6 +55,7 @@ function OrderDetail() {
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
 
+
   const { data: order } = useQuery({
     queryKey: ["order", id],
     enabled: !!user,

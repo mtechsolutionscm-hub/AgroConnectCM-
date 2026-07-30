@@ -14,7 +14,6 @@ import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
 import { useServerFn } from "@tanstack/react-start";
 import { signDelivery, updateOrderDelivery } from "@/lib/checkout.functions";
-import { listOrderNotchpayEvents } from "@/lib/notchpay-events.functions";
 import { reconcileOrderPayment } from "@/lib/notchpay-reconcile.functions";
 
 
@@ -55,6 +54,7 @@ function OrderDetail() {
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
 
+
   const { data: order } = useQuery({
     queryKey: ["order", id],
     enabled: !!user,
@@ -67,6 +67,18 @@ function OrderDetail() {
       return data;
     },
   });
+
+  // Impression immédiate du reçu après passage de commande (#print).
+  useEffect(() => {
+    if (!order || typeof window === "undefined") return;
+    if (window.location.hash !== "#print") return;
+    const t = setTimeout(() => {
+      window.print();
+      history.replaceState(null, "", window.location.pathname);
+    }, 500);
+    return () => clearTimeout(t);
+  }, [order]);
+
 
   // Realtime : chaque changement de la commande / signature / expédition
   // invalide immédiatement le cache — le stepper et la barre passent à l'étape
@@ -431,9 +443,26 @@ function OrderDetail() {
           )}
         </div>
 
-        <Card className="h-fit p-5">
-          <h2 className="mb-3 font-display text-lg font-bold">Récapitulatif</h2>
+        <Card id="receipt-print" className="h-fit p-5 print:border-0 print:p-0 print:shadow-none">
+          <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            <div className="min-w-0">
+              <h2 className="truncate font-display text-lg font-bold">Récapitulatif</h2>
+              <p className="hidden text-[11px] text-muted-foreground print:block">
+                AgroConnect · Commande #{order.id.slice(0, 8).toUpperCase()} ·{" "}
+                {new Date(order.created_at).toLocaleString("fr-FR")}
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              className="shrink-0 print:hidden"
+              onClick={() => window.print()}
+            >
+              <Printer className="mr-1 h-3.5 w-3.5" />Imprimer
+            </Button>
+          </div>
           <div className="space-y-1 text-sm">
+
             <Row label="Sous-total" value={fcfa(esc?.subtotal_fcfa ?? 0)} />
             <Row label="Livraison" value={fcfa(order.delivery_fee_fcfa)} />
             <div className="mt-2 flex justify-between border-t pt-2">
@@ -479,7 +508,7 @@ function OrderDetail() {
                 Scannez pour suivre la commande en direct. Le QR figure aussi sur le bon d'emballage.
               </p>
             </div>
-            <Button asChild size="sm" variant="outline" className="mt-3 w-full">
+            <Button asChild size="sm" variant="outline" className="mt-3 w-full print:hidden">
               <Link to="/orders/$id/ticket" params={{ id: order.id }}>
                 <Printer className="mr-1 h-3.5 w-3.5" />Bon d'emballage / Reçu
               </Link>
@@ -487,9 +516,22 @@ function OrderDetail() {
           </div>
         </Card>
       </div>
+
+      <style>{`
+        @media print {
+          @page { margin: 12mm; size: A4; }
+          body * { visibility: hidden !important; }
+          #receipt-print, #receipt-print * { visibility: visible !important; }
+          #receipt-print {
+            position: absolute; inset: 0 auto auto 0;
+            width: 100%; background: #fff !important; color: #000 !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }
+
 
 function Row({ label, value }: { label: string; value: string }) {
   return (<div className="flex justify-between"><span className="text-muted-foreground">{label}</span><span>{value}</span></div>);
@@ -524,15 +566,8 @@ function PaymentStatusCard({ orderId, payments, paymentMethod, isCod, orderStatu
   const trxRef = webhookMeta.reference || webhookMeta.trxref || meta.trx_ref || null;
   const providerStatus: string | null = webhookMeta.status || meta.provider_status || null;
 
-  // Full NotchPay event history for this order (initialize / webhook / finalize).
-  const fetchEvents = useServerFn(listOrderNotchpayEvents);
-  const { data: events = [] } = useQuery({
-    queryKey: ["notchpay-events", orderId],
-    queryFn: () => fetchEvents({ data: { order_id: orderId } }),
-    refetchInterval: 15_000,
-    enabled: paymentMethod === "momo" || payments.length > 0,
-  });
-  const webhookEvents = (events as any[]).filter((e) => e.source === "webhook" || e.source === "finalize");
+  // Historique webhook retiré du reçu — la réconciliation reste disponible ci-dessous.
+
 
   const providerStatusClass = providerStatus === "complete" ? "bg-emerald-500/15 text-emerald-700"
     : providerStatus === "failed" || providerStatus === "canceled" || providerStatus === "rejected" ? "bg-red-500/15 text-red-700"
@@ -601,7 +636,7 @@ function PaymentStatusCard({ orderId, payments, paymentMethod, isCod, orderStatu
 
       {(notFinal || latest?.status === "failed" || latest?.status === "pending") && (
         <Button
-          size="sm" variant="outline" className="mt-3 h-7 w-full text-[11px]"
+          size="sm" variant="outline" className="mt-3 h-7 w-full text-[11px] print:hidden"
           onClick={() => reconcileMut.mutate()} disabled={reconcileMut.isPending}
         >
           {reconcileMut.isPending ? "Vérification…" : "Réconcilier avec NotchPay"}
@@ -610,36 +645,8 @@ function PaymentStatusCard({ orderId, payments, paymentMethod, isCod, orderStatu
 
 
 
-      {webhookEvents.length > 0 && (
-        <details className="mt-3" open>
-          <summary className="cursor-pointer font-semibold text-muted-foreground">
-            Historique webhook ({webhookEvents.length})
-          </summary>
-          <ol className="mt-2 space-y-1.5 border-l-2 border-muted pl-3">
-            {webhookEvents.map((e: any) => {
-              const isFinal = e.source === "finalize";
-              const outcome = isFinal ? e.event.replace("finalize.", "") : (e.payload?.data?.status ?? e.payload?.status ?? null);
-              const outcomeClass = outcome === "complete" || outcome === "completed"
-                ? "text-emerald-700" : outcome === "failed" || outcome === "canceled" ? "text-red-700" : "text-amber-700";
-              return (
-                <li key={e.id} className="text-[11px]">
-                  <div className="flex flex-wrap items-baseline gap-1.5">
-                    <span className="tabular-nums text-muted-foreground">
-                      {new Date(e.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "medium" })}
-                    </span>
-                    <span className="font-mono">{e.event}</span>
-                    {outcome && <span className={`font-semibold ${outcomeClass}`}>→ {outcome}</span>}
-                    {typeof e.latency_ms === "number" && (
-                      <span className="text-muted-foreground">{e.latency_ms} ms</span>
-                    )}
-                  </div>
-                  {e.message && <p className="text-muted-foreground">{e.message}</p>}
-                </li>
-              );
-            })}
-          </ol>
-        </details>
-      )}
+
+
 
       {payments.length > 1 && (
         <details className="mt-2">

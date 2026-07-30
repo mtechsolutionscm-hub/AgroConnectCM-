@@ -496,7 +496,7 @@ function OrderDetail() {
                 Scannez pour suivre la commande en direct. Le QR figure aussi sur le bon d'emballage.
               </p>
             </div>
-            <Button asChild size="sm" variant="outline" className="mt-3 w-full">
+            <Button asChild size="sm" variant="outline" className="mt-3 w-full print:hidden">
               <Link to="/orders/$id/ticket" params={{ id: order.id }}>
                 <Printer className="mr-1 h-3.5 w-3.5" />Bon d'emballage / Reçu
               </Link>
@@ -504,9 +504,22 @@ function OrderDetail() {
           </div>
         </Card>
       </div>
+
+      <style>{`
+        @media print {
+          @page { margin: 12mm; size: A4; }
+          body * { visibility: hidden !important; }
+          #receipt-print, #receipt-print * { visibility: visible !important; }
+          #receipt-print {
+            position: absolute; inset: 0 auto auto 0;
+            width: 100%; background: #fff !important; color: #000 !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }
+
 
 function Row({ label, value }: { label: string; value: string }) {
   return (<div className="flex justify-between"><span className="text-muted-foreground">{label}</span><span>{value}</span></div>);

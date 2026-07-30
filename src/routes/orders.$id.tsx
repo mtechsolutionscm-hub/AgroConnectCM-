@@ -610,36 +610,8 @@ function PaymentStatusCard({ orderId, payments, paymentMethod, isCod, orderStatu
 
 
 
-      {webhookEvents.length > 0 && (
-        <details className="mt-3" open>
-          <summary className="cursor-pointer font-semibold text-muted-foreground">
-            Historique webhook ({webhookEvents.length})
-          </summary>
-          <ol className="mt-2 space-y-1.5 border-l-2 border-muted pl-3">
-            {webhookEvents.map((e: any) => {
-              const isFinal = e.source === "finalize";
-              const outcome = isFinal ? e.event.replace("finalize.", "") : (e.payload?.data?.status ?? e.payload?.status ?? null);
-              const outcomeClass = outcome === "complete" || outcome === "completed"
-                ? "text-emerald-700" : outcome === "failed" || outcome === "canceled" ? "text-red-700" : "text-amber-700";
-              return (
-                <li key={e.id} className="text-[11px]">
-                  <div className="flex flex-wrap items-baseline gap-1.5">
-                    <span className="tabular-nums text-muted-foreground">
-                      {new Date(e.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "medium" })}
-                    </span>
-                    <span className="font-mono">{e.event}</span>
-                    {outcome && <span className={`font-semibold ${outcomeClass}`}>→ {outcome}</span>}
-                    {typeof e.latency_ms === "number" && (
-                      <span className="text-muted-foreground">{e.latency_ms} ms</span>
-                    )}
-                  </div>
-                  {e.message && <p className="text-muted-foreground">{e.message}</p>}
-                </li>
-              );
-            })}
-          </ol>
-        </details>
-      )}
+
+
 
       {payments.length > 1 && (
         <details className="mt-2">

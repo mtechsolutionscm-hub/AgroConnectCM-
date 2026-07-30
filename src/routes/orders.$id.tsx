@@ -524,15 +524,8 @@ function PaymentStatusCard({ orderId, payments, paymentMethod, isCod, orderStatu
   const trxRef = webhookMeta.reference || webhookMeta.trxref || meta.trx_ref || null;
   const providerStatus: string | null = webhookMeta.status || meta.provider_status || null;
 
-  // Full NotchPay event history for this order (initialize / webhook / finalize).
-  const fetchEvents = useServerFn(listOrderNotchpayEvents);
-  const { data: events = [] } = useQuery({
-    queryKey: ["notchpay-events", orderId],
-    queryFn: () => fetchEvents({ data: { order_id: orderId } }),
-    refetchInterval: 15_000,
-    enabled: paymentMethod === "momo" || payments.length > 0,
-  });
-  const webhookEvents = (events as any[]).filter((e) => e.source === "webhook" || e.source === "finalize");
+  // Historique webhook retiré du reçu — la réconciliation reste disponible ci-dessous.
+
 
   const providerStatusClass = providerStatus === "complete" ? "bg-emerald-500/15 text-emerald-700"
     : providerStatus === "failed" || providerStatus === "canceled" || providerStatus === "rejected" ? "bg-red-500/15 text-red-700"

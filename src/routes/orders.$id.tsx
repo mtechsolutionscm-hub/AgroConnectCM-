@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
@@ -18,7 +18,7 @@ import { reconcileOrderPayment } from "@/lib/notchpay-reconcile.functions";
 
 
 import { openDispute } from "@/lib/admin.functions";
-import { ArrowLeft, Package, Truck, ShieldCheck, CheckCircle2, Wallet, AlertTriangle, MapPin, Printer, QrCode, CreditCard, XCircle, Clock } from "lucide-react";
+import { ArrowLeft, Package, Truck, ShieldCheck, CheckCircle2, Wallet, AlertTriangle, MapPin, Printer, Download, QrCode, CreditCard, XCircle, Clock } from "lucide-react";
 import { LiveDeliveryMap } from "@/components/live-delivery-map";
 import { OrderEventsTimeline } from "@/components/order-events-timeline";
 import { QRCodeSVG } from "qrcode.react";
@@ -158,6 +158,31 @@ function OrderDetail() {
   const [open, setOpen] = useState(false);
   const [disputeOpen, setDisputeOpen] = useState(false);
   const [disputeReason, setDisputeReason] = useState("");
+  const receiptRef = useRef<HTMLDivElement>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+
+  async function downloadReceiptPdf() {
+    if (!receiptRef.current) return;
+    setPdfBusy(true);
+    try {
+      const mod: any = await import("html2pdf.js");
+      const html2pdf = mod.default ?? mod;
+      await html2pdf()
+        .set({
+          margin: 10,
+          filename: `recu-${id.slice(0, 8).toUpperCase()}.pdf`,
+          image: { type: "jpeg", quality: 0.95 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        })
+        .from(receiptRef.current)
+        .save();
+    } catch (e: any) {
+      toast.error("Téléchargement PDF impossible", { description: e?.message });
+    } finally {
+      setPdfBusy(false);
+    }
+  }
   const isBuyer = order?.buyer_id === user?.id;
   const hasBuyerSig = (order?.order_signatures ?? []).some((s: any) => s.role === "buyer");
   const hasAgentSig = (order?.order_signatures ?? []).some((s: any) => s.role === "agent");
@@ -443,7 +468,7 @@ function OrderDetail() {
           )}
         </div>
 
-        <Card id="receipt-print" className="h-fit p-5 print:border-0 print:p-0 print:shadow-none">
+        <Card ref={receiptRef} id="receipt-print" className="h-fit p-5 print:border-0 print:p-0 print:shadow-none">
           <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
             <div className="min-w-0">
               <h2 className="truncate font-display text-lg font-bold">Récapitulatif</h2>
@@ -452,14 +477,14 @@ function OrderDetail() {
                 {new Date(order.created_at).toLocaleString("fr-FR")}
               </p>
             </div>
-            <Button
-              size="sm"
-              variant="outline"
-              className="shrink-0 print:hidden"
-              onClick={() => window.print()}
-            >
-              <Printer className="mr-1 h-3.5 w-3.5" />Imprimer
-            </Button>
+            <div className="flex shrink-0 flex-wrap items-center gap-2 print:hidden">
+              <Button size="sm" variant="outline" onClick={downloadReceiptPdf} disabled={pdfBusy}>
+                <Download className="mr-1 h-3.5 w-3.5" />{pdfBusy ? "Génération…" : "PDF"}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => window.print()}>
+                <Printer className="mr-1 h-3.5 w-3.5" />Imprimer
+              </Button>
+            </div>
           </div>
           <div className="space-y-1 text-sm">
 

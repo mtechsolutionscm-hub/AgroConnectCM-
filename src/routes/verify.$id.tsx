@@ -37,15 +37,18 @@ const STATUS_LABEL: Record<string, string> = {
 
 function VerifyPage() {
   const { id } = Route.useParams();
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, isFetching, dataUpdatedAt } = useQuery({
     queryKey: ["verify-order", id],
+    refetchInterval: 10_000,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
-      const res = await fetch(`/api/public/verify-order/${id}`);
+      const res = await fetch(`/api/public/verify-order/${id}`, { cache: "no-store" });
       const json = await res.json();
       return json as {
         ok: boolean;
         error?: string;
         order?: any;
+        events?: Array<{ id: string; kind: string; actor_role: string | null; message: string | null; created_at: string }>;
         proof?: { agent: any; buyer: any };
       };
     },
@@ -57,6 +60,10 @@ function VerifyPage() {
         <div className="mb-6 flex items-center gap-2 text-sm text-muted-foreground">
           <ShieldCheck className="h-4 w-4 text-primary" />
           Vérification publique AgroConnect
+          <span className="ml-auto inline-flex items-center gap-1 text-xs">
+            <span className={`h-2 w-2 rounded-full ${isFetching ? "bg-amber-500" : "bg-emerald-500"} animate-pulse`} />
+            Statut en direct{dataUpdatedAt ? ` · maj ${new Date(dataUpdatedAt).toLocaleTimeString("fr-FR")}` : ""}
+          </span>
         </div>
 
         {isLoading && (
@@ -105,6 +112,31 @@ function VerifyPage() {
             </div>
 
             <div className="rounded-lg border bg-card p-6">
+              <p className="mb-3 flex items-center gap-2 text-sm font-semibold">
+                <Clock className="h-4 w-4 text-primary" /> Suivi en direct
+              </p>
+              {data.events && data.events.length > 0 ? (
+                <ol className="space-y-3">
+                  {data.events.map((ev) => (
+                    <li key={ev.id} className="flex gap-3 text-sm">
+                      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
+                      <div className="min-w-0">
+                        <p className="font-medium">{ev.message || ev.kind}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {fmt(ev.created_at)}{ev.actor_role ? ` · ${ev.actor_role}` : ""}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Aucun événement enregistré pour l'instant. Le statut actuel est «&nbsp;{STATUS_LABEL[data.order.status] ?? data.order.status}&nbsp;».
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-lg border bg-card p-6">
               <p className="mb-3 text-sm font-semibold flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-primary" /> Preuve de remise
               </p>
@@ -140,7 +172,10 @@ function VerifyPage() {
               )}
             </div>
 
-            <div className="text-center">
+            <div className="flex flex-wrap items-center justify-center gap-2 text-center">
+              <Button asChild size="sm">
+                <Link to="/orders/$id" params={{ id: data.order.id }}>Suivi détaillé (connexion requise)</Link>
+              </Button>
               <Button asChild variant="outline" size="sm">
                 <Link to="/">Retour à l'accueil</Link>
               </Button>

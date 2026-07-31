@@ -135,7 +135,15 @@ function CheckoutPage() {
       } else {
         toast.success("Commande payée depuis votre portefeuille.");
       }
-      nav({ to: "/orders/$id", params: { id: res.order_id }, hash: "print" });
+      // Reçu : téléchargement PDF automatique dès que le paiement est confirmé.
+      if (typeof window !== "undefined") {
+        sessionStorage.setItem(`agc-autodl-${res.order_id}`, "1");
+      }
+      nav({
+        to: "/orders/$id",
+        params: { id: res.order_id },
+        hash: res.status === "momo_pending" ? "print" : "download",
+      });
     },
     onError: (e: Error) => toast.error(e.message),
   });

@@ -525,12 +525,12 @@ function OrderDetail() {
             <div className="flex items-center gap-3">
               <div className="shrink-0 rounded bg-white p-1.5">
                 <QRCodeSVG
-                  value={`${typeof window !== "undefined" ? window.location.origin : ""}/track?order=${order.id}`}
+                  value={`${typeof window !== "undefined" ? window.location.origin : "https://www.agroconnectcm.com"}/verify/${order.id}`}
                   size={80} level="M"
                 />
               </div>
               <p className="text-[11px] text-muted-foreground">
-                Scannez pour suivre la commande en direct. Le QR figure aussi sur le bon d'emballage.
+                Scannez pour voir le statut en direct de la commande (page publique de vérification). Le QR figure aussi sur le bon d'emballage.
               </p>
             </div>
             <Button asChild size="sm" variant="outline" className="mt-3 w-full print:hidden">

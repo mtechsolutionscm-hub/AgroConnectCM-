@@ -79,6 +79,29 @@ function OrderDetail() {
     return () => clearTimeout(t);
   }, [order]);
 
+  // Téléchargement automatique du reçu PDF : soit via #download, soit dès que
+  // le paiement d'une commande fraîchement passée est confirmé.
+  useEffect(() => {
+    if (!order || typeof window === "undefined") return;
+    const flagKey = `agc-autodl-${id}`;
+    const hashAsk = window.location.hash === "#download";
+    const pendingAsk = sessionStorage.getItem(flagKey) === "1";
+    if (!hashAsk && !pendingAsk) return;
+    const paid = ["paid", "preparing", "shipped", "delivered_by_agent", "delivered_confirmed", "settled"]
+      .includes(order.status);
+    if (!hashAsk && !paid) return;
+    const t = setTimeout(() => {
+      sessionStorage.removeItem(flagKey);
+      if (window.location.hash === "#download") {
+        history.replaceState(null, "", window.location.pathname);
+      }
+      void downloadReceiptPdf();
+    }, 700);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [order, id]);
+
+
 
   // Realtime : chaque changement de la commande / signature / expédition
   // invalide immédiatement le cache — le stepper et la barre passent à l'étape

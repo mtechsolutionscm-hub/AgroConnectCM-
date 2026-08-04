@@ -204,6 +204,27 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       code: deliveryCode,
     });
 
+    // Trace la commission retenue avant paiement (consultable dans la timeline commande)
+    await supabaseAdmin.rpc("log_order_event", {
+      _order: order.id,
+      _kind: "commission_computed",
+      _actor: userId,
+      _actor_role: "system",
+      _message: `Commission plateforme ${platformPct}% retenue : ${platformFee} FCFA — net vendeur ${sellerNet} FCFA`,
+      _meta: {
+        subtotal_fcfa: subtotal,
+        platform_pct: platformPct,
+        platform_fee_fcfa: platformFee,
+        coop_pct: coopPct,
+        coop_fee_fcfa: coopFee,
+        seller_net_fcfa: sellerNet,
+        delivery_fee_fcfa: deliveryFee,
+        total_cfa: grandTotal,
+      },
+    });
+
+
+
 
     // 7. Pending points
     const points = Math.round((grandTotal * pointsRate) / 100);

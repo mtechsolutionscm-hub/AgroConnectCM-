@@ -1,7 +1,7 @@
 import {
   Leaf, ShoppingBasket, LayoutDashboard, Users, Sparkles,
   TrendingUp, Wallet, Truck, Factory, Sprout, ShieldCheck,
-  PiggyBank, Package, Bell, Pencil, User,
+  PiggyBank, Package, Bell, Pencil, User, Plus, ShoppingCart,
 } from "lucide-react";
 import {
   MODULES, isModuleAllowed as isAllowedModule,

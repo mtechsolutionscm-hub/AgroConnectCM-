@@ -257,13 +257,15 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       _kind: "commission_computed",
       _actor: userId,
       _actor_role: "system",
-      _message: `Commission plateforme ${platformPct}% retenue : ${platformFee} FCFA — net vendeur ${sellerNet} FCFA`,
+      _message: `Régime ${sellerRegime} — commission plateforme ${platformPct}% : ${platformFee} FCFA${coopId ? ` + part coop ${coopPct}% : ${coopFee} FCFA` : ""} — net vendeur ${sellerNet} FCFA`,
       _meta: {
+        seller_regime: sellerRegime,
         subtotal_fcfa: subtotal,
         platform_pct: platformPct,
         platform_fee_fcfa: platformFee,
         coop_pct: coopPct,
         coop_fee_fcfa: coopFee,
+
         seller_net_fcfa: sellerNet,
         delivery_fee_fcfa: deliveryFee,
         total_cfa: grandTotal,

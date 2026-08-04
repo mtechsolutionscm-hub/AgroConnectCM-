@@ -194,10 +194,15 @@ function SellerPanel() {
       </div>
 
       <Card className="p-5">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-lg font-bold">Mes produits</h2>
           <Button size="sm" onClick={() => setOpen(!open)}><Plus className="mr-1 h-4 w-4" />Nouveau</Button>
         </div>
+        <p className="mb-3 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
+          Tout le monde peut publier un produit. Par défaut, la vente se fait en <strong>retrait sur place</strong> :
+          l'acheteur vient récupérer la marchandise, sans frais. La <strong>livraison à domicile est optionnelle</strong> —
+          l'acheteur peut la choisir au paiement et les frais (selon le poids et l'agence) sont ajoutés à sa commande.
+        </p>
         {open && (
           <Card className="mb-4 border-primary/30 bg-primary/5 p-4">
             <div className="grid gap-3 sm:grid-cols-2">

@@ -35,7 +35,7 @@ function CmsPage() {
   const isAdmin = roles.includes("admin");
   const tabs: TabDef[] = [];
   if (isAdmin) tabs.push({ key: "admin", label: "Admin", icon: ShieldCheck });
-  if (roles.includes("farmer")) tabs.push({ key: "farmer", label: "Producteur", icon: Sprout });
+  tabs.push({ key: "farmer", label: "Mes produits", icon: Sprout });
   if (roles.includes("cooperative")) tabs.push({ key: "coop", label: "Coopérative", icon: Users });
   if (roles.includes("transformer")) tabs.push({ key: "transformer", label: "Transformateur", icon: Factory });
   if (roles.includes("transporter")) tabs.push({ key: "transporter", label: "Transporteur", icon: Truck });

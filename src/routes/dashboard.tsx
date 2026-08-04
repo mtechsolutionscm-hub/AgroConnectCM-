@@ -242,7 +242,14 @@ function SellerPanel() {
               <div><Label>Prix (FCFA)</Label><Input type="number" value={form.price_cfa} onChange={(e) => setForm({ ...form, price_cfa: +e.target.value })} /></div>
               <div><Label>Stock</Label><Input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: +e.target.value })} /></div>
               <div><Label>Région</Label><Input value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} /></div>
-              <div><Label>Image URL</Label><Input value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} /></div>
+              <div className="sm:col-span-2">
+                <Label>Photos du produit</Label>
+                <ListingImageUploader
+                  value={form.image_urls}
+                  onChange={(urls) => setForm({ ...form, image_urls: urls })}
+                />
+              </div>
+
               {myCoops.length > 0 && (
                 <div className="sm:col-span-2"><Label>Coopérative</Label>
                   <Select value={form.cooperative_id || "none"} onValueChange={(v) => setForm({ ...form, cooperative_id: v === "none" ? "" : v })}>

@@ -31,7 +31,7 @@ function CheckoutPage() {
 
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
-  const [method, setMethod] = useState<"momo" | "wallet" | "cod">("momo");
+  const [method, setMethod] = useState<"momo" | "wallet">("momo");
   const [channel, setChannel] = useState<"cm.mtn" | "cm.orange">("cm.mtn");
   const [phone, setPhone] = useState("");
   const [fulfillment, setFulfillment] = useState<"delivery" | "pickup">("delivery");
@@ -40,7 +40,6 @@ function CheckoutPage() {
 
 
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
-  useEffect(() => { if (fulfillment === "pickup" && method === "cod") setMethod("momo"); }, [fulfillment, method]);
 
   const { data: cart = [] } = useQuery({
     queryKey: ["cart-checkout", user?.id],
@@ -112,9 +111,6 @@ function CheckoutPage() {
       if (method === "momo" && phone.replace(/\s+/g, "").length < 8) {
         throw new Error("Numéro Mobile Money requis (8 chiffres min.)");
       }
-      if (fulfillment === "pickup" && method === "cod") {
-        throw new Error("Le paiement à la livraison n'est pas disponible en retrait sur place.");
-      }
       if (fulfillment === "delivery" && !agencyId) {
         throw new Error("Choisissez une agence de livraison.");
       }
@@ -134,8 +130,6 @@ function CheckoutPage() {
     onSuccess: (res) => {
       if (res.status === "momo_pending") {
         toast.success("Confirmez la demande sur votre téléphone (USSD).");
-      } else if (res.status === "cod_pending") {
-        toast.success("Commande enregistrée. Vous paierez à la livraison.");
       } else {
         toast.success("Commande payée depuis votre portefeuille.");
       }
@@ -286,16 +280,11 @@ function CheckoutPage() {
                   </p>
                 </div>
               </Label>
-              {fulfillment === "delivery" && (
-                <Label className="flex cursor-pointer items-center gap-3 rounded-lg border p-3 hover:bg-accent/50">
-                  <RadioGroupItem value="cod" />
-                  <HandCoins className="h-5 w-5 text-primary" />
-                  <div className="flex-1">
-                    <p className="font-medium">Paiement à la livraison</p>
-                    <p className="text-xs text-muted-foreground">Payez en espèces à l'agent lors de la livraison.</p>
-                  </div>
-                </Label>
-              )}
+              <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+                Politique AgroConnect : une commande n'est validée qu'après confirmation du paiement.
+                Le paiement à la livraison en espèces n'est plus proposé.
+              </p>
+
             </RadioGroup>
 
             {method === "momo" && (

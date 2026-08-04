@@ -277,6 +277,19 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <main className="flex-1 pb-20 lg:pb-0"><ModuleGate>{children}</ModuleGate></main>
 
+        {/* Footer légal */}
+        <footer className="border-t border-border/60 bg-background px-4 py-6 pb-24 text-xs text-muted-foreground lg:pb-6">
+          <div className="mx-auto flex max-w-5xl flex-col items-center gap-3 text-center sm:flex-row sm:justify-between sm:text-left">
+            <p>© {new Date().getFullYear()} AgroConnect · Commission plateforme 7 % sur les articles vendus</p>
+            <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+              <Link to="/terms" className="hover:text-foreground hover:underline">Conditions d'utilisation</Link>
+              <Link to="/privacy" className="hover:text-foreground hover:underline">Confidentialité</Link>
+              <Link to="/support" className="hover:text-foreground hover:underline">Support</Link>
+            </nav>
+          </div>
+        </footer>
+
+
         {/* Mobile bottom nav — role-aware + More button */}
         <nav
           className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border/60 bg-forest text-cream shadow-[0_-4px_20px_rgba(0,0,0,0.15)] lg:hidden"

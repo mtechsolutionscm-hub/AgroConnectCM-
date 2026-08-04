@@ -74,7 +74,7 @@ function Dashboard() {
           Aucun rôle assigné à votre compte. Contactez un administrateur.
         </Card>
       ) : (
-        <Tabs value={tab} onValueChange={setTab}>
+        <Tabs value={current} onValueChange={setTab}>
           <TabsList className="flex-wrap h-auto">
             {tabs.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}
           </TabsList>

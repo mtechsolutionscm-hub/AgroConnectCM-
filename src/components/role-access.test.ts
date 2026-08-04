@@ -133,31 +133,17 @@ describe("filterNavForUser — sidebar totals per role", () => {
   });
 });
 
-describe("bottomNavForUser — mobile bar per role", () => {
-  it("guest gets the fixed guest set (4 items)", () => {
+describe("bottomNavForUser — mobile bar fixed for all users", () => {
+  it("guests get the fixed quick actions (4 items)", () => {
     const items = bottomNavForUser(false, []).map((n) => n.to);
     expect(items).toHaveLength(4);
-    expect(items).toEqual(["/", "/prix", "/cooperatives", "/auth"]);
+    expect(items).toEqual(["/", "/sell", "/profil", "/cart"]);
   });
 
-  it.each(ROLES)("role %s gets exactly 4 unique quick actions", (role) => {
-    const items = bottomNavForUser(true, [role]);
+  it.each(ROLES)("role %s gets the same fixed quick actions", (role) => {
+    const items = bottomNavForUser(true, [role]).map((n) => n.to);
     expect(items).toHaveLength(4);
-    expect(new Set(items.map((i) => i.to)).size).toBe(4);
-  });
-
-  it("admin bottom bar never links to marketplace or cart", () => {
-    const items = bottomNavForUser(true, ["admin"]).map((n) => n.to);
-    for (const p of ["/", "/cart", "/agribot", "/orders", "/wallet"]) {
-      expect(items).not.toContain(p);
-    }
-  });
-
-  it("transporter bottom bar surfaces deliveries, not marketplace", () => {
-    const items = bottomNavForUser(true, ["transporter"]).map((n) => n.to);
-    expect(items).toContain("/deliveries");
-    expect(items).not.toContain("/");
-    expect(items).not.toContain("/cart");
+    expect(items).toEqual(["/", "/sell", "/profil", "/cart"]);
   });
 });
 

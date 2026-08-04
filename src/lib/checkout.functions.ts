@@ -319,6 +319,13 @@ export const retryOrderPayment = createServerFn({ method: "POST" })
     if (order.status !== "pending_payment") throw new Error("Commande non éligible au retry");
     if (order.payment_method !== "momo") throw new Error("Retry disponible uniquement pour Mobile Money");
 
+    // Le montant à encaisser provient exclusivement de l'escrow calculé côté serveur.
+    const expectedTotal = await expectedOrderTotal(supabaseAdmin, order.id);
+    if (Number(order.total_cfa) !== expectedTotal) {
+      throw new Error("Incohérence de montant détectée sur cette commande — contactez le support.");
+    }
+
+
     // Find existing pending tx for this order (there should be exactly one)
     const { data: existing } = await supabaseAdmin
       .from("wallet_transactions")

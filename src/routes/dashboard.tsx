@@ -129,8 +129,9 @@ function CustomerPanel() {
 
 /* ============= FARMER / SELLER ============= */
 function SellerPanel() {
-  const { user, roles } = useAuth();
-  const allowed = !!user && (roles.includes("farmer") || roles.includes("cooperative") || roles.includes("transformer"));
+  const { user } = useAuth();
+  // Tout utilisateur connecté peut publier des produits.
+  const allowed = !!user;
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({

@@ -1575,7 +1575,17 @@ function CoopApplicationsPanel() {
                     {a.id_doc_url && <button className="underline" onClick={() => signedUrl(a.id_doc_url)}>Voir pièce d'identité</button>}
                     {a.registration_doc_url && <button className="underline" onClick={() => signedUrl(a.registration_doc_url)}>Voir enregistrement</button>}
                     {a.registration_number && <span className="text-muted-foreground">N° : {a.registration_number}</span>}
+                    {Array.isArray(a.members_roster) && a.members_roster.length > 0 && (
+                      <>
+                        <span className="text-muted-foreground">
+                          {a.members_roster.length} membre(s) importé(s)
+                        </span>
+                        <button className="underline" onClick={() => exportRoster(a, "csv")}>Membres CSV</button>
+                        <button className="underline" onClick={() => exportRoster(a, "xlsx")}>Membres Excel</button>
+                      </>
+                    )}
                   </div>
+
                   {a.admin_note && <p className="mt-1 text-xs italic text-destructive">Note admin : {a.admin_note}</p>}
                 </div>
                 {a.status === "pending" && (

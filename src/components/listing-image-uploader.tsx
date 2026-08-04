@@ -11,15 +11,27 @@ const BUCKET = "listing-images";
 const MIN_IMAGES = 5;
 const MAX_IMAGES = 10;
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
-const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
+// Tous les formats d'image courants sont acceptés (le navigateur peut laisser le type vide
+// sur certains appareils : on retombe alors sur l'extension du fichier).
+const ALLOWED_MIME = new Set([
+  "image/jpeg", "image/jpg", "image/pjpeg", "image/png", "image/webp", "image/gif",
+  "image/avif", "image/bmp", "image/tiff", "image/svg+xml", "image/heic", "image/heif",
+]);
+const ALLOWED_EXT = new Set([
+  "jpg", "jpeg", "jfif", "png", "webp", "gif", "avif", "bmp", "tif", "tiff", "svg", "heic", "heif",
+]);
 
 export const IMAGE_CONSTRAINTS = { MIN_IMAGES, MAX_IMAGES, MAX_BYTES, ALLOWED_MIME };
 
-export function validateImageFile(f: { size: number; type: string }): string | null {
-  if (!ALLOWED_MIME.has(f.type)) return "Format non supporté (JPG, PNG ou WebP uniquement)";
+export function validateImageFile(f: { size: number; type: string; name?: string }): string | null {
+  const ext = (f.name?.split(".").pop() ?? "").toLowerCase();
+  const okType = f.type ? f.type.startsWith("image/") && ALLOWED_MIME.has(f.type) : false;
+  const okExt = ALLOWED_EXT.has(ext);
+  if (!okType && !okExt) return "Format non supporté (images uniquement)";
   if (f.size > MAX_BYTES) return `Fichier trop volumineux (max ${Math.round(MAX_BYTES / 1024 / 1024)} Mo)`;
   return null;
 }
+
 
 const formatMB = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} Mo`;
 

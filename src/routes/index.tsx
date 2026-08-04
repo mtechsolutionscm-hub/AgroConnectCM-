@@ -12,7 +12,6 @@ import { Search, ShoppingBasket, MapPin, Leaf } from "lucide-react";
 import { toast } from "sonner";
 import { pickPrimaryImage } from "@/components/product-carousel";
 import { PlatformLiveStats } from "@/components/platform-live-stats";
-import { useIsAdmin } from "@/hooks/use-roles";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "AgroConnect — Marché agricole équitable" }] }),
@@ -27,10 +26,10 @@ type Listing = {
 };
 
 function Marketplace() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string | null>(null);
-  const isAdmin = useIsAdmin();
+  const isAdmin = roles.includes("admin");
 
   const { data: listings = [], isLoading } = useQuery({
     queryKey: ["listings", q, cat],

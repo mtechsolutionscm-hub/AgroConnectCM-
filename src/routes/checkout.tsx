@@ -106,7 +106,9 @@ function CheckoutPage() {
 
   const mut = useMutation({
     mutationFn: async () => {
-      if (!address) throw new Error(fulfillment === "pickup" ? "Précisez le point de retrait / vos coordonnées" : "Adresse de livraison requise");
+      if (fulfillment === "delivery" && address.trim().length < 3) {
+        throw new Error("Adresse de livraison requise");
+      }
       if (method === "momo" && phone.replace(/\s+/g, "").length < 8) {
         throw new Error("Numéro Mobile Money requis (8 chiffres min.)");
       }
@@ -117,7 +119,8 @@ function CheckoutPage() {
         throw new Error("Choisissez une agence de livraison.");
       }
       return checkoutFn({ data: {
-        address, notes: notes || undefined,
+        address: fulfillment === "pickup" ? "Retrait sur place chez le vendeur" : address.trim(),
+        notes: notes || undefined,
         payment_method: method,
         fulfillment_mode: fulfillment,
         delivery_agency_id: fulfillment === "delivery" ? agencyId : undefined,
@@ -125,6 +128,7 @@ function CheckoutPage() {
         momo_channel: method === "momo" ? channel : undefined,
         momo_phone: method === "momo" ? phone : undefined,
       }});
+
 
     },
     onSuccess: (res) => {

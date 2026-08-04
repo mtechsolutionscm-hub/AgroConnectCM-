@@ -1032,45 +1032,168 @@ function AdminCoops() {
   );
 }
 
+type JobRow = {
+  id: string; title: string; description: string | null; category: string;
+  location: string | null; salary_cfa: number | null; status: string; poster_id: string; created_at: string;
+};
+
+function JobForm({ value, onChange, onSubmit, submitLabel }: { value: Partial<JobRow>; onChange: (v: Partial<JobRow>) => void; onSubmit: () => void; submitLabel: string }) {
+  return (
+    <Card className="border-primary/30 bg-primary/5 p-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="sm:col-span-2"><Label>Titre</Label><Input value={value.title ?? ""} onChange={(e) => onChange({ ...value, title: e.target.value })} /></div>
+        <div className="sm:col-span-2"><Label>Description</Label><Textarea value={value.description ?? ""} onChange={(e) => onChange({ ...value, description: e.target.value })} /></div>
+        <div><Label>Catégorie</Label><Input value={value.category ?? ""} onChange={(e) => onChange({ ...value, category: e.target.value })} /></div>
+        <div><Label>Lieu</Label><Input value={value.location ?? ""} onChange={(e) => onChange({ ...value, location: e.target.value })} /></div>
+        <div><Label>Salaire (FCFA)</Label><Input type="number" value={value.salary_cfa ?? 0} onChange={(e) => onChange({ ...value, salary_cfa: +e.target.value })} /></div>
+        <div><Label>Statut</Label>
+          <Select value={value.status ?? "open"} onValueChange={(v) => onChange({ ...value, status: v })}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="open">Ouvert</SelectItem>
+              <SelectItem value="closed">Fermé</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      <Button className="mt-3" onClick={onSubmit}><Save className="mr-1 h-4 w-4" /> {submitLabel}</Button>
+    </Card>
+  );
+}
+
 function AdminJobs() {
+  const { user } = useAuth();
   const qc = useQueryClient();
+  const emptyJob: Partial<JobRow> = { title: "", description: "", category: "agriculture", location: "", salary_cfa: 0, status: "open" };
+  const [creating, setCreating] = useState(false);
+  const [newRow, setNewRow] = useState<Partial<JobRow>>(emptyJob);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Partial<JobRow>>({});
+  const [openApps, setOpenApps] = useState<string | null>(null);
+
   const { data: rows = [] } = useQuery({
     queryKey: ["cms-admin-jobs"],
-    queryFn: async () => (await supabase.from("jobs")
-      .select("id,title,category,location,salary_cfa,status,poster_id,created_at")
-      .order("created_at", { ascending: false })).data ?? [],
+    queryFn: async () => ((await supabase.from("jobs")
+      .select("id,title,description,category,location,salary_cfa,status,poster_id,created_at")
+      .order("created_at", { ascending: false })).data ?? []) as JobRow[],
   });
+
+  const { data: apps = [] } = useQuery({
+    queryKey: ["cms-admin-job-apps"],
+    queryFn: async () => ((await supabase.from("job_applications")
+      .select("id,job_id,applicant_id,message,status,created_at")
+      .order("created_at", { ascending: false })).data ?? []) as {
+        id: string; job_id: string; applicant_id: string; message: string | null; status: string; created_at: string;
+      }[],
+  });
+
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["cms-admin-jobs"] });
+    qc.invalidateQueries({ queryKey: ["cms-admin-job-apps"] });
+  };
+
+  const create = async () => {
+    if (!user) return;
+    if (!newRow.title?.trim()) return toast.error("Titre requis");
+    const { error } = await supabase.from("jobs").insert({
+      poster_id: user.id, title: newRow.title!, description: newRow.description ?? null,
+      category: newRow.category || "agriculture", location: newRow.location ?? null,
+      salary_cfa: newRow.salary_cfa || null, status: (newRow.status ?? "open") as "open" | "closed",
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Offre créée"); setCreating(false); setNewRow(emptyJob); refresh();
+  };
+
+  const save = async () => {
+    if (!editing) return;
+    const { error } = await supabase.from("jobs").update({
+      title: draft.title!, description: draft.description ?? null, category: draft.category!,
+      location: draft.location ?? null, salary_cfa: draft.salary_cfa || null,
+      status: (draft.status ?? "open") as "open" | "closed",
+    }).eq("id", editing);
+    if (error) return toast.error(error.message);
+    toast.success("Offre mise à jour"); setEditing(null); setDraft({}); refresh();
+  };
+
   const setStatus = async (id: string, status: "open" | "closed") => {
     await supabase.from("jobs").update({ status }).eq("id", id);
-    qc.invalidateQueries({ queryKey: ["cms-admin-jobs"] });
+    refresh();
   };
+
+  const setAppStatus = async (id: string, status: "pending" | "accepted" | "rejected") => {
+    const { error } = await supabase.from("job_applications").update({ status }).eq("id", id);
+    if (error) return toast.error(error.message);
+    refresh();
+  };
+
   const remove = async (id: string) => {
     if (!confirm("Supprimer cette offre ?")) return;
     await supabase.from("jobs").delete().eq("id", id);
-    qc.invalidateQueries({ queryKey: ["cms-admin-jobs"] });
+    refresh();
   };
+
   return (
     <Card className="p-5">
-      <h2 className="mb-3 font-display text-lg font-bold">Offres d'emploi ({rows.length})</h2>
-      <ul className="divide-y divide-border">
-        {rows.map((j: any) => (
-          <li key={j.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">{j.title} <Badge variant="secondary" className="ml-1">{j.status}</Badge></p>
-              <p className="text-xs text-muted-foreground">{j.category} · {j.location ?? "—"} · {j.salary_cfa ? fcfa(j.salary_cfa) : "—"}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Select value={j.status} onValueChange={(v) => setStatus(j.id, v as "open" | "closed")}>
-                <SelectTrigger className="h-8 w-28 text-xs"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="open">Ouvert</SelectItem>
-                  <SelectItem value="closed">Fermé</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button variant="ghost" size="icon" onClick={() => remove(j.id)}><Trash2 className="h-4 w-4" /></Button>
-            </div>
-          </li>
-        ))}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-lg font-bold">Offres d'emploi ({rows.length})</h2>
+        <Button size="sm" onClick={() => setCreating((v) => !v)}>{creating ? "Annuler" : "Nouvelle offre"}</Button>
+      </div>
+      {creating && <JobForm value={newRow} onChange={setNewRow} onSubmit={create} submitLabel="Publier" />}
+      <ul className="mt-2 divide-y divide-border">
+        {rows.map((j) => {
+          const jobApps = apps.filter((a) => a.job_id === j.id);
+          return (
+            <li key={j.id} className="py-3">
+              {editing === j.id ? (
+                <>
+                  <JobForm value={draft} onChange={setDraft} onSubmit={save} submitLabel="Enregistrer" />
+                  <Button variant="ghost" size="sm" className="mt-2" onClick={() => { setEditing(null); setDraft({}); }}>Annuler</Button>
+                </>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{j.title} <Badge variant="secondary" className="ml-1">{j.status}</Badge></p>
+                    <p className="text-xs text-muted-foreground">
+                      {j.category} · {j.location ?? "—"} · {j.salary_cfa ? fcfa(j.salary_cfa) : "—"} · {dateShort(j.created_at)}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setOpenApps(openApps === j.id ? null : j.id)}>
+                      Candidatures ({jobApps.length})
+                    </Button>
+                    <Select value={j.status} onValueChange={(v) => setStatus(j.id, v as "open" | "closed")}>
+                      <SelectTrigger className="h-8 w-28 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="open">Ouvert</SelectItem>
+                        <SelectItem value="closed">Fermé</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button variant="ghost" size="icon" onClick={() => { setEditing(j.id); setDraft(j); }}><Pencil className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => remove(j.id)}><Trash2 className="h-4 w-4" /></Button>
+                  </div>
+                </div>
+              )}
+              {openApps === j.id && (
+                <ul className="mt-3 space-y-2 rounded-lg border border-border bg-muted/40 p-3">
+                  {jobApps.length === 0 && <li className="text-xs text-muted-foreground">Aucune candidature.</li>}
+                  {jobApps.map((a) => (
+                    <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-medium">{a.applicant_id.slice(0, 8)} · <Badge variant="outline">{a.status}</Badge></p>
+                        {a.message && <p className="text-muted-foreground">{a.message}</p>}
+                        <p className="text-muted-foreground">{dateShort(a.created_at)}</p>
+                      </div>
+                      <div className="flex gap-1">
+                        <Button size="sm" variant="secondary" onClick={() => setAppStatus(a.id, "accepted")}><Check className="h-3 w-3" /></Button>
+                        <Button size="sm" variant="ghost" onClick={() => setAppStatus(a.id, "rejected")}><X className="h-3 w-3" /></Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </Card>
   );

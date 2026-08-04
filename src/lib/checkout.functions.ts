@@ -389,7 +389,7 @@ export const retryOrderPayment = createServerFn({ method: "POST" })
     const { initializeNotchpayIdempotent } = await import("@/lib/notchpay-init.server");
     await initializeNotchpayIdempotent({
       reference: existing.provider_ref,
-      amount: order.total_cfa,
+      amount: expectedTotal,
       phone,
       channel,
       description: `Commande AgroConnect ${order.id.slice(0, 8)}`,

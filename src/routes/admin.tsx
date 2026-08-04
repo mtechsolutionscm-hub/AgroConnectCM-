@@ -1508,12 +1508,41 @@ function CoopApplicationsPanel() {
         <div>
           <h2 className="font-display text-lg font-bold">Demandes KYC coopératives</h2>
           <p className="text-sm text-muted-foreground">
-            Dossiers soumis via <code className="text-xs">/form</code>. À l'approbation, la coopérative est créée et
-            son représentant reçoit le rôle « coopérative » pour ajouter des produits.
+            Dossiers soumis via{" "}
+            <Link to="/form" className="font-medium text-primary underline">/form</Link>{" "}
+            (adhésion des coopératives). À l'approbation, la coopérative est créée et son représentant reçoit le rôle
+            « coopérative » pour ajouter des produits.
           </p>
         </div>
         <Badge variant="secondary">{pending.length} en attente</Badge>
       </div>
+
+      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border bg-muted/30 p-3">
+        <span className="mr-1 text-xs font-semibold uppercase text-muted-foreground">CMS données</span>
+        <Button size="sm" variant="outline" onClick={() => exportCsv(appRows(apps), "demandes-cooperatives.csv")}>
+          <Download className="mr-1 h-3 w-3" />Demandes CSV
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => exportXlsx(appRows(apps), "demandes-cooperatives.xlsx", "Demandes")}>
+          <Download className="mr-1 h-3 w-3" />Demandes Excel
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => exportCsv(coopRows(), "cooperatives.csv")}>
+          <Download className="mr-1 h-3 w-3" />Coops CSV
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => exportXlsx(coopRows(), "cooperatives.xlsx", "Cooperatives")}>
+          <Download className="mr-1 h-3 w-3" />Coops Excel
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => downloadTemplate(IMPORT_HEADERS, "modele-import-cooperatives.xlsx")}>
+          Modèle d'import
+        </Button>
+        <div className="flex items-center gap-2">
+          <Input type="file" accept=".csv,.xlsx,.xls" className="h-8 max-w-[220px] text-xs" onChange={onImport} disabled={importing} />
+          {importing && <RefreshCw className="h-3 w-3 animate-spin text-primary" />}
+        </div>
+        <Button size="sm" variant="secondary" asChild>
+          <Link to="/form">Formulaire d'adhésion</Link>
+        </Button>
+      </div>
+
       {isLoading ? (
         <p className="py-4 text-center text-sm text-muted-foreground">Chargement…</p>
       ) : apps.length === 0 ? (

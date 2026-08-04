@@ -188,20 +188,23 @@ function CheckoutPage() {
           </Card>
 
           <Card className="p-5">
-            <h2 className="mb-3 font-semibold">{fulfillment === "pickup" ? "Coordonnées" : "Livraison"}</h2>
+            <h2 className="mb-3 font-semibold">{fulfillment === "pickup" ? "Retrait sur place" : "Adresse de livraison"}</h2>
             <div className="space-y-3">
-              <div>
-                <Label>{fulfillment === "pickup" ? "Nom / téléphone du contact *" : "Adresse *"}</Label>
-                <Input
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder={fulfillment === "pickup" ? "Ex. Jean Dupont — +237 6XX XX XX XX" : "Quartier, ville"}
-                />
-              </div>
+              {fulfillment === "delivery" && (
+                <div>
+                  <Label>Adresse de livraison *</Label>
+                  <Input
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Quartier, ville, repère"
+                  />
+                </div>
+              )}
               <div>
                 <Label>Instructions (optionnel)</Label>
                 <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
               </div>
+
               {fulfillment === "delivery" ? (
                 <div className="space-y-3">
                   <div>

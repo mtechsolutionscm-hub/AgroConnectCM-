@@ -17,6 +17,8 @@ import { Package, TrendingUp, Users, ShieldCheck, Plus, Trash2, Truck, Factory, 
 import { toast } from "sonner";
 
 import { RedirectRoles } from "@/components/redirect-roles";
+import { ListingImageUploader } from "@/components/listing-image-uploader";
+
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({ meta: [{ title: "Tableau de bord — AgroConnect" }] }),
@@ -150,8 +152,10 @@ function SellerPanel() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
     title: "", description: "", category: CATEGORIES[0] as string,
-    unit: "kg", price_cfa: 1000, stock: 10, region: "", image_url: "", cooperative_id: "",
+    unit: "kg", price_cfa: 1000, stock: 10, region: "", cooperative_id: "",
+    image_urls: [] as string[],
   });
+
 
   const { data: listings = [] } = useQuery({
     queryKey: ["my-listings", user?.id], enabled: allowed,
@@ -183,12 +187,20 @@ function SellerPanel() {
   const create = async () => {
     if (!user) return;
     if (!form.title.trim()) return toast.error("Titre requis");
-    const payload = { ...form, seller_id: user.id, cooperative_id: form.cooperative_id || null };
+    if (form.image_urls.length < 5) return toast.error("Ajoutez au moins 5 photos");
+    const payload = {
+      ...form,
+      seller_id: user.id,
+      cooperative_id: form.cooperative_id || null,
+      image_urls: form.image_urls,
+      image_url: form.image_urls[0] ?? null,
+    };
     const { error } = await supabase.from("listings").insert(payload);
     if (error) return toast.error(error.message);
     toast.success("Produit publié");
     setOpen(false);
-    setForm({ ...form, title: "", description: "" });
+    setForm({ ...form, title: "", description: "", image_urls: [] });
+
     qc.invalidateQueries({ queryKey: ["my-listings"] });
     qc.invalidateQueries({ queryKey: ["listings"] });
   };
@@ -232,7 +244,14 @@ function SellerPanel() {
               <div><Label>Prix (FCFA)</Label><Input type="number" value={form.price_cfa} onChange={(e) => setForm({ ...form, price_cfa: +e.target.value })} /></div>
               <div><Label>Stock</Label><Input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: +e.target.value })} /></div>
               <div><Label>Région</Label><Input value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} /></div>
-              <div><Label>Image URL</Label><Input value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} /></div>
+              <div className="sm:col-span-2">
+                <Label>Photos du produit</Label>
+                <ListingImageUploader
+                  value={form.image_urls}
+                  onChange={(urls) => setForm({ ...form, image_urls: urls })}
+                />
+              </div>
+
               {myCoops.length > 0 && (
                 <div className="sm:col-span-2"><Label>Coopérative</Label>
                   <Select value={form.cooperative_id || "none"} onValueChange={(v) => setForm({ ...form, cooperative_id: v === "none" ? "" : v })}>

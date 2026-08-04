@@ -42,11 +42,10 @@ export const listInstitutionApplications = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertInstitution(context);
-    const { data, error } = await context.supabase
-      .from("cooperative_applications")
-      .select("id, legal_name, entity_type, region, department, commune, filieres, member_count, representative_name, representative_phone, representative_email, status, reviewed_at, created_at")
-      .order("created_at", { ascending: false })
-      .limit(500);
+    // Colonnes sensibles (bank_info, pièces d'identité, documents) volontairement exclues :
+    // la fonction ne renvoie que les données non sensibles aux comptes institutionnels.
+    const { data, error } = await (context.supabase as any).rpc("institution_applications");
+
     if (error) throw new Error(error.message);
     return data ?? [];
   });

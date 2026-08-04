@@ -83,6 +83,41 @@ function FormPage() {
     notes: string;
   }>(null);
   const verifyFn = useServerFn(verifyKycDocument);
+  const rosterFn = useServerFn(validateMemberRoster);
+  const [roster, setRoster] = useState<ValidatedMember[]>([]);
+  const [rosterSummary, setRosterSummary] = useState("");
+  const [rosterLoading, setRosterLoading] = useState(false);
+
+  const ROSTER_HEADERS = ["full_name", "phone", "role", "id_number", "region", "filiere"];
+
+  const onRosterFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setRosterLoading(true);
+    setRosterSummary("");
+    try {
+      const rows = await parseSheetFile(file);
+      if (rows.length === 0) throw new Error("Fichier vide ou illisible");
+      const mapped = rows.slice(0, 500).map((r) => ({
+        full_name: r["full_name"] ?? r["nom"] ?? r["nom complet"] ?? r["noms"] ?? "",
+        phone: r["phone"] ?? r["telephone"] ?? r["téléphone"] ?? r["tel"] ?? "",
+        role: r["role"] ?? r["rôle"] ?? r["fonction"] ?? "",
+        id_number: r["id_number"] ?? r["cni"] ?? r["numero cni"] ?? "",
+        region: r["region"] ?? r["région"] ?? "",
+        filiere: r["filiere"] ?? r["filière"] ?? "",
+      }));
+      const res = await rosterFn({ data: { rows: mapped } });
+      setRoster(res.members);
+      setRosterSummary(res.summary);
+      toast.success(`${res.valid_count}/${res.total} membres validés par l'IA`);
+    } catch (err: any) {
+      toast.error(err?.message ?? "Import impossible");
+    } finally {
+      setRosterLoading(false);
+      e.target.value = "";
+    }
+  };
+
 
 
   const [f, setF] = useState({

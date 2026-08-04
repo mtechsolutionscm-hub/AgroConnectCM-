@@ -150,8 +150,10 @@ function SellerPanel() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
     title: "", description: "", category: CATEGORIES[0] as string,
-    unit: "kg", price_cfa: 1000, stock: 10, region: "", image_url: "", cooperative_id: "",
+    unit: "kg", price_cfa: 1000, stock: 10, region: "", cooperative_id: "",
+    image_urls: [] as string[],
   });
+
 
   const { data: listings = [] } = useQuery({
     queryKey: ["my-listings", user?.id], enabled: allowed,

@@ -2431,6 +2431,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      public_platform_stats: { Args: never; Returns: Json }
       refund_order: { Args: { _order_id: string }; Returns: undefined }
       settle_order: { Args: { _order_id: string }; Returns: undefined }
       tontine_contribute: {

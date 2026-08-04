@@ -10,12 +10,12 @@ import { Badge } from "@/components/ui/badge";
 import { CATEGORIES, fcfa } from "@/lib/format";
 import { Search, ShoppingBasket, MapPin, Leaf } from "lucide-react";
 import { toast } from "sonner";
-import { RedirectRoles } from "@/components/redirect-roles";
 import { pickPrimaryImage } from "@/components/product-carousel";
+import { PlatformLiveStats } from "@/components/platform-live-stats";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "AgroConnect — Marché agricole équitable" }] }),
-  component: () => <RedirectRoles roles={["admin"]} to="/admin"><Marketplace /></RedirectRoles>,
+  component: Marketplace,
 });
 
 type Listing = {
@@ -26,9 +26,10 @@ type Listing = {
 };
 
 function Marketplace() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string | null>(null);
+  const isAdmin = roles.includes("admin");
 
   const { data: listings = [], isLoading } = useQuery({
     queryKey: ["listings", q, cat],
@@ -90,6 +91,11 @@ function Marketplace() {
               value={q} onChange={(e) => setQ(e.target.value)} className="border-0 shadow-none focus-visible:ring-0" />
           </div>
         </Card>
+      </section>
+
+      {/* Statistiques réelles temps réel */}
+      <section className="container-app mt-4">
+        <PlatformLiveStats showCommissions={isAdmin} />
       </section>
 
       {/* Catégories — scroll horizontal (mobile) / wrap (desktop) */}

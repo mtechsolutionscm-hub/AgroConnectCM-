@@ -28,6 +28,8 @@ import * as walletPayoutFns from "@/lib/wallet-payout.functions";
 import * as adminWalletsFns from "@/lib/admin-wallets.functions";
 
 import { fcfa, dateShort, pickTierFee, type FeeTier } from "@/lib/format";
+import { parseSheetFile, exportCsv, exportXlsx, downloadTemplate } from "@/lib/spreadsheet";
+
 import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet, Database, RefreshCw, UserCog, Check, X, LayoutDashboard, ImageIcon, Radio, Printer, Download, Share2, Scale, Sparkles, FileText, Plus, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AdminOverview } from "@/components/admin-overview";
@@ -1374,7 +1376,108 @@ function CoopApplicationsPanel() {
     },
   });
 
+  const { user } = useAuth();
+  const [importing, setImporting] = useState(false);
+
+  const { data: coops = [] } = useQuery({
+    queryKey: ["admin-coops-export"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("cooperatives")
+        .select("id, name, entity_type, region, department, commune, country, contact_phone, filieres, commission_pct, created_at")
+        .order("created_at", { ascending: false });
+      return data ?? [];
+    },
+  });
+
+  const IMPORT_HEADERS = [
+    "legal_name", "entity_type", "region", "department", "commune", "country",
+    "filieres", "member_count", "representative_name", "representative_phone",
+    "representative_email", "registration_number", "description",
+  ];
+
+  const appRows = (list: any[]) =>
+    list.map((a) => ({
+      nom_legal: a.legal_name,
+      type: a.entity_type,
+      statut: a.status,
+      region: a.region ?? "",
+      departement: a.department ?? "",
+      commune: a.commune ?? "",
+      pays: a.country ?? "",
+      filieres: (a.filieres ?? []).join(", "),
+      membres_declares: a.member_count ?? "",
+      membres_importes: Array.isArray(a.members_roster) ? a.members_roster.length : 0,
+      representant: a.representative_name,
+      telephone: a.representative_phone,
+      email: a.representative_email,
+      n_enregistrement: a.registration_number ?? "",
+      note_admin: a.admin_note ?? "",
+      cree_le: a.created_at,
+      valide_le: a.reviewed_at ?? "",
+    }));
+
+  const coopRows = () =>
+    coops.map((c: any) => ({
+      nom: c.name,
+      type: c.entity_type,
+      region: c.region ?? "",
+      departement: c.department ?? "",
+      commune: c.commune ?? "",
+      pays: c.country ?? "",
+      telephone: c.contact_phone ?? "",
+      filieres: (c.filieres ?? []).join(", "),
+      commission_pct: c.commission_pct,
+      cree_le: c.created_at,
+    }));
+
+  const exportRoster = (a: any, format: "csv" | "xlsx") => {
+    const rows = (Array.isArray(a.members_roster) ? a.members_roster : []) as any[];
+    if (rows.length === 0) return toast.error("Aucun membre importé pour ce dossier");
+    const name = `membres-${a.legal_name.replace(/\W+/g, "-").toLowerCase()}`;
+    format === "csv" ? exportCsv(rows, `${name}.csv`) : exportXlsx(rows, `${name}.xlsx`, "Membres");
+  };
+
+  const onImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    setImporting(true);
+    try {
+      const rows = await parseSheetFile(file);
+      const payload = rows
+        .filter((r) => (r["legal_name"] ?? r["nom_legal"] ?? r["nom"] ?? "").trim())
+        .slice(0, 300)
+        .map((r) => ({
+          applicant_id: user.id,
+          legal_name: (r["legal_name"] ?? r["nom_legal"] ?? r["nom"] ?? "").trim(),
+          entity_type: (r["entity_type"] ?? r["type"] ?? "cooperative").trim() || "cooperative",
+          description: r["description"] || null,
+          region: r["region"] || null,
+          department: r["department"] ?? r["departement"] ?? null,
+          commune: r["commune"] || null,
+          country: r["country"] ?? r["pays"] ?? "Cameroun",
+          filieres: (r["filieres"] ?? "").split(/[,;]/).map((s) => s.trim()).filter(Boolean),
+          member_count: r["member_count"] ? Number(r["member_count"]) : null,
+          representative_name: (r["representative_name"] ?? r["representant"] ?? "—").trim(),
+          representative_phone: (r["representative_phone"] ?? r["telephone"] ?? "—").trim(),
+          representative_email: (r["representative_email"] ?? r["email"] ?? "—").trim(),
+          registration_number: r["registration_number"] || null,
+        }));
+      if (payload.length === 0) throw new Error("Aucune ligne exploitable (colonne legal_name requise)");
+      const { error } = await supabase.from("cooperative_applications").insert(payload);
+      if (error) throw error;
+      toast.success(`${payload.length} coopérative(s) importée(s) — à approuver ci-dessous`);
+      qc.invalidateQueries({ queryKey: ["admin-coop-applications"] });
+    } catch (err: any) {
+      toast.error(err?.message ?? "Import impossible");
+    } finally {
+      setImporting(false);
+      e.target.value = "";
+    }
+  };
+
   const pending = apps.filter((a: any) => a.status === "pending");
+
 
   const review = async (id: string, status: "approved" | "rejected", legal_name: string) => {
     let note: string | null = null;
@@ -1405,12 +1508,41 @@ function CoopApplicationsPanel() {
         <div>
           <h2 className="font-display text-lg font-bold">Demandes KYC coopératives</h2>
           <p className="text-sm text-muted-foreground">
-            Dossiers soumis via <code className="text-xs">/form</code>. À l'approbation, la coopérative est créée et
-            son représentant reçoit le rôle « coopérative » pour ajouter des produits.
+            Dossiers soumis via{" "}
+            <Link to="/form" className="font-medium text-primary underline">/form</Link>{" "}
+            (adhésion des coopératives). À l'approbation, la coopérative est créée et son représentant reçoit le rôle
+            « coopérative » pour ajouter des produits.
           </p>
         </div>
         <Badge variant="secondary">{pending.length} en attente</Badge>
       </div>
+
+      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border bg-muted/30 p-3">
+        <span className="mr-1 text-xs font-semibold uppercase text-muted-foreground">CMS données</span>
+        <Button size="sm" variant="outline" onClick={() => exportCsv(appRows(apps), "demandes-cooperatives.csv")}>
+          <Download className="mr-1 h-3 w-3" />Demandes CSV
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => exportXlsx(appRows(apps), "demandes-cooperatives.xlsx", "Demandes")}>
+          <Download className="mr-1 h-3 w-3" />Demandes Excel
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => exportCsv(coopRows(), "cooperatives.csv")}>
+          <Download className="mr-1 h-3 w-3" />Coops CSV
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => exportXlsx(coopRows(), "cooperatives.xlsx", "Cooperatives")}>
+          <Download className="mr-1 h-3 w-3" />Coops Excel
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => downloadTemplate(IMPORT_HEADERS, "modele-import-cooperatives.xlsx")}>
+          Modèle d'import
+        </Button>
+        <div className="flex items-center gap-2">
+          <Input type="file" accept=".csv,.xlsx,.xls" className="h-8 max-w-[220px] text-xs" onChange={onImport} disabled={importing} />
+          {importing && <RefreshCw className="h-3 w-3 animate-spin text-primary" />}
+        </div>
+        <Button size="sm" variant="secondary" asChild>
+          <Link to="/form">Formulaire d'adhésion</Link>
+        </Button>
+      </div>
+
       {isLoading ? (
         <p className="py-4 text-center text-sm text-muted-foreground">Chargement…</p>
       ) : apps.length === 0 ? (
@@ -1443,7 +1575,17 @@ function CoopApplicationsPanel() {
                     {a.id_doc_url && <button className="underline" onClick={() => signedUrl(a.id_doc_url)}>Voir pièce d'identité</button>}
                     {a.registration_doc_url && <button className="underline" onClick={() => signedUrl(a.registration_doc_url)}>Voir enregistrement</button>}
                     {a.registration_number && <span className="text-muted-foreground">N° : {a.registration_number}</span>}
+                    {Array.isArray(a.members_roster) && a.members_roster.length > 0 && (
+                      <>
+                        <span className="text-muted-foreground">
+                          {a.members_roster.length} membre(s) importé(s)
+                        </span>
+                        <button className="underline" onClick={() => exportRoster(a, "csv")}>Membres CSV</button>
+                        <button className="underline" onClick={() => exportRoster(a, "xlsx")}>Membres Excel</button>
+                      </>
+                    )}
                   </div>
+
                   {a.admin_note && <p className="mt-1 text-xs italic text-destructive">Note admin : {a.admin_note}</p>}
                 </div>
                 {a.status === "pending" && (

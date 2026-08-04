@@ -440,6 +440,7 @@ export type Database = {
           id_number: string | null
           legal_name: string
           member_count: number | null
+          members_roster: Json
           region: string | null
           registration_doc_url: string | null
           registration_number: string | null
@@ -469,6 +470,7 @@ export type Database = {
           id_number?: string | null
           legal_name: string
           member_count?: number | null
+          members_roster?: Json
           region?: string | null
           registration_doc_url?: string | null
           registration_number?: string | null
@@ -498,6 +500,7 @@ export type Database = {
           id_number?: string | null
           legal_name?: string
           member_count?: number | null
+          members_roster?: Json
           region?: string | null
           registration_doc_url?: string | null
           registration_number?: string | null

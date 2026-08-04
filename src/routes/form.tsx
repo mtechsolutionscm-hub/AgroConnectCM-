@@ -4,15 +4,18 @@ import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
 import { verifyKycDocument } from "@/lib/kyc-ai.functions";
+import { validateMemberRoster, type ValidatedMember } from "@/lib/coop-members-ai.functions";
+import { parseSheetFile, exportCsv, exportXlsx, downloadTemplate } from "@/lib/spreadsheet";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Building2, FileText, Upload, Check, Clock, ShieldCheck, AlertTriangle, Loader2 } from "lucide-react";
+import { Building2, FileText, Upload, Check, Clock, ShieldCheck, AlertTriangle, Loader2, Users, Download } from "lucide-react";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+
 
 
 export const Route = createFileRoute("/form")({
@@ -80,6 +83,41 @@ function FormPage() {
     notes: string;
   }>(null);
   const verifyFn = useServerFn(verifyKycDocument);
+  const rosterFn = useServerFn(validateMemberRoster);
+  const [roster, setRoster] = useState<ValidatedMember[]>([]);
+  const [rosterSummary, setRosterSummary] = useState("");
+  const [rosterLoading, setRosterLoading] = useState(false);
+
+  const ROSTER_HEADERS = ["full_name", "phone", "role", "id_number", "region", "filiere"];
+
+  const onRosterFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setRosterLoading(true);
+    setRosterSummary("");
+    try {
+      const rows = await parseSheetFile(file);
+      if (rows.length === 0) throw new Error("Fichier vide ou illisible");
+      const mapped = rows.slice(0, 500).map((r) => ({
+        full_name: r["full_name"] ?? r["nom"] ?? r["nom complet"] ?? r["noms"] ?? "",
+        phone: r["phone"] ?? r["telephone"] ?? r["téléphone"] ?? r["tel"] ?? "",
+        role: r["role"] ?? r["rôle"] ?? r["fonction"] ?? "",
+        id_number: r["id_number"] ?? r["cni"] ?? r["numero cni"] ?? "",
+        region: r["region"] ?? r["région"] ?? "",
+        filiere: r["filiere"] ?? r["filière"] ?? "",
+      }));
+      const res = await rosterFn({ data: { rows: mapped } });
+      setRoster(res.members);
+      setRosterSummary(res.summary);
+      toast.success(`${res.valid_count}/${res.total} membres validés par l'IA`);
+    } catch (err: any) {
+      toast.error(err?.message ?? "Import impossible");
+    } finally {
+      setRosterLoading(false);
+      e.target.value = "";
+    }
+  };
+
 
 
   const [f, setF] = useState({
@@ -204,6 +242,8 @@ function FormPage() {
       registration_number: f.registration_number || null,
       registration_doc_url: f.registration_doc_url || null,
       bank_info: f.bank_info || null,
+      members_roster: roster,
+
     });
     setSubmitting(false);
     if (error) return toast.error(error.message);
@@ -474,6 +514,82 @@ function FormPage() {
               <Textarea value={f.bank_info} onChange={(e) => setF({ ...f, bank_info: e.target.value })} rows={2} />
             </div>
           </section>
+
+          <section className="space-y-3">
+            <h2 className="flex items-center gap-2 font-semibold">
+              <Users className="h-4 w-4" />
+              Liste des membres (CSV / Excel)
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Importez la liste de vos membres. L'IA normalise les noms, téléphones et rôles, puis signale les lignes
+              incomplètes avant transmission à l'administration.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                type="file"
+                accept=".csv,.xlsx,.xls"
+                className="max-w-xs"
+                onChange={onRosterFile}
+                disabled={rosterLoading}
+              />
+              {rosterLoading && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => downloadTemplate(ROSTER_HEADERS, "modele-membres-coop.xlsx")}
+              >
+                <Download className="mr-1 h-3 w-3" />
+                Modèle Excel
+              </Button>
+              {roster.length > 0 && (
+                <>
+                  <Button type="button" variant="outline" size="sm" onClick={() => exportCsv(roster, "membres-coop.csv")}>
+                    CSV
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => exportXlsx(roster, "membres-coop.xlsx", "Membres")}>
+                    Excel
+                  </Button>
+                </>
+              )}
+            </div>
+            {rosterSummary && <p className="text-xs italic text-muted-foreground">« {rosterSummary} »</p>}
+            {roster.length > 0 && (
+              <div className="overflow-x-auto rounded-lg border">
+                <table className="w-full min-w-[560px] text-xs">
+                  <thead className="bg-muted/50">
+                    <tr className="text-left">
+                      <th className="p-2">Nom</th>
+                      <th className="p-2">Téléphone</th>
+                      <th className="p-2">Rôle</th>
+                      <th className="p-2">CNI</th>
+                      <th className="p-2">Statut IA</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {roster.map((m, i) => (
+                      <tr key={i} className="border-t">
+                        <td className="p-2 font-medium">{m.full_name || "—"}</td>
+                        <td className="p-2">{m.phone || "—"}</td>
+                        <td className="p-2">{m.role || "member"}</td>
+                        <td className="p-2">{m.id_number || "—"}</td>
+                        <td className="p-2">
+                          {m.valid ? (
+                            <Badge className="bg-primary text-primary-foreground">Valide</Badge>
+                          ) : (
+                            <Badge variant="destructive" title={m.issues}>À corriger</Badge>
+                          )}
+                          {m.issues && <span className="ml-2 text-muted-foreground">{m.issues}</span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+
 
           <Button className="w-full" size="lg" onClick={submit} disabled={submitting}>
             <Upload className="mr-2 h-4 w-4" />

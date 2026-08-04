@@ -65,6 +65,28 @@ function tierFee(tiers: unknown, weightKg: number): number | null {
   return Math.max(0, Math.round(Number(sorted[sorted.length - 1].fee_fcfa)));
 }
 
+/**
+ * Montant facturable de référence : sous-total + frais de livraison figés dans
+ * order_escrow (calculés côté serveur à la création, protégés par trigger).
+ * Toute facturation doit s'aligner sur cette valeur, quel que soit le statut.
+ */
+async function expectedOrderTotal(admin: any, orderId: string): Promise<number> {
+  const { data: esc } = await admin
+    .from("order_escrow")
+    .select("subtotal_fcfa, delivery_fee_fcfa, platform_fee_fcfa, coop_fee_fcfa, seller_net_fcfa")
+    .eq("order_id", orderId)
+    .maybeSingle();
+  if (!esc) throw new Error("Décompte financier introuvable pour cette commande");
+  const subtotal = Number(esc.subtotal_fcfa ?? 0);
+  const platformFee = Number(esc.platform_fee_fcfa ?? 0);
+  const coopFee = Number(esc.coop_fee_fcfa ?? 0);
+  const sellerNet = Number(esc.seller_net_fcfa ?? 0);
+  if (sellerNet !== subtotal - platformFee - coopFee) {
+    throw new Error("Décompte vendeur/commission incohérent — paiement bloqué");
+  }
+  return subtotal + Number(esc.delivery_fee_fcfa ?? 0);
+}
+
 
 export const checkoutOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -319,6 +341,13 @@ export const retryOrderPayment = createServerFn({ method: "POST" })
     if (order.status !== "pending_payment") throw new Error("Commande non éligible au retry");
     if (order.payment_method !== "momo") throw new Error("Retry disponible uniquement pour Mobile Money");
 
+    // Le montant à encaisser provient exclusivement de l'escrow calculé côté serveur.
+    const expectedTotal = await expectedOrderTotal(supabaseAdmin, order.id);
+    if (Number(order.total_cfa) !== expectedTotal) {
+      throw new Error("Incohérence de montant détectée sur cette commande — contactez le support.");
+    }
+
+
     // Find existing pending tx for this order (there should be exactly one)
     const { data: existing } = await supabaseAdmin
       .from("wallet_transactions")
@@ -360,7 +389,7 @@ export const retryOrderPayment = createServerFn({ method: "POST" })
     const { initializeNotchpayIdempotent } = await import("@/lib/notchpay-init.server");
     await initializeNotchpayIdempotent({
       reference: existing.provider_ref,
-      amount: order.total_cfa,
+      amount: expectedTotal,
       phone,
       channel,
       description: `Commande AgroConnect ${order.id.slice(0, 8)}`,
@@ -529,11 +558,17 @@ export const chargeCodOrderMomo = createServerFn({ method: "POST" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+    // Montant encaissé = décompte serveur (escrow), jamais la valeur portée par la commande.
+    const expectedTotal = await expectedOrderTotal(supabaseAdmin, order.id);
+    if (Number(order.total_cfa) !== expectedTotal) {
+      throw new Error("Incohérence de montant détectée sur cette commande — encaissement bloqué.");
+    }
+
     // 1. Insert pending row FIRST — guarantees the webhook can match on provider_ref.
     await supabaseAdmin.from("wallet_transactions").insert({
       wallet_id: PLATFORM_WALLET_ID,
       direction: "credit",
-      amount_fcfa: order.total_cfa,
+      amount_fcfa: expectedTotal,
       category: "escrow_hold",
       status: "pending",
       description: `Encaissement livraison ${order.id.slice(0,8)}`,
@@ -548,7 +583,7 @@ export const chargeCodOrderMomo = createServerFn({ method: "POST" })
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: publicKey, "X-Grant": secretKey },
       body: JSON.stringify({
-        amount: order.total_cfa, currency: "XAF",
+        amount: expectedTotal, currency: "XAF",
         description: `Paiement livraison ${order.id.slice(0,8)}`,
         reference,
         customer: { email: `${order.buyer_id}@order.agroconnect`, phone },

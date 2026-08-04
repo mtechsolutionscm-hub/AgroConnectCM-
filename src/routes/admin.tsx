@@ -1376,7 +1376,108 @@ function CoopApplicationsPanel() {
     },
   });
 
+  const { user } = useAuth();
+  const [importing, setImporting] = useState(false);
+
+  const { data: coops = [] } = useQuery({
+    queryKey: ["admin-coops-export"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("cooperatives")
+        .select("id, name, entity_type, region, department, commune, country, contact_phone, filieres, commission_pct, created_at")
+        .order("created_at", { ascending: false });
+      return data ?? [];
+    },
+  });
+
+  const IMPORT_HEADERS = [
+    "legal_name", "entity_type", "region", "department", "commune", "country",
+    "filieres", "member_count", "representative_name", "representative_phone",
+    "representative_email", "registration_number", "description",
+  ];
+
+  const appRows = (list: any[]) =>
+    list.map((a) => ({
+      nom_legal: a.legal_name,
+      type: a.entity_type,
+      statut: a.status,
+      region: a.region ?? "",
+      departement: a.department ?? "",
+      commune: a.commune ?? "",
+      pays: a.country ?? "",
+      filieres: (a.filieres ?? []).join(", "),
+      membres_declares: a.member_count ?? "",
+      membres_importes: Array.isArray(a.members_roster) ? a.members_roster.length : 0,
+      representant: a.representative_name,
+      telephone: a.representative_phone,
+      email: a.representative_email,
+      n_enregistrement: a.registration_number ?? "",
+      note_admin: a.admin_note ?? "",
+      cree_le: a.created_at,
+      valide_le: a.reviewed_at ?? "",
+    }));
+
+  const coopRows = () =>
+    coops.map((c: any) => ({
+      nom: c.name,
+      type: c.entity_type,
+      region: c.region ?? "",
+      departement: c.department ?? "",
+      commune: c.commune ?? "",
+      pays: c.country ?? "",
+      telephone: c.contact_phone ?? "",
+      filieres: (c.filieres ?? []).join(", "),
+      commission_pct: c.commission_pct,
+      cree_le: c.created_at,
+    }));
+
+  const exportRoster = (a: any, format: "csv" | "xlsx") => {
+    const rows = (Array.isArray(a.members_roster) ? a.members_roster : []) as any[];
+    if (rows.length === 0) return toast.error("Aucun membre importé pour ce dossier");
+    const name = `membres-${a.legal_name.replace(/\W+/g, "-").toLowerCase()}`;
+    format === "csv" ? exportCsv(rows, `${name}.csv`) : exportXlsx(rows, `${name}.xlsx`, "Membres");
+  };
+
+  const onImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    setImporting(true);
+    try {
+      const rows = await parseSheetFile(file);
+      const payload = rows
+        .filter((r) => (r["legal_name"] ?? r["nom_legal"] ?? r["nom"] ?? "").trim())
+        .slice(0, 300)
+        .map((r) => ({
+          applicant_id: user.id,
+          legal_name: (r["legal_name"] ?? r["nom_legal"] ?? r["nom"] ?? "").trim(),
+          entity_type: (r["entity_type"] ?? r["type"] ?? "cooperative").trim() || "cooperative",
+          description: r["description"] || null,
+          region: r["region"] || null,
+          department: r["department"] ?? r["departement"] ?? null,
+          commune: r["commune"] || null,
+          country: r["country"] ?? r["pays"] ?? "Cameroun",
+          filieres: (r["filieres"] ?? "").split(/[,;]/).map((s) => s.trim()).filter(Boolean),
+          member_count: r["member_count"] ? Number(r["member_count"]) : null,
+          representative_name: (r["representative_name"] ?? r["representant"] ?? "—").trim(),
+          representative_phone: (r["representative_phone"] ?? r["telephone"] ?? "—").trim(),
+          representative_email: (r["representative_email"] ?? r["email"] ?? "—").trim(),
+          registration_number: r["registration_number"] || null,
+        }));
+      if (payload.length === 0) throw new Error("Aucune ligne exploitable (colonne legal_name requise)");
+      const { error } = await supabase.from("cooperative_applications").insert(payload);
+      if (error) throw error;
+      toast.success(`${payload.length} coopérative(s) importée(s) — à approuver ci-dessous`);
+      qc.invalidateQueries({ queryKey: ["admin-coop-applications"] });
+    } catch (err: any) {
+      toast.error(err?.message ?? "Import impossible");
+    } finally {
+      setImporting(false);
+      e.target.value = "";
+    }
+  };
+
   const pending = apps.filter((a: any) => a.status === "pending");
+
 
   const review = async (id: string, status: "approved" | "rejected", legal_name: string) => {
     let note: string | null = null;

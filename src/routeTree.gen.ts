@@ -13,6 +13,7 @@ import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as TrainingsRouteImport } from './routes/trainings'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as SupportRouteImport } from './routes/support'
+import { Route as SellRouteImport } from './routes/sell'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as PrixRouteImport } from './routes/prix'
 import { Route as PointsFocauxRouteImport } from './routes/points-focaux'
@@ -68,6 +69,11 @@ const TrackRoute = TrackRouteImport.update({
 const SupportRoute = SupportRouteImport.update({
   id: '/support',
   path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SellRoute = SellRouteImport.update({
+  id: '/sell',
+  path: '/sell',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfilRoute = ProfilRouteImport.update({
@@ -277,6 +283,7 @@ export interface FileRoutesByFullPath {
   '/points-focaux': typeof PointsFocauxRoute
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
+  '/sell': typeof SellRoute
   '/support': typeof SupportRoute
   '/track': typeof TrackRoute
   '/trainings': typeof TrainingsRoute
@@ -318,6 +325,7 @@ export interface FileRoutesByTo {
   '/points-focaux': typeof PointsFocauxRoute
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
+  '/sell': typeof SellRoute
   '/support': typeof SupportRoute
   '/track': typeof TrackRoute
   '/trainings': typeof TrainingsRoute
@@ -361,6 +369,7 @@ export interface FileRoutesById {
   '/points-focaux': typeof PointsFocauxRoute
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
+  '/sell': typeof SellRoute
   '/support': typeof SupportRoute
   '/track': typeof TrackRoute
   '/trainings': typeof TrainingsRoute
@@ -405,6 +414,7 @@ export interface FileRouteTypes {
     | '/points-focaux'
     | '/prix'
     | '/profil'
+    | '/sell'
     | '/support'
     | '/track'
     | '/trainings'
@@ -446,6 +456,7 @@ export interface FileRouteTypes {
     | '/points-focaux'
     | '/prix'
     | '/profil'
+    | '/sell'
     | '/support'
     | '/track'
     | '/trainings'
@@ -488,6 +499,7 @@ export interface FileRouteTypes {
     | '/points-focaux'
     | '/prix'
     | '/profil'
+    | '/sell'
     | '/support'
     | '/track'
     | '/trainings'
@@ -531,6 +543,7 @@ export interface RootRouteChildren {
   PointsFocauxRoute: typeof PointsFocauxRoute
   PrixRoute: typeof PrixRoute
   ProfilRoute: typeof ProfilRoute
+  SellRoute: typeof SellRoute
   SupportRoute: typeof SupportRoute
   TrackRoute: typeof TrackRoute
   TrainingsRoute: typeof TrainingsRoute
@@ -572,6 +585,13 @@ declare module '@tanstack/react-router' {
       path: '/support'
       fullPath: '/support'
       preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sell': {
+      id: '/sell'
+      path: '/sell'
+      fullPath: '/sell'
+      preLoaderRoute: typeof SellRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profil': {
@@ -911,6 +931,7 @@ const rootRouteChildren: RootRouteChildren = {
   PointsFocauxRoute: PointsFocauxRoute,
   PrixRoute: PrixRoute,
   ProfilRoute: ProfilRoute,
+  SellRoute: SellRoute,
   SupportRoute: SupportRoute,
   TrackRoute: TrackRoute,
   TrainingsRoute: TrainingsRoute,

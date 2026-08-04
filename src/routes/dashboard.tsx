@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -59,8 +60,8 @@ function Dashboard() {
         <div className="flex flex-wrap items-center gap-2">
           {roles.map((r) => <Badge key={r} variant="outline">{r}</Badge>)}
           {!isAdmin && (
-            <Button size="sm" onClick={() => setTab("farmer")}>
-              <Plus className="mr-1 h-4 w-4" /> Vendre un produit
+            <Button asChild size="sm">
+              <Link to="/sell"><Plus className="mr-1 h-4 w-4" /> Vendre un produit</Link>
             </Button>
           )}
           <Button asChild variant="outline" size="sm"><Link to="/cms">Gérer mon contenu →</Link></Button>
@@ -69,14 +70,9 @@ function Dashboard() {
 
       {/* Mobile FAB — vendre rapidement */}
       {!isAdmin && (
-        <button
-          type="button"
-          onClick={() => setTab("farmer")}
-          aria-label="Vendre un produit"
-          className="fixed bottom-20 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:hidden"
-        >
+        <Link to="/sell" aria-label="Vendre un produit" className="fixed bottom-20 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:hidden">
           <Plus className="h-6 w-6" />
-        </button>
+        </Link>
       )}
 
       {tabs.length === 0 ? (

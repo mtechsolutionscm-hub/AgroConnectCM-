@@ -36,7 +36,7 @@ function Dashboard() {
     ? [{ key: "admin", label: "Super Admin", visible: true }]
     : [
         { key: "customer", label: "Acheteur", visible: roles.includes("customer") },
-        { key: "farmer", label: "Producteur", visible: roles.includes("farmer") },
+        { key: "farmer", label: "Vendre", visible: true },
         { key: "transformer", label: "Transformateur", visible: roles.includes("transformer") },
         { key: "transporter", label: "Transporteur", visible: roles.includes("transporter") },
         { key: "coop", label: "Coopérative", visible: roles.includes("cooperative") },

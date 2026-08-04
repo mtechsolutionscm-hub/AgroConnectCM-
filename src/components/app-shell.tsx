@@ -290,7 +290,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </footer>
 
 
-        {/* Mobile bottom nav — role-aware + More button */}
+        {/* Mobile bottom nav — Marché, Vendre, Profil, Panier, Plus */}
         <nav
           className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border/60 bg-forest text-cream shadow-[0_-4px_20px_rgba(0,0,0,0.15)] lg:hidden"
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
@@ -298,17 +298,32 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           {bottomItems.map((n) => {
             const active = isActive(location.pathname, n.to);
+            const isSell = n.to === "/sell";
+            const isCart = n.to === "/cart";
             return (
               <Link
                 key={n.to}
                 to={n.to}
                 aria-current={active ? "page" : undefined}
                 aria-label={n.label}
-                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-leaf ${
+                className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-leaf ${
                   active ? "text-leaf" : "text-cream/70 hover:text-cream"
                 }`}
               >
-                <n.icon className="h-5 w-5" aria-hidden="true" />
+                {isSell ? (
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-leaf text-forest shadow-md">
+                    <n.icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                ) : (
+                  <span className="relative">
+                    <n.icon className="h-5 w-5" aria-hidden="true" />
+                    {isCart && cartCount > 0 && (
+                      <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-forest">
+                        {cartCount}
+                      </span>
+                    )}
+                  </span>
+                )}
                 <span className="truncate">{n.label}</span>
               </Link>
             );

@@ -568,7 +568,7 @@ export const chargeCodOrderMomo = createServerFn({ method: "POST" })
     await supabaseAdmin.from("wallet_transactions").insert({
       wallet_id: PLATFORM_WALLET_ID,
       direction: "credit",
-      amount_fcfa: order.total_cfa,
+      amount_fcfa: expectedTotal,
       category: "escrow_hold",
       status: "pending",
       description: `Encaissement livraison ${order.id.slice(0,8)}`,
@@ -583,7 +583,7 @@ export const chargeCodOrderMomo = createServerFn({ method: "POST" })
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: publicKey, "X-Grant": secretKey },
       body: JSON.stringify({
-        amount: order.total_cfa, currency: "XAF",
+        amount: expectedTotal, currency: "XAF",
         description: `Paiement livraison ${order.id.slice(0,8)}`,
         reference,
         customer: { email: `${order.buyer_id}@order.agroconnect`, phone },

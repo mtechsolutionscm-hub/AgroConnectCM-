@@ -1448,9 +1448,17 @@ function AdminTrainings() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{m.title} {!m.is_published && <Badge variant="secondary" className="ml-2">Brouillon</Badge>}</p>
-                  <p className="text-xs text-muted-foreground">{m.category} · {m.duration_min ?? 0} min</p>
+                  <p className="text-xs text-muted-foreground">
+                    {m.category} · {m.duration_min ?? 0} min · {enrollments.filter((e) => e.module_id === m.id).length} inscrit(s)
+                    {" · "}{enrollments.filter((e) => e.module_id === m.id && e.completed_at).length} terminé(s)
+                  </p>
+                  {m.content_url && <p className="truncate text-xs text-muted-foreground">{m.content_url}</p>}
                 </div>
                 <div className="flex items-center gap-2">
+                  <Switch checked={m.is_published} onCheckedChange={async (v) => {
+                    await supabase.from("training_modules").update({ is_published: v }).eq("id", m.id);
+                    qc.invalidateQueries({ queryKey: ["cms-trainings"] });
+                  }} />
                   <Button variant="ghost" size="icon" onClick={() => { setEditing(m.id); setDraft(m); }}><Pencil className="h-4 w-4" /></Button>
                   <Button variant="ghost" size="icon" onClick={() => remove(m.id)}><Trash2 className="h-4 w-4" /></Button>
                 </div>

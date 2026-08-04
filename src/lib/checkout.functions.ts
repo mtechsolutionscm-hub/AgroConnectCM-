@@ -65,6 +65,28 @@ function tierFee(tiers: unknown, weightKg: number): number | null {
   return Math.max(0, Math.round(Number(sorted[sorted.length - 1].fee_fcfa)));
 }
 
+/**
+ * Montant facturable de référence : sous-total + frais de livraison figés dans
+ * order_escrow (calculés côté serveur à la création, protégés par trigger).
+ * Toute facturation doit s'aligner sur cette valeur, quel que soit le statut.
+ */
+async function expectedOrderTotal(admin: any, orderId: string): Promise<number> {
+  const { data: esc } = await admin
+    .from("order_escrow")
+    .select("subtotal_fcfa, delivery_fee_fcfa, platform_fee_fcfa, coop_fee_fcfa, seller_net_fcfa")
+    .eq("order_id", orderId)
+    .maybeSingle();
+  if (!esc) throw new Error("Décompte financier introuvable pour cette commande");
+  const subtotal = Number(esc.subtotal_fcfa ?? 0);
+  const platformFee = Number(esc.platform_fee_fcfa ?? 0);
+  const coopFee = Number(esc.coop_fee_fcfa ?? 0);
+  const sellerNet = Number(esc.seller_net_fcfa ?? 0);
+  if (sellerNet !== subtotal - platformFee - coopFee) {
+    throw new Error("Décompte vendeur/commission incohérent — paiement bloqué");
+  }
+  return subtotal + Number(esc.delivery_fee_fcfa ?? 0);
+}
+
 
 export const checkoutOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

@@ -124,13 +124,21 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       deliveryFee = tierFee((agency as any).fee_tiers, totalWeightKg) ?? Number((agency as any).base_fee_fcfa ?? 0);
     }
 
-    const platformPct = Number(settings.platform_commission_pct);
+    // Commission plateforme : calculée exclusivement côté serveur (jamais depuis le client).
+    // Valeur par défaut 7 % si la configuration est absente ou invalide.
+    const rawPlatformPct = Number(settings.platform_commission_pct);
+    const platformPct = Number.isFinite(rawPlatformPct) && rawPlatformPct >= 0 && rawPlatformPct <= 100
+      ? rawPlatformPct
+      : 7;
     const pointsRate = Number(settings.points_rate_pct);
-    const coopPct = coop ? Number((coop as any).commission_pct) : 0;
+    const rawCoopPct = coop ? Number((coop as any).commission_pct) : 0;
+    const coopPct = Number.isFinite(rawCoopPct) && rawCoopPct >= 0 && rawCoopPct <= 100 ? rawCoopPct : 0;
     const platformFee = Math.round((subtotal * platformPct) / 100);
     const coopFee = Math.round((subtotal * coopPct) / 100);
-    const sellerNet = subtotal - platformFee - coopFee;
+    // Le vendeur est payé net de commission : la plateforme retient sa part dès la création.
+    const sellerNet = Math.max(0, subtotal - platformFee - coopFee);
     const grandTotal = subtotal + deliveryFee;
+
 
     // 3. If wallet payment, verify balance
     if (data.payment_method === "wallet") {
@@ -195,6 +203,27 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       order_id: order.id,
       code: deliveryCode,
     });
+
+    // Trace la commission retenue avant paiement (consultable dans la timeline commande)
+    await supabaseAdmin.rpc("log_order_event", {
+      _order: order.id,
+      _kind: "commission_computed",
+      _actor: userId,
+      _actor_role: "system",
+      _message: `Commission plateforme ${platformPct}% retenue : ${platformFee} FCFA — net vendeur ${sellerNet} FCFA`,
+      _meta: {
+        subtotal_fcfa: subtotal,
+        platform_pct: platformPct,
+        platform_fee_fcfa: platformFee,
+        coop_pct: coopPct,
+        coop_fee_fcfa: coopFee,
+        seller_net_fcfa: sellerNet,
+        delivery_fee_fcfa: deliveryFee,
+        total_cfa: grandTotal,
+      },
+    });
+
+
 
 
     // 7. Pending points

@@ -252,8 +252,8 @@ function SellerPanel() {
 }
 
 function SellerOrdersPanel() {
-  const { user, roles } = useAuth();
-  const allowed = !!user && (roles.includes("farmer") || roles.includes("cooperative") || roles.includes("transformer"));
+  const { user } = useAuth();
+  const allowed = !!user;
   const qc = useQueryClient();
   const { data: items = [] } = useQuery({
     queryKey: ["seller-order-items", user?.id], enabled: allowed,

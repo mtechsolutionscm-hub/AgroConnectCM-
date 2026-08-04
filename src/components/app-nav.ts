@@ -121,18 +121,15 @@ export function filterNavForUser(
   return nav.filter((n) => isAllowed(n, isAuthenticated, roles));
 }
 
+export const MOBILE_BOTTOM: NavItem[] = [
+  { to: "/", label: "Marché", icon: ShoppingBasket },
+  { to: "/sell", label: "Vendre", icon: Plus },
+  { to: "/profil", label: "Profil", icon: User },
+  { to: "/cart", label: "Panier", icon: ShoppingCart },
+];
+
 export function bottomNavForUser(
-  isAuthenticated: boolean, roles: Role[],
+  _isAuthenticated: boolean, _roles: Role[],
 ): NavItem[] {
-  if (!isAuthenticated) return GUEST_BOTTOM;
-  const primary = roles.flatMap((r) => ROLE_PRIMARY[normalize(r)] ?? []);
-  const base: NavItem[] = primary.length
-    ? primary
-    : [
-        { to: "/", label: "Marché", icon: ShoppingBasket },
-        { to: "/dashboard", label: "Espace", icon: LayoutDashboard },
-        { to: "/agribot", label: "AgriBot", icon: Sparkles },
-        { to: "/profil", label: "Profil", icon: User },
-      ];
-  return dedupe([...base, { to: "/profil", label: "Profil", icon: User }]).slice(0, 4);
+  return MOBILE_BOTTOM;
 }

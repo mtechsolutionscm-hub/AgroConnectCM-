@@ -70,12 +70,6 @@ function Dashboard() {
         </div>
       </div>
 
-      {/* Mobile FAB — vendre rapidement */}
-      {!isAdmin && (
-        <Link to="/sell" aria-label="Vendre un produit" className="fixed bottom-20 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:hidden">
-          <Plus className="h-6 w-6" />
-        </Link>
-      )}
 
       {tabs.length === 0 ? (
         <Card className="p-10 text-center text-muted-foreground">

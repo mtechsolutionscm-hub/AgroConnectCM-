@@ -106,7 +106,9 @@ function CheckoutPage() {
 
   const mut = useMutation({
     mutationFn: async () => {
-      if (!address) throw new Error(fulfillment === "pickup" ? "Précisez le point de retrait / vos coordonnées" : "Adresse de livraison requise");
+      if (fulfillment === "delivery" && address.trim().length < 3) {
+        throw new Error("Adresse de livraison requise");
+      }
       if (method === "momo" && phone.replace(/\s+/g, "").length < 8) {
         throw new Error("Numéro Mobile Money requis (8 chiffres min.)");
       }
@@ -117,7 +119,8 @@ function CheckoutPage() {
         throw new Error("Choisissez une agence de livraison.");
       }
       return checkoutFn({ data: {
-        address, notes: notes || undefined,
+        address: fulfillment === "pickup" ? "Retrait sur place chez le vendeur" : address.trim(),
+        notes: notes || undefined,
         payment_method: method,
         fulfillment_mode: fulfillment,
         delivery_agency_id: fulfillment === "delivery" ? agencyId : undefined,
@@ -125,6 +128,7 @@ function CheckoutPage() {
         momo_channel: method === "momo" ? channel : undefined,
         momo_phone: method === "momo" ? phone : undefined,
       }});
+
 
     },
     onSuccess: (res) => {
@@ -188,20 +192,23 @@ function CheckoutPage() {
           </Card>
 
           <Card className="p-5">
-            <h2 className="mb-3 font-semibold">{fulfillment === "pickup" ? "Coordonnées" : "Livraison"}</h2>
+            <h2 className="mb-3 font-semibold">{fulfillment === "pickup" ? "Retrait sur place" : "Adresse de livraison"}</h2>
             <div className="space-y-3">
-              <div>
-                <Label>{fulfillment === "pickup" ? "Nom / téléphone du contact *" : "Adresse *"}</Label>
-                <Input
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder={fulfillment === "pickup" ? "Ex. Jean Dupont — +237 6XX XX XX XX" : "Quartier, ville"}
-                />
-              </div>
+              {fulfillment === "delivery" && (
+                <div>
+                  <Label>Adresse de livraison *</Label>
+                  <Input
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Quartier, ville, repère"
+                  />
+                </div>
+              )}
               <div>
                 <Label>Instructions (optionnel)</Label>
                 <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
               </div>
+
               {fulfillment === "delivery" ? (
                 <div className="space-y-3">
                   <div>

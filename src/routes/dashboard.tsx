@@ -28,6 +28,7 @@ function Dashboard() {
   const { user, roles, loading } = useAuth();
   const nav = useNavigate();
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
+  const [tab, setTab] = useState<string>("");
   if (!user) return null;
 
   // Admin sees only the admin dashboard. Other users see strictly the tabs matching their roles.
@@ -45,6 +46,8 @@ function Dashboard() {
 
 
   const first = tabs[0]?.key ?? "customer";
+  const current = tabs.some((t) => t.key === tab) ? tab : first;
+
 
   return (
     <div className="container-app py-10">
@@ -55,6 +58,11 @@ function Dashboard() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {roles.map((r) => <Badge key={r} variant="outline">{r}</Badge>)}
+          {!isAdmin && (
+            <Button size="sm" onClick={() => setTab("farmer")}>
+              <Plus className="mr-1 h-4 w-4" /> Vendre un produit
+            </Button>
+          )}
           <Button asChild variant="outline" size="sm"><Link to="/cms">Gérer mon contenu →</Link></Button>
         </div>
       </div>
@@ -66,7 +74,7 @@ function Dashboard() {
           Aucun rôle assigné à votre compte. Contactez un administrateur.
         </Card>
       ) : (
-        <Tabs defaultValue={first}>
+        <Tabs value={current} onValueChange={setTab}>
           <TabsList className="flex-wrap h-auto">
             {tabs.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}
           </TabsList>
@@ -79,6 +87,7 @@ function Dashboard() {
           {tabs.some(t => t.key === "admin") && <TabsContent value="admin" className="mt-6"><AdminPanel /></TabsContent>}
         </Tabs>
       )}
+
 
     </div>
   );

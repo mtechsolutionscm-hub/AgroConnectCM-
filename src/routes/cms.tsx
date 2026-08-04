@@ -1484,6 +1484,7 @@ function TrainingForm({ value, onChange, onSubmit, submitLabel }: { value: Parti
           </Select>
         </div>
         <div><Label>Durée (min)</Label><Input type="number" value={value.duration_min ?? 0} onChange={(e) => onChange({ ...value, duration_min: +e.target.value })} /></div>
+        <div className="sm:col-span-2"><Label>URL contenu (YouTube, TikTok, PDF…)</Label><Input value={value.content_url ?? ""} onChange={(e) => onChange({ ...value, content_url: e.target.value })} placeholder="https://..." /></div>
         <div className="flex items-center gap-2 sm:col-span-2"><Switch checked={!!value.is_published} onCheckedChange={(v) => onChange({ ...value, is_published: v })} /><span className="text-sm">Publié</span></div>
       </div>
       <Button className="mt-3" onClick={onSubmit}><Save className="mr-1 h-4 w-4" /> {submitLabel}</Button>

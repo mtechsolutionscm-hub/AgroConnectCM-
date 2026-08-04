@@ -1403,6 +1403,7 @@ function AdminTrainings() {
     const { error } = await supabase.from("training_modules").update({
       title: draft.title!, description: draft.description ?? null, category: draft.category!,
       duration_min: Number(draft.duration_min) || 0, is_published: !!draft.is_published,
+      content_url: draft.content_url || null,
     }).eq("id", editing);
     if (error) return toast.error(error.message);
     toast.success("Formation mise à jour"); setEditing(null); setDraft({});
@@ -1415,7 +1416,7 @@ function AdminTrainings() {
     const { error } = await supabase.from("training_modules").insert({
       author_id: user.id, title: newRow.title!, description: newRow.description ?? null,
       category: newRow.category!, duration_min: Number(newRow.duration_min) || 0,
-      is_published: newRow.is_published ?? true,
+      is_published: newRow.is_published ?? true, content_url: newRow.content_url || null,
     });
     if (error) return toast.error(error.message);
     toast.success("Formation créée"); setCreating(false); setNewRow(empty);

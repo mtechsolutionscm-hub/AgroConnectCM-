@@ -68,6 +68,66 @@ export async function finalizeNotchpayReference(
     status === "expired";
 
   if (success) {
+    // --- Amount verification -------------------------------------------------
+    // The authoritative amount is the escrow breakdown computed server-side at
+    // order creation. We never trust the amount echoed by the provider or the
+    // pending row metadata for commission splits.
+    let escrow: {
+      subtotal_fcfa: number; platform_fee_fcfa: number; coop_fee_fcfa: number;
+      delivery_fee_fcfa: number; seller_net_fcfa: number; cooperative_id: string | null;
+    } | null = null;
+    if (reference.startsWith("ord_") && pendingTx.related_order_id) {
+      const { data: esc } = await supabaseAdmin
+        .from("order_escrow")
+        .select("subtotal_fcfa, platform_fee_fcfa, coop_fee_fcfa, delivery_fee_fcfa, seller_net_fcfa, cooperative_id")
+        .eq("order_id", pendingTx.related_order_id)
+        .maybeSingle();
+      escrow = (esc as any) ?? null;
+    }
+    const expectedTotal = escrow ? escrow.subtotal_fcfa + escrow.delivery_fee_fcfa : null;
+    const providerAmount = Number(paymentData?.amount ?? paymentData?.amount_total ?? NaN);
+    const chargedAmount = Number(pendingTx.amount_fcfa);
+
+    const mismatch =
+      (expectedTotal !== null && chargedAmount !== expectedTotal) ||
+      (expectedTotal !== null && Number.isFinite(providerAmount) && Math.round(providerAmount) !== expectedTotal);
+
+    if (mismatch) {
+      // Do NOT flip the order to paid, and do NOT credit any commission.
+      await supabaseAdmin
+        .from("wallet_transactions")
+        .update({
+          metadata: {
+            ...((pendingTx.metadata ?? {}) as Record<string, unknown>),
+            webhook: paymentData,
+            amount_mismatch: {
+              expected_total_fcfa: expectedTotal,
+              charged_fcfa: chargedAmount,
+              provider_amount: Number.isFinite(providerAmount) ? providerAmount : null,
+              detected_at: new Date().toISOString(),
+            },
+          },
+        })
+        .eq("provider", "notchpay")
+        .eq("provider_ref", reference);
+      if (pendingTx.related_order_id) {
+        await supabaseAdmin.rpc("log_order_event", {
+          _order: pendingTx.related_order_id,
+          _kind: "payment_amount_mismatch",
+          _actor: null,
+          _actor_role: "system",
+          _message: `Montant encaissé incohérent — attendu ${expectedTotal} FCFA, reçu ${Number.isFinite(providerAmount) ? providerAmount : chargedAmount} FCFA. Commande non validée.`,
+          _meta: {
+            expected_total_fcfa: expectedTotal,
+            charged_fcfa: chargedAmount,
+            provider_amount: Number.isFinite(providerAmount) ? providerAmount : null,
+            reference,
+          },
+        });
+      }
+      return "pending";
+    }
+
     await supabaseAdmin
       .from("wallet_transactions")
       .update({
@@ -75,6 +135,7 @@ export async function finalizeNotchpayReference(
         metadata: {
           ...((pendingTx.metadata ?? {}) as Record<string, unknown>),
           webhook: paymentData,
+          verified_total_fcfa: expectedTotal,
           finalized_at: new Date().toISOString(),
         },
       })
@@ -82,8 +143,7 @@ export async function finalizeNotchpayReference(
       .eq("provider_ref", reference)
       .neq("status", "completed");
 
-    if (reference.startsWith("ord_") && pendingTx.related_order_id) {
-      const meta: any = pendingTx.metadata ?? {};
+    if (reference.startsWith("ord_") && pendingTx.related_order_id && escrow) {
       await supabaseAdmin
         .from("orders")
         .update({ status: "paid" })
@@ -93,7 +153,11 @@ export async function finalizeNotchpayReference(
         .neq("status", "delivered_by_agent")
         .neq("status", "settled");
 
-      if (meta.platform_fee > 0) {
+      const platformFee = Number(escrow.platform_fee_fcfa ?? 0);
+      const coopFee = Number(escrow.coop_fee_fcfa ?? 0);
+      const coopId = escrow.cooperative_id;
+
+      if (platformFee > 0) {
         // Avoid double-crediting on repeated calls: skip if already credited
         const { data: existing } = await supabaseAdmin
           .from("wallet_transactions")
@@ -106,7 +170,7 @@ export async function finalizeNotchpayReference(
           const { error: cErr } = await supabaseAdmin.from("wallet_transactions").insert({
             wallet_id: PLATFORM_WALLET_ID,
             direction: "credit",
-            amount_fcfa: meta.platform_fee,
+            amount_fcfa: platformFee,
             category: "commission",
             status: "completed",
             description: `Commission plateforme commande ${pendingTx.related_order_id.slice(0, 8)}`,
@@ -116,12 +180,12 @@ export async function finalizeNotchpayReference(
         }
 
       }
-      if (meta.coop_fee > 0 && meta.coop_id) {
+      if (coopFee > 0 && coopId) {
         const { data: cw } = await supabaseAdmin
           .from("wallets")
           .select("id")
           .eq("owner_kind", "cooperative")
-          .eq("owner_id", meta.coop_id)
+          .eq("owner_id", coopId)
           .eq("kind", "general")
           .single();
         if (cw) {
@@ -136,7 +200,7 @@ export async function finalizeNotchpayReference(
             const { error: cErr } = await supabaseAdmin.from("wallet_transactions").insert({
               wallet_id: cw.id,
               direction: "credit",
-              amount_fcfa: meta.coop_fee,
+              amount_fcfa: coopFee,
               category: "commission",
               status: "completed",
               description: `Commission coop commande ${pendingTx.related_order_id.slice(0, 8)}`,
@@ -150,6 +214,7 @@ export async function finalizeNotchpayReference(
     }
     return "completed";
   }
+
 
   if (failure) {
     await supabaseAdmin

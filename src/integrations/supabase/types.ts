@@ -2376,6 +2376,25 @@ export type Database = {
         }
         Returns: string
       }
+      institution_applications: {
+        Args: never
+        Returns: {
+          commune: string
+          created_at: string
+          department: string
+          entity_type: string
+          filieres: string[]
+          id: string
+          legal_name: string
+          member_count: number
+          region: string
+          representative_email: string
+          representative_name: string
+          representative_phone: string
+          reviewed_at: string
+          status: string
+        }[]
+      }
       institution_overview: { Args: never; Returns: Json }
       is_coop_member: {
         Args: { _coop: string; _user: string }

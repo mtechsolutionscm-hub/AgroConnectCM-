@@ -754,7 +754,7 @@ function CustomerCms() {
 
 /* ============ ADMIN ============ */
 type MarketPrice = { id: string; product: string; category: string | null; unit: string; region: string; price_fcfa: number; trend: string; source: string | null };
-type Training = { id: string; title: string; description: string | null; category: string; duration_min: number | null; is_published: boolean };
+type Training = { id: string; title: string; description: string | null; category: string; duration_min: number | null; is_published: boolean; content_url: string | null };
 type CatalogItem = {
   id: string; slug: string; name_fr: string; name_en: string | null; name_local: string | null;
   category: string; unit_default: string; image_url: string | null; image_urls: string[];

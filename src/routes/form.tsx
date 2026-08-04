@@ -515,6 +515,82 @@ function FormPage() {
             </div>
           </section>
 
+          <section className="space-y-3">
+            <h2 className="flex items-center gap-2 font-semibold">
+              <Users className="h-4 w-4" />
+              Liste des membres (CSV / Excel)
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Importez la liste de vos membres. L'IA normalise les noms, téléphones et rôles, puis signale les lignes
+              incomplètes avant transmission à l'administration.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                type="file"
+                accept=".csv,.xlsx,.xls"
+                className="max-w-xs"
+                onChange={onRosterFile}
+                disabled={rosterLoading}
+              />
+              {rosterLoading && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => downloadTemplate(ROSTER_HEADERS, "modele-membres-coop.xlsx")}
+              >
+                <Download className="mr-1 h-3 w-3" />
+                Modèle Excel
+              </Button>
+              {roster.length > 0 && (
+                <>
+                  <Button type="button" variant="outline" size="sm" onClick={() => exportCsv(roster, "membres-coop.csv")}>
+                    CSV
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => exportXlsx(roster, "membres-coop.xlsx", "Membres")}>
+                    Excel
+                  </Button>
+                </>
+              )}
+            </div>
+            {rosterSummary && <p className="text-xs italic text-muted-foreground">« {rosterSummary} »</p>}
+            {roster.length > 0 && (
+              <div className="overflow-x-auto rounded-lg border">
+                <table className="w-full min-w-[560px] text-xs">
+                  <thead className="bg-muted/50">
+                    <tr className="text-left">
+                      <th className="p-2">Nom</th>
+                      <th className="p-2">Téléphone</th>
+                      <th className="p-2">Rôle</th>
+                      <th className="p-2">CNI</th>
+                      <th className="p-2">Statut IA</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {roster.map((m, i) => (
+                      <tr key={i} className="border-t">
+                        <td className="p-2 font-medium">{m.full_name || "—"}</td>
+                        <td className="p-2">{m.phone || "—"}</td>
+                        <td className="p-2">{m.role || "member"}</td>
+                        <td className="p-2">{m.id_number || "—"}</td>
+                        <td className="p-2">
+                          {m.valid ? (
+                            <Badge className="bg-primary text-primary-foreground">Valide</Badge>
+                          ) : (
+                            <Badge variant="destructive" title={m.issues}>À corriger</Badge>
+                          )}
+                          {m.issues && <span className="ml-2 text-muted-foreground">{m.issues}</span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+
+
           <Button className="w-full" size="lg" onClick={submit} disabled={submitting}>
             <Upload className="mr-2 h-4 w-4" />
             {submitting ? "Envoi…" : "Soumettre la demande KYC"}

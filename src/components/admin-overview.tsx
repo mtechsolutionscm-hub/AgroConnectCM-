@@ -86,7 +86,7 @@ export function AdminOverview({
       }
       return { today, week: w, month: m, spark };
     },
-    refetchInterval: 60000,
+    refetchInterval: 20000,
   });
 
   const max = Math.max(1, ...(revenue?.spark ?? [1]));

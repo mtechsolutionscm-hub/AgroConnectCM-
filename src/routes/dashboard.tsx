@@ -28,6 +28,7 @@ function Dashboard() {
   const { user, roles, loading } = useAuth();
   const nav = useNavigate();
   useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
+  const [tab, setTab] = useState<string>("");
   if (!user) return null;
 
   // Admin sees only the admin dashboard. Other users see strictly the tabs matching their roles.
@@ -45,7 +46,8 @@ function Dashboard() {
 
 
   const first = tabs[0]?.key ?? "customer";
-  const [tab, setTab] = useState(first);
+  const current = tabs.some((t) => t.key === tab) ? tab : first;
+
 
   return (
     <div className="container-app py-10">

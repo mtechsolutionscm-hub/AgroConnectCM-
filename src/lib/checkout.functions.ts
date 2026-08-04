@@ -44,8 +44,8 @@ const checkoutSchema = z.object({
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["momo_phone"], message: "Numéro Mobile Money requis (8 chiffres min.)" });
     }
   }
-  if (val.fulfillment_mode === "pickup" && val.payment_method === "cod") {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["payment_method"], message: "Le paiement à la livraison n'est pas disponible pour un retrait sur place." });
+  if (val.payment_method === "cod") {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["payment_method"], message: "Le paiement à la livraison est désactivé : les commandes sont validées uniquement après paiement." });
   }
   if (val.fulfillment_mode === "delivery" && !val.delivery_agency_id) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["delivery_agency_id"], message: "Sélectionnez une agence de livraison." });
@@ -232,15 +232,8 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       return { order_id: order.id, status: "paid" as const };
     }
 
-    if (data.payment_method === "cod") {
-      // Order sits at pending_payment until agent signs (they collect cash on delivery).
-      // Commissions still owed — will be debited from seller's sales wallet at settlement.
-      await clearCart(supabase, userId);
-      await supabaseAdmin.from("orders").update({ status: "paid" }).eq("id", order.id);
-      // Platform + coop share fronted from platform wallet, seller pays back at settlement
-      await creditPlatformAndCoop(supabaseAdmin, order.id, platformFee, coopFee, coopId);
-      return { order_id: order.id, status: "cod_pending" as const };
-    }
+    // Paiement à la livraison désactivé : une commande n'est validée qu'après paiement.
+
 
     // momo path
     if (!data.momo_channel || !data.momo_phone) throw new Error("Détails Mobile Money requis");

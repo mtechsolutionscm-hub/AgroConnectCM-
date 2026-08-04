@@ -12,10 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as TrainingsRouteImport } from './routes/trainings'
 import { Route as TrackRouteImport } from './routes/track'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as SellRouteImport } from './routes/sell'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as PrixRouteImport } from './routes/prix'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PointsFocauxRouteImport } from './routes/points-focaux'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as NotificationsRouteImport } from './routes/notifications'
@@ -66,6 +68,11 @@ const TrackRoute = TrackRouteImport.update({
   path: '/track',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SupportRoute = SupportRouteImport.update({
   id: '/support',
   path: '/support',
@@ -84,6 +91,11 @@ const ProfilRoute = ProfilRouteImport.update({
 const PrixRoute = PrixRouteImport.update({
   id: '/prix',
   path: '/prix',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PointsFocauxRoute = PointsFocauxRouteImport.update({
@@ -281,10 +293,12 @@ export interface FileRoutesByFullPath {
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRouteWithChildren
   '/points-focaux': typeof PointsFocauxRoute
+  '/privacy': typeof PrivacyRoute
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/sell': typeof SellRoute
   '/support': typeof SupportRoute
+  '/terms': typeof TermsRoute
   '/track': typeof TrackRoute
   '/trainings': typeof TrainingsRoute
   '/wallet': typeof WalletRouteWithChildren
@@ -323,10 +337,12 @@ export interface FileRoutesByTo {
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/points-focaux': typeof PointsFocauxRoute
+  '/privacy': typeof PrivacyRoute
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/sell': typeof SellRoute
   '/support': typeof SupportRoute
+  '/terms': typeof TermsRoute
   '/track': typeof TrackRoute
   '/trainings': typeof TrainingsRoute
   '/wallet': typeof WalletRouteWithChildren
@@ -367,10 +383,12 @@ export interface FileRoutesById {
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRouteWithChildren
   '/points-focaux': typeof PointsFocauxRoute
+  '/privacy': typeof PrivacyRoute
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/sell': typeof SellRoute
   '/support': typeof SupportRoute
+  '/terms': typeof TermsRoute
   '/track': typeof TrackRoute
   '/trainings': typeof TrainingsRoute
   '/wallet': typeof WalletRouteWithChildren
@@ -412,10 +430,12 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/orders'
     | '/points-focaux'
+    | '/privacy'
     | '/prix'
     | '/profil'
     | '/sell'
     | '/support'
+    | '/terms'
     | '/track'
     | '/trainings'
     | '/wallet'
@@ -454,10 +474,12 @@ export interface FileRouteTypes {
     | '/jobs'
     | '/notifications'
     | '/points-focaux'
+    | '/privacy'
     | '/prix'
     | '/profil'
     | '/sell'
     | '/support'
+    | '/terms'
     | '/track'
     | '/trainings'
     | '/wallet'
@@ -497,10 +519,12 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/orders'
     | '/points-focaux'
+    | '/privacy'
     | '/prix'
     | '/profil'
     | '/sell'
     | '/support'
+    | '/terms'
     | '/track'
     | '/trainings'
     | '/wallet'
@@ -541,10 +565,12 @@ export interface RootRouteChildren {
   NotificationsRoute: typeof NotificationsRoute
   OrdersRoute: typeof OrdersRouteWithChildren
   PointsFocauxRoute: typeof PointsFocauxRoute
+  PrivacyRoute: typeof PrivacyRoute
   PrixRoute: typeof PrixRoute
   ProfilRoute: typeof ProfilRoute
   SellRoute: typeof SellRoute
   SupportRoute: typeof SupportRoute
+  TermsRoute: typeof TermsRoute
   TrackRoute: typeof TrackRoute
   TrainingsRoute: typeof TrainingsRoute
   WalletRoute: typeof WalletRouteWithChildren
@@ -580,6 +606,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TrackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/support': {
       id: '/support'
       path: '/support'
@@ -606,6 +639,13 @@ declare module '@tanstack/react-router' {
       path: '/prix'
       fullPath: '/prix'
       preLoaderRoute: typeof PrixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/points-focaux': {
@@ -929,10 +969,12 @@ const rootRouteChildren: RootRouteChildren = {
   NotificationsRoute: NotificationsRoute,
   OrdersRoute: OrdersRouteWithChildren,
   PointsFocauxRoute: PointsFocauxRoute,
+  PrivacyRoute: PrivacyRoute,
   PrixRoute: PrixRoute,
   ProfilRoute: ProfilRoute,
   SellRoute: SellRoute,
   SupportRoute: SupportRoute,
+  TermsRoute: TermsRoute,
   TrackRoute: TrackRoute,
   TrainingsRoute: TrainingsRoute,
   WalletRoute: WalletRouteWithChildren,

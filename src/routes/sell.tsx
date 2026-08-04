@@ -71,6 +71,7 @@ function SellPage() {
 
   const [form, setForm] = useState<ListingForm>(emptyForm);
   const [submitting, setSubmitting] = useState(false);
+  const [acceptPolicy, setAcceptPolicy] = useState(false);
   const [created, setCreated] = useState<{ id: string; title: string; price_cfa: number } | null>(null);
 
   const { data: myCoops = [] } = useQuery({
@@ -81,6 +82,23 @@ function SellPage() {
       return data ?? [];
     },
   });
+
+  // Taux de commission plateforme (7 % par défaut) — appliqué au moment de la commande.
+  const { data: commissionPct = 7 } = useQuery({
+    queryKey: ["platform-commission-pct"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("platform_settings")
+        .select("platform_commission_pct")
+        .eq("id", true)
+        .single();
+      return Number(data?.platform_commission_pct ?? 7);
+    },
+  });
+
+  const price = Number(form.price_cfa) || 0;
+  const platformFee = Math.round((price * commissionPct) / 100);
+  const sellerNet = Math.max(0, price - platformFee);
 
   const isLivestock = form.category === LIVESTOCK_CATEGORY;
   const ls = useMemo(() => form.livestock_details ?? {}, [form.livestock_details]);
@@ -93,8 +111,10 @@ function SellPage() {
     if (form.weight_kg <= 0) return "Le poids par unité doit être supérieur à 0";
     if (form.is_active && form.image_urls.length < 5) return "Ajoutez au moins 5 photos pour publier l'annonce";
     if (form.image_urls.length > 10) return "Maximum 10 photos par annonce";
+    if (!acceptPolicy) return `Vous devez accepter la politique de vente (commission plateforme de ${commissionPct} %)`;
     return null;
   };
+
 
   const submit = async () => {
     if (!user) return;
@@ -146,10 +166,10 @@ function SellPage() {
           </div>
         </div>
         <div className="shrink-0">
-          <Button size="sm" onClick={submit} disabled={submitting} className="md:hidden">
+          <Button size="sm" onClick={submit} disabled={submitting || !acceptPolicy} className="md:hidden">
             {submitting ? "…" : <><Check className="mr-1 h-4 w-4" /> Publier</>}
           </Button>
-          <Button onClick={submit} disabled={submitting} className="hidden md:flex">
+          <Button onClick={submit} disabled={submitting || !acceptPolicy} className="hidden md:flex">
             {submitting ? "Publication…" : <><Check className="mr-1 h-4 w-4" /> Publier l'annonce</>}
           </Button>
         </div>
@@ -254,7 +274,22 @@ function SellPage() {
                   />
                 </div>
               </div>
+
+              {/* Répartition du prix — commission plateforme */}
+              <div className="mt-4 rounded-xl border border-dashed bg-muted/40 p-3">
+                <p className="text-sm font-semibold">Répartition par unité vendue</p>
+                <dl className="mt-2 space-y-1 text-sm">
+                  <div className="flex justify-between"><dt className="text-muted-foreground">Prix affiché à l'acheteur</dt><dd className="font-medium">{fcfa(price)}</dd></div>
+                  <div className="flex justify-between"><dt className="text-muted-foreground">Commission plateforme ({commissionPct} %)</dt><dd className="font-medium text-destructive">− {fcfa(platformFee)}</dd></div>
+                  <div className="flex justify-between border-t pt-1"><dt className="font-semibold">Vous recevez</dt><dd className="font-bold text-primary">{fcfa(sellerNet)}</dd></div>
+                </dl>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  La commission est prélevée automatiquement au moment de la commande, avant reversement.
+                  Une éventuelle commission coopérative peut s'ajouter si l'annonce est rattachée à une coopérative.
+                </p>
+              </div>
             </Card>
+
 
             {isLivestock && (
               <Card className="p-4 md:p-6">
@@ -316,9 +351,31 @@ function SellPage() {
                     <Label>Commune</Label>
                     <Input value={ls.commune ?? ""} onChange={(e) => setLs({ commune: e.target.value })} />
                   </div>
-                </div>
+              </div>
               </Card>
             )}
+
+            {/* Acceptation de la politique de vente */}
+            <Card className={`p-4 md:p-6 ${acceptPolicy ? "" : "border-primary/50"}`}>
+              <h2 className="mb-3 font-display text-base font-bold md:text-lg">Politique de vente</h2>
+              <label className="flex cursor-pointer items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-1 h-4 w-4 shrink-0 accent-[hsl(var(--primary))]"
+                  checked={acceptPolicy}
+                  onChange={(e) => setAcceptPolicy(e.target.checked)}
+                />
+                <span>
+                  J'accepte que la plateforme prélève une commission de <strong>{commissionPct} %</strong> sur
+                  le prix de chaque article vendu, déduite automatiquement lors de la commande, et je confirme
+                  avoir lu les{" "}
+                  <Link to="/terms" className="text-primary underline" target="_blank">conditions d'utilisation</Link>{" "}
+                  et la{" "}
+                  <Link to="/privacy" className="text-primary underline" target="_blank">politique de confidentialité</Link>.
+                </span>
+              </label>
+            </Card>
+
 
             <Card className="p-4 md:p-6">
               <h2 className="mb-4 font-display text-base font-bold md:text-lg">Options</h2>
@@ -354,7 +411,7 @@ function SellPage() {
       {/* Mobile bottom action bar */}
       {!created && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 p-4 backdrop-blur md:hidden">
-          <Button className="w-full" size="lg" onClick={submit} disabled={submitting}>
+          <Button className="w-full" size="lg" onClick={submit} disabled={submitting || !acceptPolicy}>
             {submitting ? "Publication en cours…" : <><Store className="mr-2 h-4 w-4" /> Publier sur le marché</>}
           </Button>
         </div>

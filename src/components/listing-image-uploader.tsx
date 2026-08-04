@@ -188,10 +188,11 @@ export function ListingImageUploader({ value, onChange, listingId }: Props) {
               Sélectionner des fichiers
             </Button>
             <p className="mt-2 text-xs text-muted-foreground">
-              Entre {MIN_IMAGES} et {MAX_IMAGES} photos · JPG/PNG/WebP · 5 Mo max chacune
+              Entre {MIN_IMAGES} et {MAX_IMAGES} photos · tous formats d'image (JPG, PNG, WebP, HEIC, GIF, AVIF…) · 5 Mo max chacune
             </p>
             <input
-              ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp"
+              ref={inputRef} type="file" accept="image/*"
+
               multiple className="hidden"
               onChange={(e) => e.target.files && uploadFiles(e.target.files)}
             />

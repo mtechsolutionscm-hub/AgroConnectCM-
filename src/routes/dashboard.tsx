@@ -60,8 +60,8 @@ function Dashboard() {
         <div className="flex flex-wrap items-center gap-2">
           {roles.map((r) => <Badge key={r} variant="outline">{r}</Badge>)}
           {!isAdmin && (
-            <Button size="sm" onClick={() => setTab("farmer")}>
-              <Plus className="mr-1 h-4 w-4" /> Vendre un produit
+            <Button asChild size="sm">
+              <Link to="/sell"><Plus className="mr-1 h-4 w-4" /> Vendre un produit</Link>
             </Button>
           )}
           <Button asChild variant="outline" size="sm"><Link to="/cms">Gérer mon contenu →</Link></Button>

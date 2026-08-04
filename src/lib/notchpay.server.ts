@@ -114,7 +114,7 @@ export async function finalizeNotchpayReference(
         await supabaseAdmin.rpc("log_order_event", {
           _order: pendingTx.related_order_id,
           _kind: "payment_amount_mismatch",
-          _actor: null,
+          _actor: null as unknown as string,
           _actor_role: "system",
           _message: `Montant encaissé incohérent — attendu ${expectedTotal} FCFA, reçu ${Number.isFinite(providerAmount) ? providerAmount : chargedAmount} FCFA. Commande non validée.`,
           _meta: {

@@ -17,6 +17,8 @@ import { Package, TrendingUp, Users, ShieldCheck, Plus, Trash2, Truck, Factory, 
 import { toast } from "sonner";
 
 import { RedirectRoles } from "@/components/redirect-roles";
+import { ListingImageUploader } from "@/components/listing-image-uploader";
+
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({ meta: [{ title: "Tableau de bord — AgroConnect" }] }),

@@ -108,7 +108,32 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       throw new Error("Un seul vendeur par commande pour l'instant. Créez plusieurs commandes.");
     }
     const sellerId = [...sellers][0] as string;
-    const coopId = (cart[0] as any).listings?.cooperative_id as string | null;
+    let coopId = (cart[0] as any).listings?.cooperative_id as string | null;
+
+    // Vendeur individuel : on vérifie qu'il n'appartient réellement à aucune
+    // coopérative avant d'appliquer le barème « individuel » (plateforme seule).
+    // S'il est membre actif (ou propriétaire) d'une coopérative, la part coop
+    // s'applique quand même, même si l'annonce n'était pas rattachée.
+    if (!coopId) {
+      const [{ data: membership }, { data: owned }] = await Promise.all([
+        supabase
+          .from("cooperative_members")
+          .select("cooperative_id")
+          .eq("user_id", sellerId)
+          .is("removed_at", null)
+          .limit(1)
+          .maybeSingle(),
+        supabase
+          .from("cooperatives")
+          .select("id")
+          .eq("owner_id", sellerId)
+          .limit(1)
+          .maybeSingle(),
+      ]);
+      coopId = ((membership as any)?.cooperative_id ?? (owned as any)?.id ?? null) as string | null;
+    }
+    const sellerRegime: "cooperative" | "individuel" = coopId ? "cooperative" : "individuel";
+
 
     const subtotal = cart.reduce(
       (s: number, c: any) => s + c.quantity * (c.listings?.price_cfa ?? 0),

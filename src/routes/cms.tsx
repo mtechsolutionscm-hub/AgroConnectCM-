@@ -1380,16 +1380,22 @@ function AdminTrainings() {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Partial<Training>>({});
   const [creating, setCreating] = useState(false);
-  const empty: Partial<Training> = { title: "", description: "", category: CATEGORIES[0], duration_min: 30, is_published: true };
+  const empty: Partial<Training> = { title: "", description: "", category: CATEGORIES[0], duration_min: 30, is_published: true, content_url: "" };
   const [newRow, setNewRow] = useState<Partial<Training>>(empty);
 
   const { user } = useAuth();
   const { data: modules = [] } = useQuery({
     queryKey: ["cms-trainings"],
     queryFn: async () => {
-      const { data } = await supabase.from("training_modules").select("id,title,description,category,duration_min,is_published").order("created_at", { ascending: false });
+      const { data } = await supabase.from("training_modules").select("id,title,description,category,duration_min,is_published,content_url").order("created_at", { ascending: false });
       return (data ?? []) as Training[];
     },
+  });
+
+  const { data: enrollments = [] } = useQuery({
+    queryKey: ["cms-trainings-enroll"],
+    queryFn: async () => ((await supabase.from("training_enrollments")
+      .select("id,module_id,completed_at")).data ?? []) as { id: string; module_id: string; completed_at: string | null }[],
   });
 
   const save = async () => {

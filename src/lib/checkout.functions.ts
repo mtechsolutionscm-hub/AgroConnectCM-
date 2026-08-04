@@ -558,6 +558,12 @@ export const chargeCodOrderMomo = createServerFn({ method: "POST" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+    // Montant encaissé = décompte serveur (escrow), jamais la valeur portée par la commande.
+    const expectedTotal = await expectedOrderTotal(supabaseAdmin, order.id);
+    if (Number(order.total_cfa) !== expectedTotal) {
+      throw new Error("Incohérence de montant détectée sur cette commande — encaissement bloqué.");
+    }
+
     // 1. Insert pending row FIRST — guarantees the webhook can match on provider_ref.
     await supabaseAdmin.from("wallet_transactions").insert({
       wallet_id: PLATFORM_WALLET_ID,

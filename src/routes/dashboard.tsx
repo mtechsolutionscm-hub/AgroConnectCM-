@@ -185,12 +185,20 @@ function SellerPanel() {
   const create = async () => {
     if (!user) return;
     if (!form.title.trim()) return toast.error("Titre requis");
-    const payload = { ...form, seller_id: user.id, cooperative_id: form.cooperative_id || null };
+    if (form.image_urls.length < 5) return toast.error("Ajoutez au moins 5 photos");
+    const payload = {
+      ...form,
+      seller_id: user.id,
+      cooperative_id: form.cooperative_id || null,
+      image_urls: form.image_urls,
+      image_url: form.image_urls[0] ?? null,
+    };
     const { error } = await supabase.from("listings").insert(payload);
     if (error) return toast.error(error.message);
     toast.success("Produit publié");
     setOpen(false);
-    setForm({ ...form, title: "", description: "" });
+    setForm({ ...form, title: "", description: "", image_urls: [] });
+
     qc.invalidateQueries({ queryKey: ["my-listings"] });
     qc.invalidateQueries({ queryKey: ["listings"] });
   };

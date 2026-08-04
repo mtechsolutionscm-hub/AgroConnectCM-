@@ -57,6 +57,7 @@ const ACCESS: Record<string, Partial<Record<Role, boolean>>> = {
   "/notifications":{admin: true,  customer: true,  farmer: true,  transformer: true,  transporter: true,  cooperative: true  },
   "/cms":         { admin: true,  customer: false, farmer: false, transformer: false, transporter: false, cooperative: false },
   "/admin":       { admin: true,  customer: false, farmer: false, transformer: false, transporter: false, cooperative: false },
+  "/institution": { admin: true,  customer: false, farmer: false, transformer: false, transporter: false, cooperative: false },
 };
 
 describe("Access matrix — every NAV route is covered", () => {

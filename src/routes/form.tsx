@@ -242,6 +242,8 @@ function FormPage() {
       registration_number: f.registration_number || null,
       registration_doc_url: f.registration_doc_url || null,
       bank_info: f.bank_info || null,
+      members_roster: roster,
+
     });
     setSubmitting(false);
     if (error) return toast.error(error.message);

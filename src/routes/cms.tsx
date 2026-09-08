@@ -13,11 +13,13 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CATEGORIES, fcfa, dateShort, LIVESTOCK_CATEGORY, LIVESTOCK_SPECIES, LIVESTOCK_PURPOSES, type LivestockDetails } from "@/lib/format";
-import { Pencil, Save, Trash2, Check, X, ShieldCheck, Truck, Factory, Users, ShoppingBasket, Sprout, LayoutDashboard, Wallet, Bell, ExternalLink, Download, Upload } from "lucide-react";
+import { Pencil, Save, Trash2, Check, X, ShieldCheck, Truck, Factory, Users, ShoppingBasket, Sprout, LayoutDashboard, Wallet, Bell, ExternalLink, Download, Upload, Sparkles, FileText, Loader2, ChevronDown } from "lucide-react";
 import { parseSheetFile, exportCsv, exportXlsx, downloadTemplate } from "@/lib/spreadsheet";
 import { toast } from "sonner";
 import { ListingImageUploader } from "@/components/listing-image-uploader";
 import { BackofficeShell } from "@/components/backoffice-shell";
+import { useServerFn } from "@tanstack/react-start";
+import { analyzeClimateBulletin, type ParsedClimateAlert } from "@/lib/climate-ai.functions";
 
 
 export const Route = createFileRoute("/cms")({
@@ -1657,3 +1659,169 @@ function TrainingForm({ value, onChange, onSubmit, submitLabel }: { value: Parti
 
 // eslint keeps unused ref happy
 void ({} as AppRole);
+
+/* ---------------- Bulletin climatique : téléversement PDF + analyse IA ---------------- */
+
+type DraftAlert = ParsedClimateAlert & { include: boolean };
+
+function ClimateBulletinImporter({ regions, onPublished }: { regions: string[]; onPublished: () => void }) {
+  const { user } = useAuth();
+  const analyze = useServerFn(analyzeClimateBulletin);
+  const [busy, setBusy] = useState(false);
+  const [fileName, setFileName] = useState("");
+  const [period, setPeriod] = useState("");
+  const [drafts, setDrafts] = useState<DraftAlert[]>([]);
+  const [open, setOpen] = useState<number | null>(0);
+  const [publishing, setPublishing] = useState(false);
+
+  const regionOptions = [...regions, "National"];
+
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 12 * 1024 * 1024) return toast.error("Fichier trop lourd (max 12 Mo)");
+    setBusy(true);
+    setFileName(file.name);
+    try {
+      const dataUrl: string = await new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result));
+        fr.onerror = () => reject(new Error("Lecture impossible"));
+        fr.readAsDataURL(file);
+      });
+      const res = await analyze({ data: { filename: file.name, data_url: dataUrl } });
+      if (!res.alerts.length) throw new Error("Aucune alerte détectée dans ce document");
+      setPeriod(res.period);
+      setDrafts(res.alerts.map((a) => ({ ...a, include: true })));
+      setOpen(0);
+      toast.success(`${res.alerts.length} alerte(s) extraite(s)`);
+    } catch (err: any) {
+      toast.error(err?.message ?? "Analyse impossible");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const patch = (i: number, v: Partial<DraftAlert>) =>
+    setDrafts((d) => d.map((row, idx) => (idx === i ? { ...row, ...v } : row)));
+
+  const publish = async () => {
+    if (!user) return;
+    const selected = drafts.filter((d) => d.include && d.region && d.title);
+    if (!selected.length) return toast.error("Sélectionnez au moins une alerte");
+    setPublishing(true);
+    const { error } = await supabase.from("climate_alerts").insert(
+      selected.map((a) => ({
+        created_by: user.id,
+        region: a.region,
+        title: a.title,
+        message: a.advice ? `${a.message}\n\nConseils aux agriculteurs : ${a.advice}` : a.message,
+        severity: a.severity,
+        starts_at: a.starts_at ? new Date(a.starts_at).toISOString() : new Date().toISOString(),
+        ends_at: a.ends_at ? new Date(a.ends_at).toISOString() : null,
+      })),
+    );
+    setPublishing(false);
+    if (error) return toast.error(error.message);
+    toast.success(`${selected.length} alerte(s) publiée(s)`);
+    setDrafts([]);
+    setFileName("");
+    setPeriod("");
+    onPublished();
+  };
+
+  return (
+    <Card className="mb-4 border-dashed p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="flex items-center gap-2 font-display text-sm font-bold">
+            <Sparkles className="h-4 w-4 text-primary" />Bulletin PDF — analyse automatique
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            Téléversez un bulletin (ONACC, MINADER…) en PDF ou image : l'IA extrait les alertes par région et rédige les conseils aux agriculteurs.
+          </p>
+        </div>
+        <Button size="sm" variant="outline" asChild disabled={busy}>
+          <label className="cursor-pointer">
+            {busy ? <Loader2 className="mr-1 h-4 w-4" /> : <Upload className="mr-1 h-4 w-4" />}
+            {busy ? "Analyse en cours…" : "Téléverser un bulletin"}
+            <input type="file" accept="application/pdf,image/*" className="hidden" onChange={onFile} />
+          </label>
+        </Button>
+      </div>
+
+      {fileName && (
+        <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+          <FileText className="h-3.5 w-3.5" />{fileName}{period ? ` · ${period}` : ""}
+        </p>
+      )}
+
+      {drafts.length > 0 && (
+        <div className="mt-3 space-y-2">
+          {drafts.map((a, i) => (
+            <div key={i} className="rounded-lg border border-border">
+              <div className="flex items-center gap-2 p-2">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 shrink-0 accent-current"
+                  checked={a.include}
+                  onChange={(e) => patch(i, { include: e.target.checked })}
+                  aria-label="Inclure cette alerte"
+                />
+                <button
+                  type="button"
+                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                  onClick={() => setOpen(open === i ? null : i)}
+                >
+                  <Badge variant={a.severity === "critical" ? "destructive" : "secondary"}>{a.severity}</Badge>
+                  <span className="truncate text-sm font-medium">{a.region} — {a.title}</span>
+                  <ChevronDown className={`ml-auto h-4 w-4 shrink-0 transition-transform ${open === i ? "rotate-180" : ""}`} />
+                </button>
+              </div>
+              {open === i && (
+                <div className="grid gap-3 border-t border-border p-3 sm:grid-cols-2">
+                  <div>
+                    <Label>Région</Label>
+                    <Select value={a.region} onValueChange={(v) => patch(i, { region: v })}>
+                      <SelectTrigger><SelectValue placeholder="Choisir" /></SelectTrigger>
+                      <SelectContent>
+                        {regionOptions.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                        {!regionOptions.includes(a.region) && a.region && <SelectItem value={a.region}>{a.region}</SelectItem>}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Sévérité</Label>
+                    <Select value={a.severity} onValueChange={(v) => patch(i, { severity: v as DraftAlert["severity"] })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>{SEVERITIES.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="sm:col-span-2"><Label>Titre</Label><Input value={a.title} onChange={(e) => patch(i, { title: e.target.value })} /></div>
+                  <div className="sm:col-span-2"><Label>Résumé</Label><Textarea rows={3} value={a.message} onChange={(e) => patch(i, { message: e.target.value })} /></div>
+                  <div className="sm:col-span-2">
+                    <Label>Conseils aux agriculteurs</Label>
+                    <Textarea rows={3} value={a.advice} onChange={(e) => patch(i, { advice: e.target.value })} />
+                  </div>
+                  <div>
+                    <Label>Fin (optionnel)</Label>
+                    <Input type="datetime-local" value={toLocalInput(a.ends_at ?? null)} onChange={(e) => patch(i, { ends_at: e.target.value ? new Date(e.target.value).toISOString() : null })} />
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button size="sm" onClick={publish} disabled={publishing}>
+              <Save className="mr-1 h-4 w-4" />{publishing ? "Publication…" : `Publier la sélection (${drafts.filter((d) => d.include).length})`}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => { setDrafts([]); setFileName(""); setPeriod(""); }}>
+              <X className="mr-1 h-4 w-4" />Annuler
+            </Button>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}

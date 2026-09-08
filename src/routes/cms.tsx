@@ -1389,6 +1389,8 @@ function AdminAlerts() {
         </Card>
       )}
 
+      <ClimateBulletinImporter regions={regions.map((r) => r.name)} onPublished={refresh} />
+
       {filtered.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">Aucune alerte.</p>
       ) : (

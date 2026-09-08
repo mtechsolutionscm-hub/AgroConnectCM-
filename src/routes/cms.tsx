@@ -13,7 +13,8 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CATEGORIES, fcfa, dateShort, LIVESTOCK_CATEGORY, LIVESTOCK_SPECIES, LIVESTOCK_PURPOSES, type LivestockDetails } from "@/lib/format";
-import { Pencil, Save, Trash2, Check, X, ShieldCheck, Truck, Factory, Users, ShoppingBasket, Sprout, LayoutDashboard, Wallet, Bell, ExternalLink } from "lucide-react";
+import { Pencil, Save, Trash2, Check, X, ShieldCheck, Truck, Factory, Users, ShoppingBasket, Sprout, LayoutDashboard, Wallet, Bell, ExternalLink, Download, Upload } from "lucide-react";
+import { parseSheetFile, exportCsv, exportXlsx, downloadTemplate } from "@/lib/spreadsheet";
 import { toast } from "sonner";
 import { ListingImageUploader } from "@/components/listing-image-uploader";
 import { BackofficeShell } from "@/components/backoffice-shell";
@@ -1199,71 +1200,231 @@ function AdminJobs() {
   );
 }
 
+type ClimateAlert = {
+  id: string; region: string; title: string; message: string;
+  severity: "info" | "warning" | "critical";
+  starts_at: string; ends_at: string | null;
+};
+
+const SEVERITIES: { value: ClimateAlert["severity"]; label: string }[] = [
+  { value: "info", label: "Info" },
+  { value: "warning", label: "Attention" },
+  { value: "critical", label: "Critique" },
+];
+
+const toLocalInput = (iso: string | null) => (iso ? new Date(iso).toISOString().slice(0, 16) : "");
+
 function AdminAlerts() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [sevFilter, setSevFilter] = useState("all");
+  const [importing, setImporting] = useState(false);
   const empty = { region: "", title: "", message: "", severity: "info", ends_at: "" };
   const [draft, setDraft] = useState<any>(empty);
+
   const { data: rows = [] } = useQuery({
     queryKey: ["cms-admin-alerts"],
-    queryFn: async () => (await supabase.from("climate_alerts")
-      .select("*").order("starts_at", { ascending: false }).limit(200)).data ?? [],
+    queryFn: async () => ((await supabase.from("climate_alerts")
+      .select("*").order("starts_at", { ascending: false }).limit(300)).data ?? []) as ClimateAlert[],
   });
+
+  const { data: regions = [] } = useQuery({
+    queryKey: ["cms-geo-regions"],
+    queryFn: async () => ((await supabase.from("geo_regions").select("name").order("name")).data ?? []) as { name: string }[],
+  });
+
+  const filtered = rows.filter((a) => {
+    if (sevFilter !== "all" && a.severity !== sevFilter) return false;
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return `${a.title} ${a.region} ${a.message}`.toLowerCase().includes(q);
+  });
+
+  const isActive = (a: ClimateAlert) => !a.ends_at || new Date(a.ends_at).getTime() > Date.now();
+
+  const refresh = () => qc.invalidateQueries({ queryKey: ["cms-admin-alerts"] });
+
   const create = async () => {
     if (!user || !draft.region?.trim() || !draft.title?.trim()) return toast.error("Région et titre requis");
     const { error } = await supabase.from("climate_alerts").insert({
       created_by: user.id, region: draft.region, title: draft.title, message: draft.message ?? "",
-      severity: draft.severity ?? "info", ends_at: draft.ends_at || null,
+      severity: draft.severity ?? "info", ends_at: draft.ends_at ? new Date(draft.ends_at).toISOString() : null,
     });
     if (error) return toast.error(error.message);
-    toast.success("Alerte publiée"); setCreating(false); setDraft(empty);
-    qc.invalidateQueries({ queryKey: ["cms-admin-alerts"] });
+    toast.success("Alerte publiée"); setCreating(false); setDraft(empty); refresh();
   };
+
+  const startEdit = (a: ClimateAlert) => {
+    setEditing(a.id);
+    setDraft({ region: a.region, title: a.title, message: a.message ?? "", severity: a.severity, ends_at: toLocalInput(a.ends_at) });
+  };
+
+  const saveEdit = async () => {
+    if (!editing) return;
+    if (!draft.region?.trim() || !draft.title?.trim()) return toast.error("Région et titre requis");
+    const { error } = await supabase.from("climate_alerts").update({
+      region: draft.region, title: draft.title, message: draft.message ?? "",
+      severity: draft.severity, ends_at: draft.ends_at ? new Date(draft.ends_at).toISOString() : null,
+    }).eq("id", editing);
+    if (error) return toast.error(error.message);
+    toast.success("Alerte mise à jour"); setEditing(null); setDraft(empty); refresh();
+  };
+
+  const endNow = async (id: string) => {
+    const { error } = await supabase.from("climate_alerts").update({ ends_at: new Date().toISOString() }).eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success("Alerte clôturée"); refresh();
+  };
+
   const remove = async (id: string) => {
     if (!confirm("Supprimer cette alerte ?")) return;
-    await supabase.from("climate_alerts").delete().eq("id", id);
-    qc.invalidateQueries({ queryKey: ["cms-admin-alerts"] });
+    const { error } = await supabase.from("climate_alerts").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    refresh();
   };
-  return (
-    <Card className="p-5">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="font-display text-lg font-bold">Alertes climat ({rows.length})</h2>
-        <Button size="sm" onClick={() => setCreating((v) => !v)}>{creating ? "Annuler" : "Nouvelle alerte"}</Button>
+
+  const exportRows = () => filtered.map((a) => ({
+    region: a.region, titre: a.title, message: a.message ?? "", severite: a.severity,
+    debut: a.starts_at, fin: a.ends_at ?? "", statut: isActive(a) ? "active" : "terminée",
+  }));
+
+  const onImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    setImporting(true);
+    try {
+      const sheet = await parseSheetFile(file);
+      const payload = sheet.map((r) => {
+        const sev = (r["severite"] ?? r["sévérité"] ?? r["severity"] ?? "info").toLowerCase();
+        const fin = r["fin"] ?? r["ends_at"] ?? "";
+        return {
+          created_by: user.id,
+          region: r["region"] ?? r["région"] ?? "",
+          title: r["titre"] ?? r["title"] ?? "",
+          message: r["message"] ?? "",
+          severity: (["info", "warning", "critical"].includes(sev) ? sev : "info") as ClimateAlert["severity"],
+          ends_at: fin ? new Date(fin).toISOString() : null,
+        };
+      }).filter((r) => r.region && r.title);
+      if (payload.length === 0) throw new Error("Aucune ligne valide (colonnes: region, titre, message, severite, fin)");
+      const { error } = await supabase.from("climate_alerts").insert(payload);
+      if (error) throw new Error(error.message);
+      toast.success(`${payload.length} alerte(s) importée(s)`);
+      refresh();
+    } catch (err: any) {
+      toast.error(err?.message ?? "Import impossible");
+    } finally {
+      setImporting(false);
+      e.target.value = "";
+    }
+  };
+
+  const form = (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div><Label>Région</Label>
+        <Select value={draft.region} onValueChange={(v) => setDraft({ ...draft, region: v })}>
+          <SelectTrigger><SelectValue placeholder="Choisir une région" /></SelectTrigger>
+          <SelectContent>
+            {regions.map((r) => <SelectItem key={r.name} value={r.name}>{r.name}</SelectItem>)}
+            <SelectItem value="National">National</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
+      <div><Label>Sévérité</Label>
+        <Select value={draft.severity} onValueChange={(v) => setDraft({ ...draft, severity: v })}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>{SEVERITIES.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
+        </Select>
+      </div>
+      <div className="sm:col-span-2"><Label>Titre</Label><Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></div>
+      <div className="sm:col-span-2"><Label>Message</Label><Textarea rows={3} value={draft.message} onChange={(e) => setDraft({ ...draft, message: e.target.value })} /></div>
+      <div><Label>Fin (optionnel)</Label><Input type="datetime-local" value={draft.ends_at} onChange={(e) => setDraft({ ...draft, ends_at: e.target.value })} /></div>
+    </div>
+  );
+
+  return (
+    <Card className="p-4 sm:p-5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-lg font-bold">Alertes climat ({filtered.length}/{rows.length})</h2>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={() => downloadTemplate(["region", "titre", "message", "severite", "fin"], "modele-alertes-climat.xlsx")}>
+            <Download className="mr-1 h-4 w-4" />Modèle
+          </Button>
+          <Button size="sm" variant="outline" disabled={filtered.length === 0} onClick={() => exportCsv(exportRows(), "alertes-climat.csv")}>
+            <Download className="mr-1 h-4 w-4" />CSV
+          </Button>
+          <Button size="sm" variant="outline" disabled={filtered.length === 0} onClick={() => exportXlsx(exportRows(), "alertes-climat.xlsx", "Alertes")}>
+            <Download className="mr-1 h-4 w-4" />Excel
+          </Button>
+          <Button size="sm" variant="outline" asChild disabled={importing}>
+            <label className="cursor-pointer">
+              <Upload className="mr-1 h-4 w-4" />{importing ? "Import…" : "Importer"}
+              <input type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={onImport} />
+            </label>
+          </Button>
+          <Button size="sm" onClick={() => { setEditing(null); setDraft(empty); setCreating((v) => !v); }}>
+            {creating ? "Annuler" : "Nouvelle alerte"}
+          </Button>
+        </div>
+      </div>
+
+      <div className="mb-4 flex flex-wrap gap-2">
+        <Input className="max-w-xs" placeholder="Rechercher (titre, région…)" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Select value={sevFilter} onValueChange={setSevFilter}>
+          <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Toutes sévérités</SelectItem>
+            {SEVERITIES.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+
       {creating && (
         <Card className="mb-4 border-primary/30 bg-primary/5 p-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div><Label>Région</Label><Input value={draft.region} onChange={(e) => setDraft({ ...draft, region: e.target.value })} /></div>
-            <div><Label>Sévérité</Label>
-              <Select value={draft.severity} onValueChange={(v) => setDraft({ ...draft, severity: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="info">Info</SelectItem>
-                  <SelectItem value="warning">Alerte</SelectItem>
-                  <SelectItem value="danger">Danger</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="sm:col-span-2"><Label>Titre</Label><Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></div>
-            <div className="sm:col-span-2"><Label>Message</Label><Textarea rows={3} value={draft.message} onChange={(e) => setDraft({ ...draft, message: e.target.value })} /></div>
-            <div><Label>Fin (optionnel)</Label><Input type="datetime-local" value={draft.ends_at} onChange={(e) => setDraft({ ...draft, ends_at: e.target.value })} /></div>
-          </div>
+          {form}
           <Button className="mt-3" onClick={create}><Save className="mr-1 h-4 w-4" />Publier</Button>
         </Card>
       )}
-      <ul className="divide-y divide-border">
-        {rows.map((a: any) => (
-          <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">{a.title} <Badge variant="secondary" className="ml-1">{a.severity}</Badge></p>
-              <p className="text-xs text-muted-foreground">{a.region} · {dateShort(a.starts_at)}{a.ends_at ? ` → ${dateShort(a.ends_at)}` : ""}</p>
-              {a.message && <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{a.message}</p>}
-            </div>
-            <Button variant="ghost" size="icon" onClick={() => remove(a.id)}><Trash2 className="h-4 w-4" /></Button>
-          </li>
-        ))}
-      </ul>
+
+      {filtered.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">Aucune alerte.</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {filtered.map((a) => (
+            <li key={a.id} className="py-3">
+              {editing === a.id ? (
+                <Card className="border-primary/30 bg-primary/5 p-4">
+                  {form}
+                  <div className="mt-3 flex gap-2">
+                    <Button size="sm" onClick={saveEdit}><Save className="mr-1 h-4 w-4" />Enregistrer</Button>
+                    <Button size="sm" variant="ghost" onClick={() => { setEditing(null); setDraft(empty); }}><X className="mr-1 h-4 w-4" />Annuler</Button>
+                  </div>
+                </Card>
+              ) : (
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">
+                      {a.title}
+                      <Badge variant={a.severity === "critical" ? "destructive" : "secondary"} className="ml-2">{a.severity}</Badge>
+                      <Badge variant={isActive(a) ? "default" : "outline"} className="ml-1">{isActive(a) ? "active" : "terminée"}</Badge>
+                    </p>
+                    <p className="text-xs text-muted-foreground">{a.region} · {dateShort(a.starts_at)}{a.ends_at ? ` → ${dateShort(a.ends_at)}` : ""}</p>
+                    {a.message && <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{a.message}</p>}
+                  </div>
+                  <div className="flex gap-1">
+                    <Button variant="ghost" size="icon" onClick={() => { setCreating(false); startEdit(a); }} aria-label="Modifier"><Pencil className="h-4 w-4" /></Button>
+                    {isActive(a) && <Button variant="ghost" size="icon" onClick={() => endNow(a.id)} aria-label="Clôturer"><Check className="h-4 w-4" /></Button>}
+                    <Button variant="ghost" size="icon" onClick={() => remove(a.id)} aria-label="Supprimer"><Trash2 className="h-4 w-4" /></Button>
+                  </div>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   );
 }

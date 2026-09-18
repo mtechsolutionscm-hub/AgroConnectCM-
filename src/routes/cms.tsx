@@ -20,6 +20,7 @@ import { ListingImageUploader } from "@/components/listing-image-uploader";
 import { BackofficeShell } from "@/components/backoffice-shell";
 import { useServerFn } from "@tanstack/react-start";
 import { analyzeClimateBulletin, type ParsedClimateAlert } from "@/lib/climate-ai.functions";
+import { analyzeJobDocument, analyzeTrainingDocument, type ParsedJob, type ParsedTraining } from "@/lib/doc-ai.functions";
 
 
 export const Route = createFileRoute("/cms")({

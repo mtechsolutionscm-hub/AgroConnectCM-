@@ -1238,14 +1238,16 @@ function AdminAlerts() {
     queryFn: async () => ((await supabase.from("geo_regions").select("name").order("name")).data ?? []) as { name: string }[],
   });
 
+  const isActive = (a: ClimateAlert) => !a.ends_at || new Date(a.ends_at).getTime() > Date.now();
+
   const filtered = rows.filter((a) => {
     if (sevFilter !== "all" && a.severity !== sevFilter) return false;
+    if (statusFilter === "active" && !isActive(a)) return false;
+    if (statusFilter === "frozen" && isActive(a)) return false;
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return `${a.title} ${a.region} ${a.message}`.toLowerCase().includes(q);
   });
-
-  const isActive = (a: ClimateAlert) => !a.ends_at || new Date(a.ends_at).getTime() > Date.now();
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["cms-admin-alerts"] });
 

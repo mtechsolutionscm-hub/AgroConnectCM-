@@ -184,7 +184,7 @@ export const MODULES: ModuleDef[] = [
     matches: ["/admin"],
   },
   {
-    id: "institution", path: "/institution", label: "MINADER", icon: Landmark,
+    id: "institution", path: "/institution", label: "Institution", icon: Landmark,
     auth: true, roles: ["institution", "admin"], showInNav: true,
   },
   { id: "profil", path: "/profil", label: "Profil", icon: User, auth: true },

@@ -77,10 +77,10 @@ function InstitutionDashboard() {
   const enabled: string[] = inst?.modules ?? [];
   const has = (m: string) => enabled.includes(m);
 
-  const overview = useQuery({ queryKey: ["inst-overview"], queryFn: () => overviewFn() });
-  const coops = useQuery({ queryKey: ["inst-coops"], queryFn: () => coopsFn() });
-  const apps = useQuery({ queryKey: ["inst-apps"], queryFn: () => appsFn() });
-  const trainings = useQuery({ queryKey: ["inst-trainings"], queryFn: () => trainFn() });
+  const overview = useQuery({ queryKey: ["inst-overview"], queryFn: () => overviewFn(), enabled: has("overview") });
+  const coops = useQuery({ queryKey: ["inst-coops"], queryFn: () => coopsFn(), enabled: has("coops") });
+  const apps = useQuery({ queryKey: ["inst-apps"], queryFn: () => appsFn(), enabled: has("kyc") });
+  const trainings = useQuery({ queryKey: ["inst-trainings"], queryFn: () => trainFn(), enabled: has("trainings") });
   const focals = useQuery({ queryKey: ["inst-focals"], queryFn: () => focalFn(), enabled: has("focal") });
   const prices = useQuery({ queryKey: ["inst-prices"], queryFn: () => pricesFn(), enabled: has("prices") });
   const climate = useQuery({ queryKey: ["inst-climate"], queryFn: () => climateFn(), enabled: has("climate") });

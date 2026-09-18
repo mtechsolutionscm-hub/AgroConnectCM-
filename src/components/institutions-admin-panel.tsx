@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Landmark, Plus, Trash2, Users, Check, Pencil } from "lucide-react";
+import { Landmark, Plus, Trash2, Users, Check, Pencil, KeyRound, Copy, ExternalLink } from "lucide-react";
 import {
   INSTITUTION_MODULES, INSTITUTION_KINDS, INSTITUTION_PRESETS,
   DEFAULT_INSTITUTION_MODULES, slugify,
@@ -18,7 +18,7 @@ import {
 } from "@/lib/institution-modules";
 import {
   listInstitutions, upsertInstitution, deleteInstitution, setInstitutionModules,
-  listInstitutionMembers, addInstitutionMember, removeInstitutionMember,
+  listInstitutionMembers, addInstitutionMember, removeInstitutionMember, createInstitutionAccount,
 } from "@/lib/institutions-admin.functions";
 
 type Form = {
@@ -174,6 +174,9 @@ export function InstitutionsAdminPanel() {
             </div>
 
             <div className="flex flex-wrap gap-2">
+              <Button asChild size="sm">
+                <a href="/institution-login" target="_blank" rel="noreferrer"><ExternalLink className="mr-1 h-3.5 w-3.5" />Page d’accès</a>
+              </Button>
               <Button size="sm" variant="outline" onClick={() => edit(i)}>
                 <Pencil className="mr-1 h-3.5 w-3.5" />Modifier
               </Button>
@@ -304,9 +307,12 @@ function MembersDialog({ institution, onClose }: { institution: { id: string; na
   const qc = useQueryClient();
   const listFn = useServerFn(listInstitutionMembers);
   const addFn = useServerFn(addInstitutionMember);
+  const createAccountFn = useServerFn(createInstitutionAccount);
   const rmFn = useServerFn(removeInstitutionMember);
   const [email, setEmail] = useState("");
+  const [fullName, setFullName] = useState("");
   const [role, setRole] = useState("agent");
+  const [issued, setIssued] = useState<{ email: string; password: string; login_url: string } | null>(null);
 
   const members = useQuery({
     queryKey: ["inst-members", institution.id],
@@ -320,6 +326,21 @@ function MembersDialog({ institution, onClose }: { institution: { id: string; na
       setEmail("");
       qc.invalidateQueries({ queryKey: ["inst-members", institution.id] });
       qc.invalidateQueries({ queryKey: ["admin-institutions"] });
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const createAccount = useMutation({
+    mutationFn: () => createAccountFn({
+      data: { institution_id: institution.id, email: email.trim(), full_name: fullName.trim(), role: role as "agent" | "analyste" | "responsable" },
+    }),
+    onSuccess: (result) => {
+      setIssued(result);
+      setEmail("");
+      setFullName("");
+      qc.invalidateQueries({ queryKey: ["inst-members", institution.id] });
+      qc.invalidateQueries({ queryKey: ["admin-institutions"] });
+      toast.success("Compte institutionnel créé");
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -338,8 +359,21 @@ function MembersDialog({ institution, onClose }: { institution: { id: string; na
       <DialogContent className="sm:max-w-lg">
         <DialogHeader><DialogTitle>Comptes — {institution.name}</DialogTitle></DialogHeader>
 
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Input placeholder="email@institution.cm" value={email} onChange={(e) => setEmail(e.target.value)} />
+        {issued && (
+          <Card className="border-primary/30 bg-primary/5 p-4">
+            <div className="mb-2 flex items-center gap-2 font-semibold"><KeyRound className="h-4 w-4 text-primary" />Identifiants temporaires</div>
+            <p className="text-xs text-muted-foreground">Copiez-les maintenant. Le mot de passe ne sera plus affiché après fermeture.</p>
+            <div className="mt-3 space-y-2 text-sm">
+              <CredentialRow label="Lien" value={issued.login_url} />
+              <CredentialRow label="Identifiant" value={issued.email} />
+              <CredentialRow label="Mot de passe" value={issued.password} />
+            </div>
+          </Card>
+        )}
+
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Input placeholder="Nom complet" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+          <Input type="email" placeholder="email@institution.cm" value={email} onChange={(e) => setEmail(e.target.value)} />
           <select
             className="h-10 rounded-md border bg-background px-3 text-sm"
             value={role} onChange={(e) => setRole(e.target.value)}
@@ -348,7 +382,12 @@ function MembersDialog({ institution, onClose }: { institution: { id: string; na
             <option value="analyste">Analyste</option>
             <option value="responsable">Responsable</option>
           </select>
-          <Button disabled={!email.trim() || add.isPending} onClick={() => add.mutate()}>Ajouter</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={!email.trim() || !fullName.trim() || createAccount.isPending} onClick={() => createAccount.mutate()}>
+              <KeyRound className="mr-1 h-4 w-4" />Créer avec mot de passe
+            </Button>
+            <Button variant="outline" disabled={!email.trim() || add.isPending} onClick={() => add.mutate()}>Inviter un compte existant</Button>
+          </div>
         </div>
 
         <div className="space-y-2">
@@ -369,5 +408,18 @@ function MembersDialog({ institution, onClose }: { institution: { id: string; na
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function CredentialRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="grid grid-cols-[5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-md border bg-background p-2">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <code className="min-w-0 truncate text-xs">{value}</code>
+      <Button type="button" size="icon" variant="ghost" aria-label={`Copier ${label}`} onClick={async () => {
+        await navigator.clipboard.writeText(value);
+        toast.success(`${label} copié`);
+      }}><Copy className="h-4 w-4" /></Button>
+    </div>
   );
 }

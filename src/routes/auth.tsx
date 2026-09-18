@@ -7,10 +7,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
-import { AlertCircle, Leaf } from "lucide-react";
+import { AlertCircle, Landmark, Leaf } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
-  head: () => ({ meta: [{ title: "Connexion — AgroConnect" }, { name: "description", content: "Rejoignez AgroConnect pour vendre, acheter et gérer votre coopérative agricole." }] }),
+  head: () => ({ meta: [
+    { title: "Connexion — AgroConnect" },
+    { name: "description", content: "Connectez-vous à AgroConnect pour vendre, acheter et gérer vos activités agricoles." },
+    { property: "og:title", content: "Connexion — AgroConnect" },
+    { property: "og:description", content: "Accédez à votre espace AgroConnect." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: AuthPage,
 });
 
@@ -159,6 +166,9 @@ function AuthPage() {
         <p className="mt-4 text-center text-xs text-muted-foreground">
           <Link to="/">Continuer sans se connecter</Link>
         </p>
+        <Button asChild variant="ghost" className="mt-2 w-full">
+          <Link to="/institution-login"><Landmark className="mr-2 h-4 w-4" />Accès institutionnel</Link>
+        </Button>
       </Card>
     </div>
   );

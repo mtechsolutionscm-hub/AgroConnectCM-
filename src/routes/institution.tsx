@@ -144,6 +144,12 @@ function InstitutionDashboard() {
 
       {myInst.isLoading ? (
         <Card className="p-6 text-center text-sm text-muted-foreground">Chargement de votre espace…</Card>
+      ) : myInst.isError ? (
+        <Card className="border-destructive/30 p-6 text-center">
+          <p className="font-semibold text-destructive">Accès institutionnel indisponible</p>
+          <p className="mt-1 text-sm text-muted-foreground">{myInst.error instanceof Error ? myInst.error.message : "Contactez l’administrateur AgroConnect."}</p>
+          <Button asChild variant="outline" className="mt-4"><a href="/institution-login">Changer de compte</a></Button>
+        </Card>
       ) : !inst ? (
         <Card className="p-6 text-center text-sm text-muted-foreground">
           Votre compte n'est rattaché à aucune institution. Contactez l'administrateur AgroConnect.

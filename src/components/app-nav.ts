@@ -1,4 +1,4 @@
-import { Leaf, ShoppingBasket, User, Plus, ShoppingCart } from "lucide-react";
+import { Leaf, ShoppingBasket, User, Plus, ShoppingCart, Landmark, Bell } from "lucide-react";
 import {
   MODULES, isModuleAllowed as isAllowedModule,
   BUYER_ROLES, type Role, type ModuleDef,
@@ -62,7 +62,14 @@ export const MOBILE_BOTTOM: NavItem[] = [
 ];
 
 export function bottomNavForUser(
-  _isAuthenticated: boolean, _roles: Role[],
+  isAuthenticated: boolean, roles: Role[],
 ): NavItem[] {
+  if (isAuthenticated && hasAny(roles, ["institution"])) {
+    return [
+      { to: "/institution", label: "Institution", icon: Landmark, auth: true },
+      { to: "/notifications", label: "Alertes", icon: Bell, auth: true },
+      { to: "/profil", label: "Profil", icon: User, auth: true },
+    ];
+  }
   return MOBILE_BOTTOM;
 }

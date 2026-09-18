@@ -35,11 +35,19 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { AdminOverview } from "@/components/admin-overview";
 import { AdminListings } from "@/components/admin-listings";
 import { InstitutionsAdminPanel } from "@/components/institutions-admin-panel";
+import { AdminAlerts } from "@/routes/cms";
 
 
 
 export const Route = createFileRoute("/admin")({
-  head: () => ({ meta: [{ title: "Administration — AgroConnect" }] }),
+  head: () => ({ meta: [
+    { title: "Administration — AgroConnect" },
+    { name: "description", content: "Gestion des contenus, institutions, utilisateurs, commandes et finances AgroConnect." },
+    { property: "og:title", content: "Administration — AgroConnect" },
+    { property: "og:description", content: "Gestion des contenus, institutions, utilisateurs, commandes et finances AgroConnect." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: AdminPage,
 });
 
@@ -312,6 +320,7 @@ function AdminPage() {
             <TabsTrigger value="ledger"><FileText className="mr-1 h-4 w-4" />Grand livre</TabsTrigger>
             <TabsTrigger value="wallets"><Wallet className="mr-1 h-4 w-4" />Portefeuilles</TabsTrigger>
             <TabsTrigger value="institutions"><Landmark className="mr-1 h-4 w-4" />Institutions</TabsTrigger>
+            <TabsTrigger value="climate"><AlertTriangle className="mr-1 h-4 w-4" />Climat</TabsTrigger>
             <TabsTrigger value="settings"><Settings2 className="mr-1 h-4 w-4" />Paramètres</TabsTrigger>
             <TabsTrigger value="notifications"><Radio className="mr-1 h-4 w-4" />Notifications</TabsTrigger>
 
@@ -337,6 +346,10 @@ function AdminPage() {
 
         <TabsContent value="institutions" className="mt-4">
           <InstitutionsAdminPanel />
+        </TabsContent>
+
+        <TabsContent value="climate" className="mt-4">
+          <AdminAlerts />
         </TabsContent>
 
         <TabsContent value="settings">

@@ -141,7 +141,9 @@ export const addInstitutionMember = createServerFn({ method: "POST" })
     let userId = profile?.id as string | undefined;
     if (!userId) {
       const { data: invited, error: inviteErr } =
-        await supabaseAdmin.auth.admin.inviteUserByEmail(data.email);
+        await supabaseAdmin.auth.admin.inviteUserByEmail(data.email, {
+          redirectTo: "https://agroconnectcm.com/institution-login",
+        });
       if (inviteErr) throw new Error(inviteErr.message);
       userId = invited.user?.id;
     }
@@ -159,13 +161,89 @@ export const addInstitutionMember = createServerFn({ method: "POST" })
     return { ok: true, user_id: userId };
   });
 
+const createAccountSchema = z.object({
+  institution_id: z.string().uuid(),
+  email: z.string().email(),
+  full_name: z.string().min(2).max(120),
+  role: z.enum(["agent", "analyste", "responsable"]),
+});
+
+/** Crée un compte institutionnel confirmé et retourne le mot de passe temporaire une seule fois. */
+export const createInstitutionAccount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => createAccountSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: institution } = await supabaseAdmin
+      .from("institutions")
+      .select("id, name, is_active")
+      .eq("id", data.institution_id)
+      .maybeSingle();
+    if (!institution) throw new Error("Institution introuvable");
+    if (!institution.is_active) throw new Error("Activez l’institution avant de créer un accès");
+
+    const { randomBytes } = await import("node:crypto");
+    const temporaryPassword = `AgC-${randomBytes(9).toString("base64url")}`;
+    const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
+      email: data.email,
+      password: temporaryPassword,
+      email_confirm: true,
+      user_metadata: { full_name: data.full_name, institution_name: institution.name },
+    });
+    if (createError) throw new Error(createError.message);
+    const userId = created.user?.id;
+    if (!userId) throw new Error("Le compte n’a pas pu être créé");
+
+    const { error: membershipError } = await (supabaseAdmin as any)
+      .from("institution_members")
+      .upsert(
+        { institution_id: data.institution_id, user_id: userId, role: data.role },
+        { onConflict: "institution_id,user_id" },
+      );
+    if (membershipError) {
+      await supabaseAdmin.auth.admin.deleteUser(userId);
+      throw new Error(membershipError.message);
+    }
+
+    const { error: roleError } = await supabaseAdmin.from("user_roles")
+      .upsert({ user_id: userId, role: "institution" as any }, { onConflict: "user_id,role" });
+    if (roleError) {
+      await supabaseAdmin.auth.admin.deleteUser(userId);
+      throw new Error(roleError.message);
+    }
+
+    return {
+      ok: true,
+      email: data.email,
+      password: temporaryPassword,
+      institution_name: institution.name,
+      login_url: "https://agroconnectcm.com/institution-login",
+    };
+  });
+
 export const removeInstitutionMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase, context.userId);
-    const { error } = await (context.supabase as any)
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: membership } = await (supabaseAdmin as any)
+      .from("institution_members").select("user_id").eq("id", data.id).maybeSingle();
+    if (!membership) throw new Error("Compte institutionnel introuvable");
+
+    const { error } = await (supabaseAdmin as any)
       .from("institution_members").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
+
+    const { count } = await (supabaseAdmin as any)
+      .from("institution_members")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", membership.user_id);
+    if (!count) {
+      await supabaseAdmin.from("user_roles")
+        .delete().eq("user_id", membership.user_id).eq("role", "institution" as any);
+    }
     return { ok: true };
   });

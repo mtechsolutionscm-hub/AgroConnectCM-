@@ -31,6 +31,7 @@ const ROLES: Role[] = [
   "transformer",
   "transporter",
   "cooperative",
+  "institution",
 ];
 
 const byPath = (path: string): NavItem => {
@@ -42,7 +43,7 @@ const byPath = (path: string): NavItem => {
 // Expected allow-matrix. true = role may access, false = must be denied.
 // Keys are NAV.to paths; every NAV entry must appear.
 const ACCESS: Record<string, Partial<Record<Role, boolean>>> = {
-  "/":            { admin: false, customer: true,  farmer: true,  transformer: true,  transporter: false, cooperative: true  },
+  "/":            { admin: false, customer: true,  farmer: true,  transformer: true,  transporter: false, cooperative: true, institution: false },
   "/prix":        { admin: true,  customer: true,  farmer: true,  transformer: true,  transporter: true,  cooperative: true  },
   "/agribot":     { admin: false, customer: false, farmer: true,  transformer: true,  transporter: false, cooperative: true  },
   "/alerts":      { admin: true,  customer: false, farmer: true,  transformer: true,  transporter: true,  cooperative: true  },
@@ -54,10 +55,10 @@ const ACCESS: Record<string, Partial<Record<Role, boolean>>> = {
   "/orders":      { admin: false, customer: true,  farmer: true,  transformer: true,  transporter: false, cooperative: true  },
   "/deliveries":  { admin: true,  customer: false, farmer: false, transformer: false, transporter: true,  cooperative: false },
   "/dashboard":   { admin: false, customer: true,  farmer: true,  transformer: true,  transporter: true,  cooperative: true  },
-  "/notifications":{admin: true,  customer: true,  farmer: true,  transformer: true,  transporter: true,  cooperative: true  },
+  "/notifications":{admin: true,  customer: true,  farmer: true,  transformer: true,  transporter: true,  cooperative: true, institution: true },
   "/cms":         { admin: true,  customer: false, farmer: false, transformer: false, transporter: false, cooperative: false },
   "/admin":       { admin: true,  customer: false, farmer: false, transformer: false, transporter: false, cooperative: false },
-  "/institution": { admin: true,  customer: false, farmer: false, transformer: false, transporter: false, cooperative: false },
+  "/institution": { admin: true,  customer: false, farmer: false, transformer: false, transporter: false, cooperative: false, institution: true },
 };
 
 describe("Access matrix — every NAV route is covered", () => {
@@ -141,10 +142,16 @@ describe("bottomNavForUser — mobile bar fixed for all users", () => {
     expect(items).toEqual(["/", "/sell", "/profil", "/cart"]);
   });
 
-  it.each(ROLES)("role %s gets the same fixed quick actions", (role) => {
+  it.each(ROLES.filter((role) => role !== "institution"))("role %s gets the same fixed quick actions", (role) => {
     const items = bottomNavForUser(true, [role]).map((n) => n.to);
     expect(items).toHaveLength(4);
     expect(items).toEqual(["/", "/sell", "/profil", "/cart"]);
+  });
+
+  it("gives institution accounts their dedicated quick actions", () => {
+    expect(bottomNavForUser(true, ["institution"]).map((n) => n.to)).toEqual([
+      "/institution", "/notifications", "/profil",
+    ]);
   });
 });
 

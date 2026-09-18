@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
+import { randomBytes } from "node:crypto";
 
 async function assertAdmin(supabase: any, userId: string) {
   const { data } = await supabase
@@ -157,6 +158,67 @@ export const addInstitutionMember = createServerFn({ method: "POST" })
       .upsert({ user_id: userId, role: "institution" as any }, { onConflict: "user_id,role" });
 
     return { ok: true, user_id: userId };
+  });
+
+const createAccountSchema = z.object({
+  institution_id: z.string().uuid(),
+  email: z.string().email(),
+  full_name: z.string().min(2).max(120),
+  role: z.enum(["agent", "analyste", "responsable"]),
+});
+
+/** Crée un compte institutionnel confirmé et retourne le mot de passe temporaire une seule fois. */
+export const createInstitutionAccount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => createAccountSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: institution } = await supabaseAdmin
+      .from("institutions")
+      .select("id, name, is_active")
+      .eq("id", data.institution_id)
+      .maybeSingle();
+    if (!institution) throw new Error("Institution introuvable");
+    if (!institution.is_active) throw new Error("Activez l’institution avant de créer un accès");
+
+    const temporaryPassword = `AgC-${randomBytes(9).toString("base64url")}`;
+    const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
+      email: data.email,
+      password: temporaryPassword,
+      email_confirm: true,
+      user_metadata: { full_name: data.full_name, institution_name: institution.name },
+    });
+    if (createError) throw new Error(createError.message);
+    const userId = created.user?.id;
+    if (!userId) throw new Error("Le compte n’a pas pu être créé");
+
+    const { error: membershipError } = await (supabaseAdmin as any)
+      .from("institution_members")
+      .upsert(
+        { institution_id: data.institution_id, user_id: userId, role: data.role },
+        { onConflict: "institution_id,user_id" },
+      );
+    if (membershipError) {
+      await supabaseAdmin.auth.admin.deleteUser(userId);
+      throw new Error(membershipError.message);
+    }
+
+    const { error: roleError } = await supabaseAdmin.from("user_roles")
+      .upsert({ user_id: userId, role: "institution" as any }, { onConflict: "user_id,role" });
+    if (roleError) {
+      await supabaseAdmin.auth.admin.deleteUser(userId);
+      throw new Error(roleError.message);
+    }
+
+    return {
+      ok: true,
+      email: data.email,
+      password: temporaryPassword,
+      institution_name: institution.name,
+      login_url: "https://agroconnectcm.com/institution-login",
+    };
   });
 
 export const removeInstitutionMember = createServerFn({ method: "POST" })

@@ -22,6 +22,7 @@ import { Route as PointsFocauxRouteImport } from './routes/points-focaux'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as JobsRouteImport } from './routes/jobs'
+import { Route as InstitutionLoginRouteImport } from './routes/institution-login'
 import { Route as InstitutionRouteImport } from './routes/institution'
 import { Route as GicDashboardRouteImport } from './routes/gic-dashboard'
 import { Route as FormRouteImport } from './routes/form'
@@ -116,6 +117,11 @@ const NotificationsRoute = NotificationsRouteImport.update({
 const JobsRoute = JobsRouteImport.update({
   id: '/jobs',
   path: '/jobs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InstitutionLoginRoute = InstitutionLoginRouteImport.update({
+  id: '/institution-login',
+  path: '/institution-login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InstitutionRoute = InstitutionRouteImport.update({
@@ -289,6 +295,7 @@ export interface FileRoutesByFullPath {
   '/form': typeof FormRoute
   '/gic-dashboard': typeof GicDashboardRoute
   '/institution': typeof InstitutionRoute
+  '/institution-login': typeof InstitutionLoginRoute
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRouteWithChildren
@@ -334,6 +341,7 @@ export interface FileRoutesByTo {
   '/form': typeof FormRoute
   '/gic-dashboard': typeof GicDashboardRoute
   '/institution': typeof InstitutionRoute
+  '/institution-login': typeof InstitutionLoginRoute
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/points-focaux': typeof PointsFocauxRoute
@@ -379,6 +387,7 @@ export interface FileRoutesById {
   '/form': typeof FormRoute
   '/gic-dashboard': typeof GicDashboardRoute
   '/institution': typeof InstitutionRoute
+  '/institution-login': typeof InstitutionLoginRoute
   '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRouteWithChildren
@@ -426,6 +435,7 @@ export interface FileRouteTypes {
     | '/form'
     | '/gic-dashboard'
     | '/institution'
+    | '/institution-login'
     | '/jobs'
     | '/notifications'
     | '/orders'
@@ -471,6 +481,7 @@ export interface FileRouteTypes {
     | '/form'
     | '/gic-dashboard'
     | '/institution'
+    | '/institution-login'
     | '/jobs'
     | '/notifications'
     | '/points-focaux'
@@ -515,6 +526,7 @@ export interface FileRouteTypes {
     | '/form'
     | '/gic-dashboard'
     | '/institution'
+    | '/institution-login'
     | '/jobs'
     | '/notifications'
     | '/orders'
@@ -561,6 +573,7 @@ export interface RootRouteChildren {
   FormRoute: typeof FormRoute
   GicDashboardRoute: typeof GicDashboardRoute
   InstitutionRoute: typeof InstitutionRoute
+  InstitutionLoginRoute: typeof InstitutionLoginRoute
   JobsRoute: typeof JobsRoute
   NotificationsRoute: typeof NotificationsRoute
   OrdersRoute: typeof OrdersRouteWithChildren
@@ -674,6 +687,13 @@ declare module '@tanstack/react-router' {
       path: '/jobs'
       fullPath: '/jobs'
       preLoaderRoute: typeof JobsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/institution-login': {
+      id: '/institution-login'
+      path: '/institution-login'
+      fullPath: '/institution-login'
+      preLoaderRoute: typeof InstitutionLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/institution': {
@@ -965,6 +985,7 @@ const rootRouteChildren: RootRouteChildren = {
   FormRoute: FormRoute,
   GicDashboardRoute: GicDashboardRoute,
   InstitutionRoute: InstitutionRoute,
+  InstitutionLoginRoute: InstitutionLoginRoute,
   JobsRoute: JobsRoute,
   NotificationsRoute: NotificationsRoute,
   OrdersRoute: OrdersRouteWithChildren,

@@ -55,7 +55,7 @@ const ACCESS: Record<string, Partial<Record<Role, boolean>>> = {
   "/orders":      { admin: false, customer: true,  farmer: true,  transformer: true,  transporter: false, cooperative: true  },
   "/deliveries":  { admin: true,  customer: false, farmer: false, transformer: false, transporter: true,  cooperative: false },
   "/dashboard":   { admin: false, customer: true,  farmer: true,  transformer: true,  transporter: true,  cooperative: true  },
-  "/notifications":{admin: true,  customer: true,  farmer: true,  transformer: true,  transporter: true,  cooperative: true  },
+  "/notifications":{admin: true,  customer: true,  farmer: true,  transformer: true,  transporter: true,  cooperative: true, institution: true },
   "/cms":         { admin: true,  customer: false, farmer: false, transformer: false, transporter: false, cooperative: false },
   "/admin":       { admin: true,  customer: false, farmer: false, transformer: false, transporter: false, cooperative: false },
   "/institution": { admin: true,  customer: false, farmer: false, transformer: false, transporter: false, cooperative: false, institution: true },

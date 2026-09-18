@@ -65,6 +65,7 @@ export const MODULES: ModuleDef[] = [
   },
   {
     id: "prix", path: "/prix", label: "Prix marché", icon: TrendingUp, showInNav: true,
+    hideForRoles: ["institution"],
   },
   {
     id: "agribot", path: "/agribot", label: "AgriBot", icon: Sparkles,
@@ -82,7 +83,7 @@ export const MODULES: ModuleDef[] = [
   },
   {
     id: "trainings", path: "/trainings", label: "Formations", icon: GraduationCap,
-    hideForRoles: ["admin"], showInNav: true,
+    hideForRoles: ["admin", "institution"], showInNav: true,
     prefetch: ({ qc }) => qc.prefetchQuery({
       queryKey: ["trainings"], staleTime: STALE,
       queryFn: async () => (await supabase.from("training_modules")
@@ -91,7 +92,7 @@ export const MODULES: ModuleDef[] = [
   },
   {
     id: "jobs", path: "/jobs", label: "Emplois", icon: Briefcase,
-    hideForRoles: ["admin"], showInNav: true,
+    hideForRoles: ["admin", "institution"], showInNav: true,
     prefetch: ({ qc }) => qc.prefetchQuery({
       queryKey: ["jobs"], staleTime: STALE,
       queryFn: async () => (await supabase.from("jobs").select("*")
@@ -100,7 +101,7 @@ export const MODULES: ModuleDef[] = [
   },
   {
     id: "coops", path: "/cooperatives", label: "Coopératives", icon: Users,
-    hideForRoles: ["admin", "transporter"], showInNav: true,
+    hideForRoles: ["admin", "transporter", "institution"], showInNav: true,
     prefetch: ({ qc }) => qc.prefetchQuery({
       queryKey: ["coops"], staleTime: STALE,
       queryFn: async () => (await supabase.from("cooperatives").select("*")
@@ -113,7 +114,7 @@ export const MODULES: ModuleDef[] = [
   },
   {
     id: "wallet", path: "/wallet", label: "Portefeuille", icon: PiggyBank,
-    auth: true, hideForRoles: ["admin"], showInNav: true,
+    auth: true, hideForRoles: ["admin", "institution"], showInNav: true,
     prefetch: ({ qc, userId }) => qc.prefetchQuery({
       queryKey: ["wallets", userId, "user"], staleTime: STALE,
       queryFn: async () => (await supabase.from("wallets").select("*")
@@ -153,7 +154,7 @@ export const MODULES: ModuleDef[] = [
   },
   {
     id: "dashboard", path: "/dashboard", label: "Espace", icon: LayoutDashboard,
-    auth: true, hideForRoles: ["admin"], showInNav: true,
+    auth: true, hideForRoles: ["admin", "institution"], showInNav: true,
     prefetch: ({ qc, userId, roles }) => {
       if (hasAny(roles, SELLER_ROLES)) {
         return qc.prefetchQuery({

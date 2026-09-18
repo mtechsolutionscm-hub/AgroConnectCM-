@@ -141,7 +141,9 @@ export const addInstitutionMember = createServerFn({ method: "POST" })
     let userId = profile?.id as string | undefined;
     if (!userId) {
       const { data: invited, error: inviteErr } =
-        await supabaseAdmin.auth.admin.inviteUserByEmail(data.email);
+        await supabaseAdmin.auth.admin.inviteUserByEmail(data.email, {
+          redirectTo: "https://agroconnectcm.com/institution-login",
+        });
       if (inviteErr) throw new Error(inviteErr.message);
       userId = invited.user?.id;
     }
@@ -226,8 +228,22 @@ export const removeInstitutionMember = createServerFn({ method: "POST" })
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase, context.userId);
-    const { error } = await (context.supabase as any)
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: membership } = await (supabaseAdmin as any)
+      .from("institution_members").select("user_id").eq("id", data.id).maybeSingle();
+    if (!membership) throw new Error("Compte institutionnel introuvable");
+
+    const { error } = await (supabaseAdmin as any)
       .from("institution_members").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
+
+    const { count } = await (supabaseAdmin as any)
+      .from("institution_members")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", membership.user_id);
+    if (!count) {
+      await supabaseAdmin.from("user_roles")
+        .delete().eq("user_id", membership.user_id).eq("role", "institution" as any);
+    }
     return { ok: true };
   });

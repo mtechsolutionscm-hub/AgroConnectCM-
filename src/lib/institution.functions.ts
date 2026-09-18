@@ -115,7 +115,8 @@ export const getMyInstitution = createServerFn({ method: "GET" })
 
     // Administrateur sans rattachement : accès complet en lecture.
     const { data: isAdmin } = await context.supabase
-      .rpc("has_role", { _user_id: context.userId, _role: "admin" });
+      .from("user_roles").select("user_id")
+      .eq("user_id", context.userId).eq("role", "admin").maybeSingle();
     if (isAdmin) {
       return {
         id: null, name: "Vue institutionnelle (admin)", acronym: "ADMIN",

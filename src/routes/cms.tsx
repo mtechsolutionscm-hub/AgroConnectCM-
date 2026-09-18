@@ -1434,9 +1434,12 @@ function AdminAlerts() {
                     <p className="text-xs text-muted-foreground">{a.region} · {dateShort(a.starts_at)}{a.ends_at ? ` → ${dateShort(a.ends_at)}` : ""}</p>
                     {a.message && <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{a.message}</p>}
                   </div>
-                  <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" onClick={() => { setCreating(false); startEdit(a); }} aria-label="Modifier"><Pencil className="h-4 w-4" /></Button>
-                    {isActive(a) && <Button variant="ghost" size="icon" onClick={() => endNow(a.id)} aria-label="Clôturer"><Check className="h-4 w-4" /></Button>}
+                  <div className="flex flex-wrap items-center gap-1">
+                    <Button variant="ghost" size="sm" onClick={() => { setCreating(false); startEdit(a); }}><Pencil className="mr-1 h-4 w-4" />Modifier</Button>
+                    {isActive(a)
+                      ? <Button variant="ghost" size="sm" onClick={() => endNow(a.id)}><Check className="mr-1 h-4 w-4" />Geler</Button>
+                      : <Button variant="ghost" size="sm" onClick={() => reopen(a.id)}><Check className="mr-1 h-4 w-4" />Réactiver</Button>}
+                    <Button variant="ghost" size="sm" onClick={() => duplicate(a)}>Dupliquer</Button>
                     <Button variant="ghost" size="icon" onClick={() => remove(a.id)} aria-label="Supprimer"><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 </div>

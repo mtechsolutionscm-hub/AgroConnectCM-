@@ -1278,7 +1278,23 @@ function AdminAlerts() {
   const endNow = async (id: string) => {
     const { error } = await supabase.from("climate_alerts").update({ ends_at: new Date().toISOString() }).eq("id", id);
     if (error) return toast.error(error.message);
-    toast.success("Alerte clôturée"); refresh();
+    toast.success("Alerte gelée (clôturée)"); refresh();
+  };
+
+  const reopen = async (id: string) => {
+    const { error } = await supabase.from("climate_alerts").update({ ends_at: null, starts_at: new Date().toISOString() }).eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success("Alerte réactivée"); refresh();
+  };
+
+  const duplicate = async (a: ClimateAlert) => {
+    if (!user) return;
+    const { error } = await supabase.from("climate_alerts").insert({
+      created_by: user.id, region: a.region, title: `${a.title} (copie)`,
+      message: a.message ?? "", severity: a.severity, ends_at: null,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Alerte dupliquée"); refresh();
   };
 
   const remove = async (id: string) => {

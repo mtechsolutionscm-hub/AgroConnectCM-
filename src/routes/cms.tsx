@@ -1401,6 +1401,14 @@ function AdminAlerts() {
             {SEVERITIES.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tous statuts</SelectItem>
+            <SelectItem value="active">Actives</SelectItem>
+            <SelectItem value="frozen">Gelées</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       {creating && (

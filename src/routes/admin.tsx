@@ -34,8 +34,6 @@ import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AdminOverview } from "@/components/admin-overview";
 import { AdminListings } from "@/components/admin-listings";
-import { InstitutionsAdminPanel } from "@/components/institutions-admin-panel";
-import { AdminAlerts } from "@/routes/cms";
 
 
 
@@ -298,6 +296,12 @@ function AdminPage() {
             <div className="flex shrink-0 flex-wrap justify-end gap-2">
               <Button asChild variant="secondary" size="sm"><Link to="/cms"><LayoutDashboard className="mr-1 h-4 w-4" />CMS</Link></Button>
               <Button asChild size="sm" variant="outline" className="border-primary-foreground/40 bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/20">
+                <Link to="/alerts"><AlertTriangle className="mr-1 h-4 w-4" />Climat</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline" className="border-primary-foreground/40 bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/20">
+                <Link to="/institution"><Landmark className="mr-1 h-4 w-4" />Institutions</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline" className="border-primary-foreground/40 bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/20">
                 <Link to="/deliveries"><Truck className="mr-1 h-4 w-4" />Livraisons</Link>
               </Button>
             </div>
@@ -319,8 +323,6 @@ function AdminPage() {
             <TabsTrigger value="transactions"><Wallet className="mr-1 h-4 w-4" />Transactions</TabsTrigger>
             <TabsTrigger value="ledger"><FileText className="mr-1 h-4 w-4" />Grand livre</TabsTrigger>
             <TabsTrigger value="wallets"><Wallet className="mr-1 h-4 w-4" />Portefeuilles</TabsTrigger>
-            <TabsTrigger value="institutions"><Landmark className="mr-1 h-4 w-4" />Institutions</TabsTrigger>
-            <TabsTrigger value="climate"><AlertTriangle className="mr-1 h-4 w-4" />Climat</TabsTrigger>
             <TabsTrigger value="settings"><Settings2 className="mr-1 h-4 w-4" />Paramètres</TabsTrigger>
             <TabsTrigger value="notifications"><Radio className="mr-1 h-4 w-4" />Notifications</TabsTrigger>
 
@@ -343,14 +345,6 @@ function AdminPage() {
         </TabsContent>
 
 
-
-        <TabsContent value="institutions" className="mt-4">
-          <InstitutionsAdminPanel />
-        </TabsContent>
-
-        <TabsContent value="climate" className="mt-4">
-          <AdminAlerts />
-        </TabsContent>
 
         <TabsContent value="settings">
           <Card className="max-w-lg p-6">

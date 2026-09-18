@@ -75,11 +75,7 @@ async function callGateway(prompt: string, filename: string, dataUrl: string) {
   }
 }
 
-const inputSchema = z
-  .object({ filename: z.string().min(1), data_url: z.string().min(50) })
-  .parse.bind(
-    z.object({ filename: z.string().min(1), data_url: z.string().min(50) }),
-  );
+const inputSchema = z.object({ filename: z.string().min(1), data_url: z.string().min(50) });
 
 async function assertAdmin(context: unknown) {
   const { supabase, userId } = context as { supabase: any; userId: string };
@@ -90,7 +86,7 @@ async function assertAdmin(context: unknown) {
 /** Analyse IA d'un document d'offres d'emploi (PDF/image) → offres structurées. */
 export const analyzeJobDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => inputSchema(input))
+  .inputValidator((input: unknown) => inputSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const parsed = await callGateway(jobPrompt, data.filename, data.data_url);
@@ -110,7 +106,7 @@ export const analyzeJobDocument = createServerFn({ method: "POST" })
 /** Analyse IA d'un programme de formation (PDF/image) → modules structurés. */
 export const analyzeTrainingDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => inputSchema(input))
+  .inputValidator((input: unknown) => inputSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const parsed = await callGateway(trainingPrompt, data.filename, data.data_url);

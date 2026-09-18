@@ -1223,6 +1223,7 @@ function AdminAlerts() {
   const [editing, setEditing] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [sevFilter, setSevFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [importing, setImporting] = useState(false);
   const empty = { region: "", title: "", message: "", severity: "info", ends_at: "" };
   const [draft, setDraft] = useState<any>(empty);
@@ -1238,14 +1239,16 @@ function AdminAlerts() {
     queryFn: async () => ((await supabase.from("geo_regions").select("name").order("name")).data ?? []) as { name: string }[],
   });
 
+  const isActive = (a: ClimateAlert) => !a.ends_at || new Date(a.ends_at).getTime() > Date.now();
+
   const filtered = rows.filter((a) => {
     if (sevFilter !== "all" && a.severity !== sevFilter) return false;
+    if (statusFilter === "active" && !isActive(a)) return false;
+    if (statusFilter === "frozen" && isActive(a)) return false;
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return `${a.title} ${a.region} ${a.message}`.toLowerCase().includes(q);
   });
-
-  const isActive = (a: ClimateAlert) => !a.ends_at || new Date(a.ends_at).getTime() > Date.now();
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["cms-admin-alerts"] });
 
@@ -1278,7 +1281,23 @@ function AdminAlerts() {
   const endNow = async (id: string) => {
     const { error } = await supabase.from("climate_alerts").update({ ends_at: new Date().toISOString() }).eq("id", id);
     if (error) return toast.error(error.message);
-    toast.success("Alerte clôturée"); refresh();
+    toast.success("Alerte gelée (clôturée)"); refresh();
+  };
+
+  const reopen = async (id: string) => {
+    const { error } = await supabase.from("climate_alerts").update({ ends_at: null, starts_at: new Date().toISOString() }).eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success("Alerte réactivée"); refresh();
+  };
+
+  const duplicate = async (a: ClimateAlert) => {
+    if (!user) return;
+    const { error } = await supabase.from("climate_alerts").insert({
+      created_by: user.id, region: a.region, title: `${a.title} (copie)`,
+      message: a.message ?? "", severity: a.severity, ends_at: null,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Alerte dupliquée"); refresh();
   };
 
   const remove = async (id: string) => {
@@ -1382,6 +1401,14 @@ function AdminAlerts() {
             {SEVERITIES.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tous statuts</SelectItem>
+            <SelectItem value="active">Actives</SelectItem>
+            <SelectItem value="frozen">Gelées</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       {creating && (
@@ -1413,14 +1440,17 @@ function AdminAlerts() {
                     <p className="font-medium">
                       {a.title}
                       <Badge variant={a.severity === "critical" ? "destructive" : "secondary"} className="ml-2">{a.severity}</Badge>
-                      <Badge variant={isActive(a) ? "default" : "outline"} className="ml-1">{isActive(a) ? "active" : "terminée"}</Badge>
+                      <Badge variant={isActive(a) ? "default" : "outline"} className="ml-1">{isActive(a) ? "active" : "gelée"}</Badge>
                     </p>
                     <p className="text-xs text-muted-foreground">{a.region} · {dateShort(a.starts_at)}{a.ends_at ? ` → ${dateShort(a.ends_at)}` : ""}</p>
                     {a.message && <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{a.message}</p>}
                   </div>
-                  <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" onClick={() => { setCreating(false); startEdit(a); }} aria-label="Modifier"><Pencil className="h-4 w-4" /></Button>
-                    {isActive(a) && <Button variant="ghost" size="icon" onClick={() => endNow(a.id)} aria-label="Clôturer"><Check className="h-4 w-4" /></Button>}
+                  <div className="flex flex-wrap items-center gap-1">
+                    <Button variant="ghost" size="sm" onClick={() => { setCreating(false); startEdit(a); }}><Pencil className="mr-1 h-4 w-4" />Modifier</Button>
+                    {isActive(a)
+                      ? <Button variant="ghost" size="sm" onClick={() => endNow(a.id)}><Check className="mr-1 h-4 w-4" />Geler</Button>
+                      : <Button variant="ghost" size="sm" onClick={() => reopen(a.id)}><Check className="mr-1 h-4 w-4" />Réactiver</Button>}
+                    <Button variant="ghost" size="sm" onClick={() => duplicate(a)}>Dupliquer</Button>
                     <Button variant="ghost" size="icon" onClick={() => remove(a.id)} aria-label="Supprimer"><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 </div>
@@ -1547,6 +1577,10 @@ function AdminTrainings() {
   const [creating, setCreating] = useState(false);
   const empty: Partial<Training> = { title: "", description: "", category: CATEGORIES[0], duration_min: 30, is_published: true, content_url: "" };
   const [newRow, setNewRow] = useState<Partial<Training>>(empty);
+  const [search, setSearch] = useState("");
+  const [catFilter, setCatFilter] = useState("all");
+  const [stateFilter, setStateFilter] = useState("all");
+  const [importing, setImporting] = useState(false);
 
   const { user } = useAuth();
   const { data: modules = [] } = useQuery({
@@ -1594,15 +1628,108 @@ function AdminTrainings() {
     qc.invalidateQueries({ queryKey: ["cms-trainings"] });
   };
 
+  const duplicate = async (m: Training) => {
+    if (!user) return;
+    const { error } = await supabase.from("training_modules").insert({
+      author_id: user.id, title: `${m.title} (copie)`, description: m.description ?? null,
+      category: m.category, duration_min: m.duration_min ?? 0, is_published: false, content_url: m.content_url || null,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Formation dupliquée (gelée)");
+    qc.invalidateQueries({ queryKey: ["cms-trainings"] });
+  };
+
+  const filtered = modules.filter((m) => {
+    if (catFilter !== "all" && m.category !== catFilter) return false;
+    if (stateFilter === "published" && !m.is_published) return false;
+    if (stateFilter === "frozen" && m.is_published) return false;
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return `${m.title} ${m.category} ${m.description ?? ""}`.toLowerCase().includes(q);
+  });
+
+  const exportRows = () => filtered.map((m) => ({
+    titre: m.title, description: m.description ?? "", categorie: m.category,
+    duree_min: m.duration_min ?? 0, url: m.content_url ?? "",
+    statut: m.is_published ? "publiée" : "gelée",
+    inscrits: enrollments.filter((e) => e.module_id === m.id).length,
+  }));
+
+  const onImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    setImporting(true);
+    try {
+      const sheet = await parseSheetFile(file);
+      const payload = sheet.map((r) => ({
+        author_id: user.id,
+        title: r["titre"] ?? r["title"] ?? "",
+        description: r["description"] ?? null,
+        category: r["categorie"] ?? r["catégorie"] ?? r["category"] ?? CATEGORIES[0]!,
+        duration_min: Number(r["duree_min"] ?? r["duree"] ?? r["duration_min"] ?? 0) || 0,
+        content_url: r["url"] ?? r["content_url"] ?? null,
+        is_published: false,
+      })).filter((r) => r.title);
+      if (payload.length === 0) throw new Error("Aucune ligne valide (colonnes: titre, description, categorie, duree_min, url)");
+      const { error } = await supabase.from("training_modules").insert(payload);
+      if (error) throw new Error(error.message);
+      toast.success(`${payload.length} formation(s) importée(s) — gelées, à publier`);
+      qc.invalidateQueries({ queryKey: ["cms-trainings"] });
+    } catch (err: any) {
+      toast.error(err?.message ?? "Import impossible");
+    } finally {
+      setImporting(false);
+      e.target.value = "";
+    }
+  };
+
   return (
-    <Card className="p-5">
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="font-display text-lg font-bold">Formations ({modules.length})</h2>
-        <Button size="sm" onClick={() => setCreating((v) => !v)}>{creating ? "Annuler" : "Nouvelle formation"}</Button>
+    <Card className="p-4 sm:p-5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-lg font-bold">Formations ({filtered.length}/{modules.length})</h2>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={() => downloadTemplate(["titre", "description", "categorie", "duree_min", "url"], "modele-formations.xlsx")}>
+            <Download className="mr-1 h-4 w-4" />Modèle
+          </Button>
+          <Button size="sm" variant="outline" disabled={filtered.length === 0} onClick={() => exportCsv(exportRows(), "formations.csv")}>
+            <Download className="mr-1 h-4 w-4" />CSV
+          </Button>
+          <Button size="sm" variant="outline" disabled={filtered.length === 0} onClick={() => exportXlsx(exportRows(), "formations.xlsx", "Formations")}>
+            <Download className="mr-1 h-4 w-4" />Excel
+          </Button>
+          <Button size="sm" variant="outline" asChild disabled={importing}>
+            <label className="cursor-pointer">
+              <Upload className="mr-1 h-4 w-4" />{importing ? "Import…" : "Importer"}
+              <input type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={onImport} />
+            </label>
+          </Button>
+          <Button size="sm" onClick={() => setCreating((v) => !v)}>{creating ? "Annuler" : "Nouvelle formation"}</Button>
+        </div>
       </div>
+
+      <div className="mb-4 flex flex-wrap gap-2">
+        <Input className="max-w-xs" placeholder="Rechercher (titre, catégorie…)" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Select value={catFilter} onValueChange={setCatFilter}>
+          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Toutes catégories</SelectItem>
+            {CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={stateFilter} onValueChange={setStateFilter}>
+          <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tous statuts</SelectItem>
+            <SelectItem value="published">Publiées</SelectItem>
+            <SelectItem value="frozen">Gelées</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
       {creating && <TrainingForm value={newRow} onChange={setNewRow} onSubmit={create} submitLabel="Publier" />}
+      {filtered.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Aucune formation.</p>}
       <ul className="mt-4 divide-y divide-border">
-        {modules.map((m) => (
+        {filtered.map((m) => (
           <li key={m.id} className="py-3">
             {editing === m.id ? (
               <>
@@ -1612,20 +1739,26 @@ function AdminTrainings() {
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{m.title} {!m.is_published && <Badge variant="secondary" className="ml-2">Brouillon</Badge>}</p>
+                  <p className="font-medium">{m.title} <Badge variant={m.is_published ? "default" : "secondary"} className="ml-2">{m.is_published ? "publiée" : "gelée"}</Badge></p>
                   <p className="text-xs text-muted-foreground">
                     {m.category} · {m.duration_min ?? 0} min · {enrollments.filter((e) => e.module_id === m.id).length} inscrit(s)
                     {" · "}{enrollments.filter((e) => e.module_id === m.id && e.completed_at).length} terminé(s)
                   </p>
                   {m.content_url && <p className="truncate text-xs text-muted-foreground">{m.content_url}</p>}
                 </div>
-                <div className="flex items-center gap-2">
-                  <Switch checked={m.is_published} onCheckedChange={async (v) => {
-                    await supabase.from("training_modules").update({ is_published: v }).eq("id", m.id);
-                    qc.invalidateQueries({ queryKey: ["cms-trainings"] });
-                  }} />
-                  <Button variant="ghost" size="icon" onClick={() => { setEditing(m.id); setDraft(m); }}><Pencil className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => remove(m.id)}><Trash2 className="h-4 w-4" /></Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <Switch checked={m.is_published} onCheckedChange={async (v) => {
+                      const { error } = await supabase.from("training_modules").update({ is_published: v }).eq("id", m.id);
+                      if (error) return toast.error(error.message);
+                      toast.success(v ? "Formation publiée" : "Formation gelée");
+                      qc.invalidateQueries({ queryKey: ["cms-trainings"] });
+                    }} />
+                    {m.is_published ? "En ligne" : "Gelée"}
+                  </span>
+                  <Button variant="ghost" size="sm" onClick={() => { setCreating(false); setEditing(m.id); setDraft(m); }}><Pencil className="mr-1 h-4 w-4" />Modifier</Button>
+                  <Button variant="ghost" size="sm" onClick={() => duplicate(m)}>Dupliquer</Button>
+                  <Button variant="ghost" size="icon" onClick={() => remove(m.id)} aria-label="Supprimer"><Trash2 className="h-4 w-4" /></Button>
                 </div>
               </div>
             )}

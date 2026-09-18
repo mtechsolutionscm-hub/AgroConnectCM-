@@ -1218,7 +1218,7 @@ const SEVERITIES: { value: ClimateAlert["severity"]; label: string }[] = [
 
 const toLocalInput = (iso: string | null) => (iso ? new Date(iso).toISOString().slice(0, 16) : "");
 
-function AdminAlerts() {
+export function AdminAlerts() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [creating, setCreating] = useState(false);

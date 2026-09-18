@@ -35,6 +35,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { AdminOverview } from "@/components/admin-overview";
 import { AdminListings } from "@/components/admin-listings";
 import { InstitutionsAdminPanel } from "@/components/institutions-admin-panel";
+import { AdminAlerts } from "@/routes/cms";
 
 
 
@@ -312,6 +313,7 @@ function AdminPage() {
             <TabsTrigger value="ledger"><FileText className="mr-1 h-4 w-4" />Grand livre</TabsTrigger>
             <TabsTrigger value="wallets"><Wallet className="mr-1 h-4 w-4" />Portefeuilles</TabsTrigger>
             <TabsTrigger value="institutions"><Landmark className="mr-1 h-4 w-4" />Institutions</TabsTrigger>
+            <TabsTrigger value="climate"><AlertTriangle className="mr-1 h-4 w-4" />Climat</TabsTrigger>
             <TabsTrigger value="settings"><Settings2 className="mr-1 h-4 w-4" />Paramètres</TabsTrigger>
             <TabsTrigger value="notifications"><Radio className="mr-1 h-4 w-4" />Notifications</TabsTrigger>
 
@@ -337,6 +339,10 @@ function AdminPage() {
 
         <TabsContent value="institutions" className="mt-4">
           <InstitutionsAdminPanel />
+        </TabsContent>
+
+        <TabsContent value="climate" className="mt-4">
+          <AdminAlerts />
         </TabsContent>
 
         <TabsContent value="settings">

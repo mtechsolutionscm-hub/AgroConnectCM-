@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { usePrefetchModules } from "@/hooks/use-prefetch-modules";
 import type { User, Session } from "@supabase/supabase-js";
 
-export type AppRole = "customer" | "farmer" | "cooperative" | "admin" | "transformer" | "transporter";
+export type AppRole = "customer" | "farmer" | "cooperative" | "admin" | "transformer" | "transporter" | "institution";
 
 type AuthCtx = {
   user: User | null;

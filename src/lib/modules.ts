@@ -61,7 +61,7 @@ const STALE = 60_000;
 export const MODULES: ModuleDef[] = [
   {
     id: "market", path: "/", label: "Marché", icon: ShoppingBasket,
-    hideForRoles: ["admin", "transporter"], showInNav: true,
+    hideForRoles: ["admin", "transporter", "institution"], showInNav: true,
   },
   {
     id: "prix", path: "/prix", label: "Prix marché", icon: TrendingUp, showInNav: true,

@@ -10,7 +10,17 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 async function assertInstitution(ctx: any) {
   const { data: isInstitution } = await ctx.supabase
     .rpc("has_role", { _user_id: ctx.userId, _role: "institution" });
-  if (isInstitution) return;
+  if (isInstitution) {
+    const { data: membership } = await ctx.supabase
+      .from("institution_members")
+      .select("institution_id, institutions!inner(is_active)")
+      .eq("user_id", ctx.userId)
+      .eq("institutions.is_active", true)
+      .limit(1)
+      .maybeSingle();
+    if (membership) return;
+    throw new Error("Votre accès institutionnel est suspendu ou non rattaché");
+  }
   const { data: isAdmin } = await ctx.supabase
     .rpc("has_role", { _user_id: ctx.userId, _role: "admin" });
   if (!isAdmin) throw new Error("Accès réservé aux institutions (MINADER)");

@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
+import { InstitutionsAdminPanel } from "@/components/institutions-admin-panel";
 import { useServerFn } from "@tanstack/react-start";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -38,10 +41,32 @@ export const Route = createFileRoute("/institution")({
   }),
   component: () => (
     <RoleGuard allow={["institution", "admin"] as any}>
-      <InstitutionDashboard />
+      <InstitutionRoute />
     </RoleGuard>
   ),
 });
+
+function InstitutionRoute() {
+  const { roles } = useAuth();
+  const [view, setView] = useState<"admin" | "dashboard">("admin");
+  if (!roles.includes("admin")) return <InstitutionDashboard />;
+
+  return (
+    <div className="container-app py-6 sm:py-8">
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-xl font-black sm:text-2xl">Institutions partenaires</h1>
+          <p className="text-xs text-muted-foreground sm:text-sm">Création, menus du tableau de bord et comptes d’accès — administrateurs uniquement.</p>
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" variant={view === "admin" ? "default" : "outline"} onClick={() => setView("admin")}>Gestion</Button>
+          <Button size="sm" variant={view === "dashboard" ? "default" : "outline"} onClick={() => setView("dashboard")}>Aperçu</Button>
+        </div>
+      </header>
+      {view === "admin" ? <InstitutionsAdminPanel /> : <InstitutionDashboard />}
+    </div>
+  );
+}
 
 function toCsv(rows: Record<string, any>[], filename: string) {
   if (!rows.length) return;

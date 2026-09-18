@@ -1142,6 +1142,7 @@ function AdminJobs() {
         <h2 className="font-display text-lg font-bold">Offres d'emploi ({rows.length})</h2>
         <Button size="sm" onClick={() => setCreating((v) => !v)}>{creating ? "Annuler" : "Nouvelle offre"}</Button>
       </div>
+      <JobDocImporter onPublished={refresh} />
       {creating && <JobForm value={newRow} onChange={setNewRow} onSubmit={create} submitLabel="Publier" />}
       <ul className="mt-2 divide-y divide-border">
         {rows.map((j) => {

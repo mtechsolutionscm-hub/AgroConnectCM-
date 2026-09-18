@@ -10,7 +10,14 @@ import { toast } from "sonner";
 import { AlertCircle, Landmark, Leaf } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
-  head: () => ({ meta: [{ title: "Connexion — AgroConnect" }, { name: "description", content: "Rejoignez AgroConnect pour vendre, acheter et gérer votre coopérative agricole." }] }),
+  head: () => ({ meta: [
+    { title: "Connexion — AgroConnect" },
+    { name: "description", content: "Connectez-vous à AgroConnect pour vendre, acheter et gérer vos activités agricoles." },
+    { property: "og:title", content: "Connexion — AgroConnect" },
+    { property: "og:description", content: "Accédez à votre espace AgroConnect." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: AuthPage,
 });
 

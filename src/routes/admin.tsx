@@ -40,7 +40,14 @@ import { AdminAlerts } from "@/routes/cms";
 
 
 export const Route = createFileRoute("/admin")({
-  head: () => ({ meta: [{ title: "Administration — AgroConnect" }] }),
+  head: () => ({ meta: [
+    { title: "Administration — AgroConnect" },
+    { name: "description", content: "Gestion des contenus, institutions, utilisateurs, commandes et finances AgroConnect." },
+    { property: "og:title", content: "Administration — AgroConnect" },
+    { property: "og:description", content: "Gestion des contenus, institutions, utilisateurs, commandes et finances AgroConnect." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: AdminPage,
 });
 

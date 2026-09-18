@@ -142,10 +142,16 @@ describe("bottomNavForUser — mobile bar fixed for all users", () => {
     expect(items).toEqual(["/", "/sell", "/profil", "/cart"]);
   });
 
-  it.each(ROLES)("role %s gets the same fixed quick actions", (role) => {
+  it.each(ROLES.filter((role) => role !== "institution"))("role %s gets the same fixed quick actions", (role) => {
     const items = bottomNavForUser(true, [role]).map((n) => n.to);
     expect(items).toHaveLength(4);
     expect(items).toEqual(["/", "/sell", "/profil", "/cart"]);
+  });
+
+  it("gives institution accounts their dedicated quick actions", () => {
+    expect(bottomNavForUser(true, ["institution"]).map((n) => n.to)).toEqual([
+      "/institution", "/notifications", "/profil",
+    ]);
   });
 });
 

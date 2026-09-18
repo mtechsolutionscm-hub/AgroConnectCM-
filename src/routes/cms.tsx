@@ -24,7 +24,14 @@ import { analyzeJobDocument, analyzeTrainingDocument, type ParsedJob, type Parse
 
 
 export const Route = createFileRoute("/cms")({
-  head: () => ({ meta: [{ title: "CMS — Gérer mon contenu | AgroConnect" }, { name: "description", content: "Espace de gestion de contenu adapté à chaque type d'utilisateur AgroConnect." }] }),
+  head: () => ({ meta: [
+    { title: "CMS — Gérer mon contenu | AgroConnect" },
+    { name: "description", content: "Espace de gestion des alertes climat, formations, emplois et contenus AgroConnect." },
+    { property: "og:title", content: "CMS AgroConnect" },
+    { property: "og:description", content: "Gestion des alertes climat, formations, emplois et contenus AgroConnect." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: CmsPage,
 });
 

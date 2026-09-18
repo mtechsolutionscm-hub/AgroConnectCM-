@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { randomBytes } from "node:crypto";
 
 async function assertAdmin(supabase: any, userId: string) {
   const { data } = await supabase
@@ -183,6 +182,7 @@ export const createInstitutionAccount = createServerFn({ method: "POST" })
     if (!institution) throw new Error("Institution introuvable");
     if (!institution.is_active) throw new Error("Activez l’institution avant de créer un accès");
 
+    const { randomBytes } = await import("node:crypto");
     const temporaryPassword = `AgC-${randomBytes(9).toString("base64url")}`;
     const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
       email: data.email,

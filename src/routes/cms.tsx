@@ -1429,7 +1429,7 @@ function AdminAlerts() {
                     <p className="font-medium">
                       {a.title}
                       <Badge variant={a.severity === "critical" ? "destructive" : "secondary"} className="ml-2">{a.severity}</Badge>
-                      <Badge variant={isActive(a) ? "default" : "outline"} className="ml-1">{isActive(a) ? "active" : "terminée"}</Badge>
+                      <Badge variant={isActive(a) ? "default" : "outline"} className="ml-1">{isActive(a) ? "active" : "gelée"}</Badge>
                     </p>
                     <p className="text-xs text-muted-foreground">{a.region} · {dateShort(a.starts_at)}{a.ends_at ? ` → ${dateShort(a.ends_at)}` : ""}</p>
                     {a.message && <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{a.message}</p>}

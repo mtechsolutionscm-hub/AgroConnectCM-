@@ -1961,3 +1961,240 @@ function ClimateBulletinImporter({ regions, onPublished }: { regions: string[]; 
     </Card>
   );
 }
+
+async function fileToDataUrl(file: File) {
+  return await new Promise<string>((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result));
+    fr.onerror = () => reject(new Error("Lecture impossible"));
+    fr.readAsDataURL(file);
+  });
+}
+
+function ImporterShell({
+  title, hint, busy, onFile, fileName, summary, children, footer,
+}: {
+  title: string; hint: string; busy: boolean;
+  onFile: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  fileName: string; summary: string;
+  children?: React.ReactNode; footer?: React.ReactNode;
+}) {
+  return (
+    <Card className="mb-4 border-dashed p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="flex items-center gap-2 font-display text-sm font-bold">
+            <Sparkles className="h-4 w-4 text-primary" />{title}
+          </h3>
+          <p className="text-xs text-muted-foreground">{hint}</p>
+        </div>
+        <Button size="sm" variant="outline" asChild disabled={busy}>
+          <label className="cursor-pointer">
+            {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Upload className="mr-1 h-4 w-4" />}
+            {busy ? "Analyse en cours…" : "Téléverser un document"}
+            <input type="file" accept="application/pdf,image/*" className="hidden" onChange={onFile} />
+          </label>
+        </Button>
+      </div>
+      {fileName && (
+        <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+          <FileText className="h-3.5 w-3.5" />{fileName}{summary ? ` · ${summary}` : ""}
+        </p>
+      )}
+      {children}
+      {footer}
+    </Card>
+  );
+}
+
+type DraftJob = ParsedJob & { include: boolean };
+
+function JobDocImporter({ onPublished }: { onPublished: () => void }) {
+  const { user } = useAuth();
+  const analyze = useServerFn(analyzeJobDocument);
+  const [busy, setBusy] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [fileName, setFileName] = useState("");
+  const [summary, setSummary] = useState("");
+  const [drafts, setDrafts] = useState<DraftJob[]>([]);
+  const [open, setOpen] = useState<number | null>(0);
+
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 12 * 1024 * 1024) return toast.error("Fichier trop lourd (max 12 Mo)");
+    setBusy(true); setFileName(file.name);
+    try {
+      const dataUrl = await fileToDataUrl(file);
+      const res = await analyze({ data: { filename: file.name, data_url: dataUrl } });
+      if (!res.jobs.length) throw new Error("Aucune offre détectée dans ce document");
+      setSummary(res.summary);
+      setDrafts(res.jobs.map((j) => ({ ...j, include: true })));
+      setOpen(0);
+      toast.success(`${res.jobs.length} offre(s) extraite(s)`);
+    } catch (err: any) {
+      toast.error(err?.message ?? "Analyse impossible");
+    } finally { setBusy(false); }
+  };
+
+  const patch = (i: number, v: Partial<DraftJob>) =>
+    setDrafts((d) => d.map((row, idx) => (idx === i ? { ...row, ...v } : row)));
+
+  const publish = async () => {
+    if (!user) return;
+    const selected = drafts.filter((d) => d.include && d.title.trim());
+    if (!selected.length) return toast.error("Sélectionnez au moins une offre");
+    setPublishing(true);
+    const { error } = await supabase.from("jobs").insert(selected.map((j) => ({
+      poster_id: user.id, title: j.title, description: j.description || null,
+      category: j.category || "agriculture", location: j.location || null,
+      salary_cfa: j.salary_cfa, status: "open" as const,
+    })));
+    setPublishing(false);
+    if (error) return toast.error(error.message);
+    toast.success(`${selected.length} offre(s) publiée(s)`);
+    setDrafts([]); setFileName(""); setSummary(""); onPublished();
+  };
+
+  return (
+    <ImporterShell
+      title="Annonce PDF — analyse automatique"
+      hint="Téléversez un appel à candidatures ou un catalogue d'offres (PDF ou image) : l'IA extrait les postes, lieux et salaires."
+      busy={busy} onFile={onFile} fileName={fileName} summary={summary}
+      footer={drafts.length > 0 ? (
+        <div className="flex flex-wrap gap-2 pt-3">
+          <Button size="sm" onClick={publish} disabled={publishing}>
+            <Save className="mr-1 h-4 w-4" />{publishing ? "Publication…" : `Publier la sélection (${drafts.filter((d) => d.include).length})`}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => { setDrafts([]); setFileName(""); setSummary(""); }}>
+            <X className="mr-1 h-4 w-4" />Annuler
+          </Button>
+        </div>
+      ) : null}
+    >
+      {drafts.length > 0 && (
+        <div className="mt-3 space-y-2">
+          {drafts.map((j, i) => (
+            <div key={i} className="rounded-lg border border-border">
+              <div className="flex items-center gap-2 p-2">
+                <input type="checkbox" className="h-4 w-4 shrink-0 accent-current" checked={j.include}
+                  onChange={(e) => patch(i, { include: e.target.checked })} aria-label="Inclure cette offre" />
+                <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setOpen(open === i ? null : i)}>
+                  <Badge variant="secondary">{j.category}</Badge>
+                  <span className="truncate text-sm font-medium">{j.title}</span>
+                  <ChevronDown className={`ml-auto h-4 w-4 shrink-0 transition-transform ${open === i ? "rotate-180" : ""}`} />
+                </button>
+              </div>
+              {open === i && (
+                <div className="grid gap-3 border-t border-border p-3 sm:grid-cols-2">
+                  <div className="sm:col-span-2"><Label>Titre</Label><Input value={j.title} onChange={(e) => patch(i, { title: e.target.value })} /></div>
+                  <div><Label>Catégorie</Label><Input value={j.category} onChange={(e) => patch(i, { category: e.target.value })} /></div>
+                  <div><Label>Lieu</Label><Input value={j.location} onChange={(e) => patch(i, { location: e.target.value })} /></div>
+                  <div><Label>Salaire (FCFA)</Label><Input type="number" value={j.salary_cfa ?? ""} onChange={(e) => patch(i, { salary_cfa: e.target.value ? Number(e.target.value) : null })} /></div>
+                  <div className="sm:col-span-2"><Label>Description</Label><Textarea rows={4} value={j.description} onChange={(e) => patch(i, { description: e.target.value })} /></div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </ImporterShell>
+  );
+}
+
+type DraftTraining = ParsedTraining & { include: boolean };
+
+function TrainingDocImporter({ onPublished }: { onPublished: () => void }) {
+  const { user } = useAuth();
+  const analyze = useServerFn(analyzeTrainingDocument);
+  const [busy, setBusy] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [fileName, setFileName] = useState("");
+  const [summary, setSummary] = useState("");
+  const [drafts, setDrafts] = useState<DraftTraining[]>([]);
+  const [open, setOpen] = useState<number | null>(0);
+
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 12 * 1024 * 1024) return toast.error("Fichier trop lourd (max 12 Mo)");
+    setBusy(true); setFileName(file.name);
+    try {
+      const dataUrl = await fileToDataUrl(file);
+      const res = await analyze({ data: { filename: file.name, data_url: dataUrl } });
+      if (!res.trainings.length) throw new Error("Aucun module détecté dans ce document");
+      setSummary(res.summary);
+      setDrafts(res.trainings.map((t) => ({ ...t, include: true })));
+      setOpen(0);
+      toast.success(`${res.trainings.length} module(s) extrait(s)`);
+    } catch (err: any) {
+      toast.error(err?.message ?? "Analyse impossible");
+    } finally { setBusy(false); }
+  };
+
+  const patch = (i: number, v: Partial<DraftTraining>) =>
+    setDrafts((d) => d.map((row, idx) => (idx === i ? { ...row, ...v } : row)));
+
+  const publish = async () => {
+    if (!user) return;
+    const selected = drafts.filter((d) => d.include && d.title.trim());
+    if (!selected.length) return toast.error("Sélectionnez au moins un module");
+    setPublishing(true);
+    const { error } = await supabase.from("training_modules").insert(selected.map((t) => ({
+      author_id: user.id, title: t.title, description: t.description || null,
+      category: t.category || CATEGORIES[0]!, duration_min: t.duration_min || 0,
+      content_url: t.content_url || null, is_published: true,
+    })));
+    setPublishing(false);
+    if (error) return toast.error(error.message);
+    toast.success(`${selected.length} formation(s) publiée(s)`);
+    setDrafts([]); setFileName(""); setSummary(""); onPublished();
+  };
+
+  return (
+    <ImporterShell
+      title="Programme PDF — analyse automatique"
+      hint="Téléversez un programme ou catalogue de formations (PDF ou image) : l'IA extrait les modules, durées et objectifs."
+      busy={busy} onFile={onFile} fileName={fileName} summary={summary}
+      footer={drafts.length > 0 ? (
+        <div className="flex flex-wrap gap-2 pt-3">
+          <Button size="sm" onClick={publish} disabled={publishing}>
+            <Save className="mr-1 h-4 w-4" />{publishing ? "Publication…" : `Publier la sélection (${drafts.filter((d) => d.include).length})`}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => { setDrafts([]); setFileName(""); setSummary(""); }}>
+            <X className="mr-1 h-4 w-4" />Annuler
+          </Button>
+        </div>
+      ) : null}
+    >
+      {drafts.length > 0 && (
+        <div className="mt-3 space-y-2">
+          {drafts.map((t, i) => (
+            <div key={i} className="rounded-lg border border-border">
+              <div className="flex items-center gap-2 p-2">
+                <input type="checkbox" className="h-4 w-4 shrink-0 accent-current" checked={t.include}
+                  onChange={(e) => patch(i, { include: e.target.checked })} aria-label="Inclure ce module" />
+                <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setOpen(open === i ? null : i)}>
+                  <Badge variant="secondary">{t.duration_min} min</Badge>
+                  <span className="truncate text-sm font-medium">{t.title}</span>
+                  <ChevronDown className={`ml-auto h-4 w-4 shrink-0 transition-transform ${open === i ? "rotate-180" : ""}`} />
+                </button>
+              </div>
+              {open === i && (
+                <div className="grid gap-3 border-t border-border p-3 sm:grid-cols-2">
+                  <div className="sm:col-span-2"><Label>Titre</Label><Input value={t.title} onChange={(e) => patch(i, { title: e.target.value })} /></div>
+                  <div><Label>Catégorie</Label><Input value={t.category} onChange={(e) => patch(i, { category: e.target.value })} /></div>
+                  <div><Label>Durée (min)</Label><Input type="number" value={t.duration_min} onChange={(e) => patch(i, { duration_min: Number(e.target.value) || 0 })} /></div>
+                  <div className="sm:col-span-2"><Label>Lien contenu (vidéo/document)</Label><Input value={t.content_url} onChange={(e) => patch(i, { content_url: e.target.value })} /></div>
+                  <div className="sm:col-span-2"><Label>Description</Label><Textarea rows={4} value={t.description} onChange={(e) => patch(i, { description: e.target.value })} /></div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </ImporterShell>
+  );
+}

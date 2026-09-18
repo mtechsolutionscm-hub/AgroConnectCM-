@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RoleGuard } from "@/components/role-guard";
 import {
   Building2, ClipboardCheck, GraduationCap, MapPin,
-  Users, TrendingUp, Download, Landmark,
+  Users, TrendingUp, Download, Landmark, CloudRain, Briefcase, Leaf,
 } from "lucide-react";
 import { dateShort } from "@/lib/format";
 import {
@@ -17,7 +17,13 @@ import {
   listInstitutionApplications,
   listInstitutionTrainings,
   listInstitutionFocalPoints,
+  getMyInstitution,
+  listInstitutionPrices,
+  listInstitutionClimate,
+  listInstitutionJobs,
+  listInstitutionListings,
 } from "@/lib/institution.functions";
+import { fcfa } from "@/lib/format";
 
 export const Route = createFileRoute("/institution")({
   head: () => ({
@@ -60,12 +66,28 @@ function InstitutionDashboard() {
   const appsFn = useServerFn(listInstitutionApplications);
   const trainFn = useServerFn(listInstitutionTrainings);
   const focalFn = useServerFn(listInstitutionFocalPoints);
+  const myInstFn = useServerFn(getMyInstitution);
+  const pricesFn = useServerFn(listInstitutionPrices);
+  const climateFn = useServerFn(listInstitutionClimate);
+  const jobsFn = useServerFn(listInstitutionJobs);
+  const listingsFn = useServerFn(listInstitutionListings);
 
-  const overview = useQuery({ queryKey: ["inst-overview"], queryFn: () => overviewFn() });
-  const coops = useQuery({ queryKey: ["inst-coops"], queryFn: () => coopsFn() });
-  const apps = useQuery({ queryKey: ["inst-apps"], queryFn: () => appsFn() });
-  const trainings = useQuery({ queryKey: ["inst-trainings"], queryFn: () => trainFn() });
-  const focals = useQuery({ queryKey: ["inst-focals"], queryFn: () => focalFn() });
+  const myInst = useQuery({ queryKey: ["my-institution"], queryFn: () => myInstFn() });
+  const inst: any = myInst.data ?? null;
+  const enabled: string[] = inst?.modules ?? [];
+  const has = (m: string) => enabled.includes(m);
+
+  const overview = useQuery({ queryKey: ["inst-overview"], queryFn: () => overviewFn(), enabled: has("overview") });
+  const coops = useQuery({ queryKey: ["inst-coops"], queryFn: () => coopsFn(), enabled: has("coops") });
+  const apps = useQuery({ queryKey: ["inst-apps"], queryFn: () => appsFn(), enabled: has("kyc") });
+  const trainings = useQuery({ queryKey: ["inst-trainings"], queryFn: () => trainFn(), enabled: has("trainings") });
+  const focals = useQuery({ queryKey: ["inst-focals"], queryFn: () => focalFn(), enabled: has("focal") });
+  const prices = useQuery({ queryKey: ["inst-prices"], queryFn: () => pricesFn(), enabled: has("prices") });
+  const climate = useQuery({ queryKey: ["inst-climate"], queryFn: () => climateFn(), enabled: has("climate") });
+  const jobs = useQuery({ queryKey: ["inst-jobs"], queryFn: () => jobsFn(), enabled: has("jobs") });
+  const prod = useQuery({ queryKey: ["inst-listings"], queryFn: () => listingsFn(), enabled: has("listings") });
+
+  const firstTab = enabled.find((m) => m !== "overview") ?? "coops";
 
   const o: any = overview.data ?? {};
 
@@ -78,7 +100,9 @@ function InstitutionDashboard() {
             <Landmark className="h-5 w-5 text-primary sm:h-6 sm:w-6" />
           </div>
           <div className="min-w-0">
-            <h1 className="truncate font-display text-xl font-black sm:text-2xl">Institution — MINADER</h1>
+            <h1 className="truncate font-display text-xl font-black sm:text-2xl">
+              {inst ? (inst.acronym ? `${inst.acronym} — ${inst.name}` : inst.name) : "Espace institutionnel"}
+            </h1>
             <p className="truncate text-xs text-muted-foreground sm:text-sm">
               Ressources agricoles nationales — lecture seule
             </p>
@@ -88,6 +112,7 @@ function InstitutionDashboard() {
       </header>
 
       {/* KPIs responsive */}
+      {has("overview") && (
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Kpi icon={Building2} label="Coopératives" value={o.coops_total ?? "—"} />
         <Kpi icon={ClipboardCheck} label="KYC en attente" value={o.apps_pending ?? "—"} />
@@ -98,9 +123,10 @@ function InstitutionDashboard() {
         <Kpi icon={MapPin} label="Points focaux" value={o.focal_points_active ?? "—"} />
         <Kpi icon={ClipboardCheck} label="KYC approuvés" value={o.apps_approved ?? "—"} />
       </div>
+      )}
 
       {/* Répartition régionale */}
-      {o.coops_by_region && (
+      {has("overview") && o.coops_by_region && (
         <Card className="mb-6 p-4 sm:p-5">
           <h2 className="mb-3 font-display text-base font-bold sm:text-lg">Coopératives par région</h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -116,12 +142,27 @@ function InstitutionDashboard() {
         </Card>
       )}
 
-      <Tabs defaultValue="coops">
+      {myInst.isLoading ? (
+        <Card className="p-6 text-center text-sm text-muted-foreground">Chargement de votre espace…</Card>
+      ) : !inst ? (
+        <Card className="p-6 text-center text-sm text-muted-foreground">
+          Votre compte n'est rattaché à aucune institution. Contactez l'administrateur AgroConnect.
+        </Card>
+      ) : enabled.filter((m) => m !== "overview").length === 0 ? (
+        <Card className="p-6 text-center text-sm text-muted-foreground">
+          Aucun menu activé pour {inst.name}. L'administrateur peut les ajouter depuis le back-office.
+        </Card>
+      ) : (
+      <Tabs defaultValue={firstTab}>
         <TabsList className="flex w-full flex-wrap gap-1">
-          <TabsTrigger value="coops"><Building2 className="mr-1 h-4 w-4" />Coopératives</TabsTrigger>
-          <TabsTrigger value="kyc"><ClipboardCheck className="mr-1 h-4 w-4" />KYC</TabsTrigger>
-          <TabsTrigger value="trainings"><GraduationCap className="mr-1 h-4 w-4" />Formations</TabsTrigger>
-          <TabsTrigger value="focal"><MapPin className="mr-1 h-4 w-4" />Points focaux</TabsTrigger>
+          {has("coops") && <TabsTrigger value="coops"><Building2 className="mr-1 h-4 w-4" />Coopératives</TabsTrigger>}
+          {has("kyc") && <TabsTrigger value="kyc"><ClipboardCheck className="mr-1 h-4 w-4" />KYC</TabsTrigger>}
+          {has("trainings") && <TabsTrigger value="trainings"><GraduationCap className="mr-1 h-4 w-4" />Formations</TabsTrigger>}
+          {has("focal") && <TabsTrigger value="focal"><MapPin className="mr-1 h-4 w-4" />Points focaux</TabsTrigger>}
+          {has("prices") && <TabsTrigger value="prices"><TrendingUp className="mr-1 h-4 w-4" />Prix marché</TabsTrigger>}
+          {has("climate") && <TabsTrigger value="climate"><CloudRain className="mr-1 h-4 w-4" />Climat</TabsTrigger>}
+          {has("jobs") && <TabsTrigger value="jobs"><Briefcase className="mr-1 h-4 w-4" />Emplois</TabsTrigger>}
+          {has("listings") && <TabsTrigger value="listings"><Leaf className="mr-1 h-4 w-4" />Production</TabsTrigger>}
         </TabsList>
 
         {/* --- Cooperatives --- */}
@@ -268,7 +309,146 @@ function InstitutionDashboard() {
             </div>
           </SectionCard>
         </TabsContent>
+
+        {/* --- Prix marché --- */}
+        <TabsContent value="prices">
+          <SectionCard
+            title={`Mercuriale (${prices.data?.length ?? 0})`}
+            onExport={() => toCsv(prices.data ?? [], "prix-marche.csv")}
+          >
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs uppercase text-muted-foreground">
+                    <th className="py-2 pr-3">Produit</th>
+                    <th className="py-2 pr-3">Région</th>
+                    <th className="py-2 pr-3">Prix</th>
+                    <th className="py-2 pr-3 hidden sm:table-cell">Unité</th>
+                    <th className="py-2 pr-3 hidden md:table-cell">Tendance</th>
+                    <th className="py-2 pr-3 hidden md:table-cell">Relevé</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(prices.data ?? []).map((p: any) => (
+                    <tr key={p.id} className="border-b last:border-0">
+                      <td className="py-2 pr-3 font-medium">{p.product}</td>
+                      <td className="py-2 pr-3">{p.region}</td>
+                      <td className="py-2 pr-3">{fcfa(p.price_fcfa)}</td>
+                      <td className="py-2 pr-3 hidden sm:table-cell">{p.unit}</td>
+                      <td className="py-2 pr-3 hidden md:table-cell"><Badge variant="outline">{p.trend}</Badge></td>
+                      <td className="py-2 pr-3 hidden md:table-cell text-muted-foreground">{dateShort(p.recorded_at)}</td>
+                    </tr>
+                  ))}
+                  {(prices.data ?? []).length === 0 && (
+                    <tr><td colSpan={6} className="py-6 text-center text-muted-foreground">Aucun relevé.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </SectionCard>
+        </TabsContent>
+
+        {/* --- Climat --- */}
+        <TabsContent value="climate">
+          <SectionCard
+            title={`Alertes climatiques (${climate.data?.length ?? 0})`}
+            onExport={() => toCsv(climate.data ?? [], "alertes-climat.csv")}
+          >
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {(climate.data ?? []).map((a: any) => (
+                <Card key={a.id} className="p-4">
+                  <div className="mb-1 flex items-start justify-between gap-2">
+                    <h3 className="min-w-0 truncate font-semibold">{a.title}</h3>
+                    <Badge variant={a.severity === "critical" ? "destructive" : a.severity === "warning" ? "default" : "outline"} className="shrink-0">
+                      {a.severity}
+                    </Badge>
+                  </div>
+                  <p className="mb-2 text-xs text-muted-foreground">{a.region} · {dateShort(a.starts_at)}</p>
+                  <p className="line-clamp-4 text-sm">{a.message}</p>
+                </Card>
+              ))}
+              {(climate.data ?? []).length === 0 && (
+                <p className="col-span-full py-6 text-center text-sm text-muted-foreground">Aucune alerte.</p>
+              )}
+            </div>
+          </SectionCard>
+        </TabsContent>
+
+        {/* --- Emplois --- */}
+        <TabsContent value="jobs">
+          <SectionCard
+            title={`Offres d'emploi (${jobs.data?.length ?? 0})`}
+            onExport={() => toCsv(jobs.data ?? [], "emplois.csv")}
+          >
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs uppercase text-muted-foreground">
+                    <th className="py-2 pr-3">Titre</th>
+                    <th className="py-2 pr-3">Catégorie</th>
+                    <th className="py-2 pr-3 hidden sm:table-cell">Lieu</th>
+                    <th className="py-2 pr-3 hidden md:table-cell">Salaire</th>
+                    <th className="py-2 pr-3">Statut</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(jobs.data ?? []).map((j: any) => (
+                    <tr key={j.id} className="border-b last:border-0">
+                      <td className="py-2 pr-3 font-medium">{j.title}</td>
+                      <td className="py-2 pr-3">{j.category}</td>
+                      <td className="py-2 pr-3 hidden sm:table-cell">{j.location ?? "—"}</td>
+                      <td className="py-2 pr-3 hidden md:table-cell">{j.salary_cfa ? fcfa(j.salary_cfa) : "—"}</td>
+                      <td className="py-2 pr-3"><Badge variant={j.status === "open" ? "default" : "outline"}>{j.status}</Badge></td>
+                    </tr>
+                  ))}
+                  {(jobs.data ?? []).length === 0 && (
+                    <tr><td colSpan={5} className="py-6 text-center text-muted-foreground">Aucune offre.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </SectionCard>
+        </TabsContent>
+
+        {/* --- Production --- */}
+        <TabsContent value="listings">
+          <SectionCard
+            title={`Production listée (${prod.data?.length ?? 0})`}
+            onExport={() => toCsv(prod.data ?? [], "production.csv")}
+          >
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs uppercase text-muted-foreground">
+                    <th className="py-2 pr-3">Produit</th>
+                    <th className="py-2 pr-3">Catégorie</th>
+                    <th className="py-2 pr-3">Prix</th>
+                    <th className="py-2 pr-3 hidden sm:table-cell">Stock</th>
+                    <th className="py-2 pr-3 hidden md:table-cell">Région</th>
+                    <th className="py-2 pr-3">Actif</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(prod.data ?? []).map((l: any) => (
+                    <tr key={l.id} className="border-b last:border-0">
+                      <td className="py-2 pr-3 font-medium">{l.title}</td>
+                      <td className="py-2 pr-3">{l.category}</td>
+                      <td className="py-2 pr-3">{fcfa(l.price_cfa)}/{l.unit}</td>
+                      <td className="py-2 pr-3 hidden sm:table-cell">{l.stock}</td>
+                      <td className="py-2 pr-3 hidden md:table-cell">{l.region ?? "—"}</td>
+                      <td className="py-2 pr-3"><Badge variant={l.is_active ? "default" : "outline"}>{l.is_active ? "Oui" : "Non"}</Badge></td>
+                    </tr>
+                  ))}
+                  {(prod.data ?? []).length === 0 && (
+                    <tr><td colSpan={6} className="py-6 text-center text-muted-foreground">Aucune annonce.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </SectionCard>
+        </TabsContent>
       </Tabs>
+      )}
     </div>
   );
 }

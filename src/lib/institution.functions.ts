@@ -91,3 +91,90 @@ export const listInstitutionFocalPoints = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     return data ?? [];
   });
+
+/* -------------------------------------------------------------------------
+ * Institution rattachée à l'utilisateur + modules (menus) activés par l'admin
+ * ---------------------------------------------------------------------- */
+
+export const getMyInstitution = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertInstitution(context);
+    const { data: membership } = await (context.supabase as any)
+      .from("institution_members")
+      .select("institution_id, role")
+      .eq("user_id", context.userId)
+      .limit(1)
+      .maybeSingle();
+
+    if (membership?.institution_id) {
+      const { data: inst } = await (context.supabase as any)
+        .from("institutions").select("*").eq("id", membership.institution_id).maybeSingle();
+      if (inst) return { ...inst, member_role: membership.role };
+    }
+
+    // Administrateur sans rattachement : accès complet en lecture.
+    const { data: isAdmin } = await context.supabase
+      .from("user_roles").select("user_id")
+      .eq("user_id", context.userId).eq("role", "admin").maybeSingle();
+    if (isAdmin) {
+      return {
+        id: null, name: "Vue institutionnelle (admin)", acronym: "ADMIN",
+        kind: "admin", modules: ["overview", "coops", "kyc", "trainings", "focal",
+          "prices", "climate", "jobs", "listings"], is_active: true, member_role: "admin",
+      };
+    }
+    return null;
+  });
+
+export const listInstitutionPrices = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertInstitution(context);
+    const { data, error } = await context.supabase
+      .from("market_prices")
+      .select("id, product, category, region, unit, price_fcfa, trend, delta_pct, source, recorded_at")
+      .order("recorded_at", { ascending: false })
+      .limit(500);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const listInstitutionClimate = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertInstitution(context);
+    const { data, error } = await context.supabase
+      .from("climate_alerts")
+      .select("id, region, title, message, severity, starts_at, ends_at, created_at")
+      .order("starts_at", { ascending: false })
+      .limit(300);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const listInstitutionJobs = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertInstitution(context);
+    const { data, error } = await context.supabase
+      .from("jobs")
+      .select("id, title, category, location, salary_cfa, status, created_at")
+      .order("created_at", { ascending: false })
+      .limit(300);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const listInstitutionListings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertInstitution(context);
+    const { data, error } = await context.supabase
+      .from("listings")
+      .select("id, title, category, unit, price_cfa, stock, region, is_active, created_at")
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });

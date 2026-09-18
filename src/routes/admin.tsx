@@ -30,10 +30,11 @@ import * as adminWalletsFns from "@/lib/admin-wallets.functions";
 import { fcfa, dateShort, pickTierFee, type FeeTier } from "@/lib/format";
 import { parseSheetFile, exportCsv, exportXlsx, downloadTemplate } from "@/lib/spreadsheet";
 
-import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet, Database, RefreshCw, UserCog, Check, X, LayoutDashboard, ImageIcon, Radio, Printer, Download, Share2, Scale, Sparkles, FileText, Plus, Trash2 } from "lucide-react";
+import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy, Package, Users, Wallet, Database, RefreshCw, UserCog, Check, X, LayoutDashboard, ImageIcon, Radio, Printer, Download, Share2, Scale, Sparkles, FileText, Plus, Trash2, Landmark } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AdminOverview } from "@/components/admin-overview";
 import { AdminListings } from "@/components/admin-listings";
+import { InstitutionsAdminPanel } from "@/components/institutions-admin-panel";
 
 
 
@@ -310,6 +311,7 @@ function AdminPage() {
             <TabsTrigger value="transactions"><Wallet className="mr-1 h-4 w-4" />Transactions</TabsTrigger>
             <TabsTrigger value="ledger"><FileText className="mr-1 h-4 w-4" />Grand livre</TabsTrigger>
             <TabsTrigger value="wallets"><Wallet className="mr-1 h-4 w-4" />Portefeuilles</TabsTrigger>
+            <TabsTrigger value="institutions"><Landmark className="mr-1 h-4 w-4" />Institutions</TabsTrigger>
             <TabsTrigger value="settings"><Settings2 className="mr-1 h-4 w-4" />Paramètres</TabsTrigger>
             <TabsTrigger value="notifications"><Radio className="mr-1 h-4 w-4" />Notifications</TabsTrigger>
 
@@ -332,6 +334,10 @@ function AdminPage() {
         </TabsContent>
 
 
+
+        <TabsContent value="institutions" className="mt-4">
+          <InstitutionsAdminPanel />
+        </TabsContent>
 
         <TabsContent value="settings">
           <Card className="max-w-lg p-6">

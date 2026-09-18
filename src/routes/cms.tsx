@@ -1728,6 +1728,7 @@ function AdminTrainings() {
         </Select>
       </div>
 
+      <TrainingDocImporter onPublished={() => qc.invalidateQueries({ queryKey: ["cms-trainings"] })} />
       {creating && <TrainingForm value={newRow} onChange={setNewRow} onSubmit={create} submitLabel="Publier" />}
       {filtered.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Aucune formation.</p>}
       <ul className="mt-4 divide-y divide-border">

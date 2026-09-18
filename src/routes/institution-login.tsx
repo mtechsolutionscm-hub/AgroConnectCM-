@@ -33,7 +33,8 @@ function InstitutionLoginPage() {
 
   useEffect(() => {
     if (!loading && user && roles.includes("institution")) {
-      navigate({ to: "/institution", replace: true });
+      const timer = window.setTimeout(() => navigate({ to: "/institution", replace: true }), 250);
+      return () => window.clearTimeout(timer);
     }
   }, [loading, navigate, roles, user]);
 

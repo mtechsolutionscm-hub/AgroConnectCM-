@@ -1746,13 +1746,19 @@ function AdminTrainings() {
                   </p>
                   {m.content_url && <p className="truncate text-xs text-muted-foreground">{m.content_url}</p>}
                 </div>
-                <div className="flex items-center gap-2">
-                  <Switch checked={m.is_published} onCheckedChange={async (v) => {
-                    await supabase.from("training_modules").update({ is_published: v }).eq("id", m.id);
-                    qc.invalidateQueries({ queryKey: ["cms-trainings"] });
-                  }} />
-                  <Button variant="ghost" size="icon" onClick={() => { setEditing(m.id); setDraft(m); }}><Pencil className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => remove(m.id)}><Trash2 className="h-4 w-4" /></Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <Switch checked={m.is_published} onCheckedChange={async (v) => {
+                      const { error } = await supabase.from("training_modules").update({ is_published: v }).eq("id", m.id);
+                      if (error) return toast.error(error.message);
+                      toast.success(v ? "Formation publiée" : "Formation gelée");
+                      qc.invalidateQueries({ queryKey: ["cms-trainings"] });
+                    }} />
+                    {m.is_published ? "En ligne" : "Gelée"}
+                  </span>
+                  <Button variant="ghost" size="sm" onClick={() => { setCreating(false); setEditing(m.id); setDraft(m); }}><Pencil className="mr-1 h-4 w-4" />Modifier</Button>
+                  <Button variant="ghost" size="sm" onClick={() => duplicate(m)}>Dupliquer</Button>
+                  <Button variant="ghost" size="icon" onClick={() => remove(m.id)} aria-label="Supprimer"><Trash2 className="h-4 w-4" /></Button>
                 </div>
               </div>
             )}

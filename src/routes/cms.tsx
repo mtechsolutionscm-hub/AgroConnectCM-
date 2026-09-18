@@ -1577,6 +1577,10 @@ function AdminTrainings() {
   const [creating, setCreating] = useState(false);
   const empty: Partial<Training> = { title: "", description: "", category: CATEGORIES[0], duration_min: 30, is_published: true, content_url: "" };
   const [newRow, setNewRow] = useState<Partial<Training>>(empty);
+  const [search, setSearch] = useState("");
+  const [catFilter, setCatFilter] = useState("all");
+  const [stateFilter, setStateFilter] = useState("all");
+  const [importing, setImporting] = useState(false);
 
   const { user } = useAuth();
   const { data: modules = [] } = useQuery({

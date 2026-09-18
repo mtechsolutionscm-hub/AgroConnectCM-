@@ -1,31 +1,55 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertTriangle, CloudRain, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, CloudRain, ShieldCheck } from "lucide-react";
 import { dateShort } from "@/lib/format";
-import { toast } from "sonner";
+import { AdminAlerts } from "@/components/admin-climate-cms";
 
 export const Route = createFileRoute("/alerts")({
-  head: () => ({ meta: [{ title: "Alertes climatiques — AgroConnect" }] }),
+  head: () => ({
+    meta: [
+      { title: "Alertes climatiques — AgroConnect" },
+      { name: "description", content: "Alertes météo régionales et conseils techniques pour les producteurs camerounais." },
+      { property: "og:title", content: "Alertes climatiques — AgroConnect" },
+      { property: "og:description", content: "Alertes météo régionales et conseils techniques pour les producteurs." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: AlertsPage,
 });
 
 function AlertsPage() {
-  const { user, roles } = useAuth();
-  const qc = useQueryClient();
+  const { roles } = useAuth();
   const isAdmin = roles.includes("admin");
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ region: "", title: "", message: "", severity: "info" });
 
+  return (
+    <div className="container-app py-6 sm:py-10">
+      <div className="mb-6">
+        <h1 className="font-display text-2xl font-bold sm:text-3xl">Alertes climatiques</h1>
+        <p className="text-sm text-muted-foreground sm:text-base">Informations météo et conseils techniques.</p>
+      </div>
+
+      {isAdmin ? (
+        <div className="space-y-4">
+          <Card className="flex flex-wrap items-center gap-2 border-primary/30 bg-primary/5 p-4 text-sm">
+            <ShieldCheck className="h-4 w-4 text-primary" />
+            <span className="font-medium">Gestion réservée aux administrateurs</span>
+            <span className="text-muted-foreground">— créer, modifier, geler, importer et exporter les alertes.</span>
+          </Card>
+          <AdminAlerts />
+        </div>
+      ) : (
+        <PublicAlerts />
+      )}
+    </div>
+  );
+}
+
+function PublicAlerts() {
   const { data: alerts = [] } = useQuery({
     queryKey: ["alerts"],
     queryFn: async () => {
@@ -34,82 +58,30 @@ function AlertsPage() {
     },
   });
 
-  const create = async () => {
-    if (!user) return;
-    if (!form.region || !form.title || !form.message) return toast.error("Champs requis");
-    const { error } = await supabase.from("climate_alerts").insert({
-      ...form, severity: form.severity as "info" | "warning" | "critical", created_by: user.id,
-    });
-    if (error) return toast.error(error.message);
-    toast.success("Alerte publiée");
-    setOpen(false);
-    setForm({ region: "", title: "", message: "", severity: "info" });
-    qc.invalidateQueries({ queryKey: ["alerts"] });
-  };
-
-  const remove = async (id: string) => {
-    await supabase.from("climate_alerts").delete().eq("id", id);
-    qc.invalidateQueries({ queryKey: ["alerts"] });
-  };
+  if (alerts.length === 0) return <p className="text-muted-foreground">Aucune alerte pour le moment.</p>;
 
   return (
-    <div className="container-app py-10">
-      <div className="mb-6 flex items-end justify-between">
-        <div>
-          <h1 className="font-display text-3xl font-bold">Alertes climatiques</h1>
-          <p className="text-muted-foreground">Informations météo et conseils techniques.</p>
-        </div>
-        {isAdmin && <Button onClick={() => setOpen(!open)}><Plus className="mr-1 h-4 w-4" />Nouvelle</Button>}
-      </div>
-
-      {isAdmin && open && (
-        <Card className="mb-6 border-primary/30 bg-primary/5 p-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div><Label>Région</Label><Input value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} /></div>
-            <div><Label>Sévérité</Label>
-              <Select value={form.severity} onValueChange={(v) => setForm({ ...form, severity: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="info">Info</SelectItem>
-                  <SelectItem value="warning">Attention</SelectItem>
-                  <SelectItem value="critical">Critique</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="sm:col-span-2"><Label>Titre</Label><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
-            <div className="sm:col-span-2"><Label>Message</Label><Textarea value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} /></div>
-          </div>
-          <Button className="mt-3" onClick={create}>Publier</Button>
-        </Card>
-      )}
-
-      {alerts.length === 0 ? (
-        <p className="text-muted-foreground">Aucune alerte pour le moment.</p>
-      ) : (
-        <ul className="grid gap-3">
-          {(alerts as { id: string; region: string; title: string; message: string; severity: string; created_at: string }[]).map((a) => (
-            <li key={a.id}>
-              <Card className="p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    {a.severity === "critical" ? <AlertTriangle className="mt-1 h-5 w-5 text-destructive" /> : <CloudRain className="mt-1 h-5 w-5 text-primary" />}
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-display text-lg font-bold">{a.title}</h3>
-                        <Badge variant={a.severity === "critical" ? "destructive" : "outline"}>{a.severity}</Badge>
-                        <Badge variant="secondary">{a.region}</Badge>
-                      </div>
-                      <p className="mt-1 text-sm">{a.message}</p>
-                      <p className="mt-2 text-xs text-muted-foreground">{dateShort(a.created_at)}</p>
-                    </div>
-                  </div>
-                  {isAdmin && <Button variant="ghost" size="icon" onClick={() => remove(a.id)}><Trash2 className="h-4 w-4" /></Button>}
+    <ul className="grid gap-3">
+      {(alerts as { id: string; region: string; title: string; message: string; severity: string; created_at: string }[]).map((a) => (
+        <li key={a.id}>
+          <Card className="p-4">
+            <div className="flex items-start gap-3">
+              {a.severity === "critical"
+                ? <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-destructive" />
+                : <CloudRain className="mt-1 h-5 w-5 shrink-0 text-primary" />}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-base font-bold sm:text-lg">{a.title}</h2>
+                  <Badge variant={a.severity === "critical" ? "destructive" : "outline"}>{a.severity}</Badge>
+                  <Badge variant="secondary">{a.region}</Badge>
                 </div>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+                <p className="mt-1 whitespace-pre-line text-sm">{a.message}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{dateShort(a.created_at)}</p>
+              </div>
+            </div>
+          </Card>
+        </li>
+      ))}
+    </ul>
   );
 }

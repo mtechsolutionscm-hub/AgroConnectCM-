@@ -1739,7 +1739,7 @@ function AdminTrainings() {
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{m.title} {!m.is_published && <Badge variant="secondary" className="ml-2">Brouillon</Badge>}</p>
+                  <p className="font-medium">{m.title} <Badge variant={m.is_published ? "default" : "secondary"} className="ml-2">{m.is_published ? "publiée" : "gelée"}</Badge></p>
                   <p className="text-xs text-muted-foreground">
                     {m.category} · {m.duration_min ?? 0} min · {enrollments.filter((e) => e.module_id === m.id).length} inscrit(s)
                     {" · "}{enrollments.filter((e) => e.module_id === m.id && e.completed_at).length} terminé(s)

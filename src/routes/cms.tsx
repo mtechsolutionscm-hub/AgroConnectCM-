@@ -1223,6 +1223,7 @@ function AdminAlerts() {
   const [editing, setEditing] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [sevFilter, setSevFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [importing, setImporting] = useState(false);
   const empty = { region: "", title: "", message: "", severity: "info", ends_at: "" };
   const [draft, setDraft] = useState<any>(empty);

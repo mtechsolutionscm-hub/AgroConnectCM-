@@ -17,14 +17,14 @@ type Props = {
  * If not signed in, redirects to /auth. If role mismatch, shows a friendly notice.
  */
 export function RoleGuard({ allow, children, fallbackPath = "/" }: Props) {
-  const { user, roles, loading } = useAuth();
+  const { user, roles, loading, rolesLoading } = useAuth();
   const nav = useNavigate();
 
   useEffect(() => {
     if (!loading && !user) nav({ to: "/auth" });
   }, [loading, user, nav]);
 
-  if (loading || !user) {
+  if (loading || !user || rolesLoading) {
     return <div className="container-app py-16 text-center text-muted-foreground">Chargement…</div>;
   }
 

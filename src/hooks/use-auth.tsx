@@ -108,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <Ctx.Provider value={{ user, session, roles, loading, signOut, refresh }}>
+    <Ctx.Provider value={{ user, session, roles, loading, rolesLoading, signOut, refresh }}>
       {children}
     </Ctx.Provider>
   );

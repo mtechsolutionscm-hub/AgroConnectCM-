@@ -8,6 +8,13 @@
       "when": 1789745069911,
       "tag": "0000_create_institutions",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1790118416226,
+      "tag": "0001_institution_hierarchy",
+      "breakpoints": true
     }
   ]
 }

@@ -1022,23 +1022,41 @@ export type Database = {
       institution_members: {
         Row: {
           created_at: string
+          department: string | null
+          hierarchy_level: string
           id: string
           institution_id: string
+          is_active: boolean
+          parent_member_id: string | null
+          region: string | null
           role: string
+          title: string | null
           user_id: string
         }
         Insert: {
           created_at?: string
+          department?: string | null
+          hierarchy_level?: string
           id?: string
           institution_id: string
+          is_active?: boolean
+          parent_member_id?: string | null
+          region?: string | null
           role?: string
+          title?: string | null
           user_id: string
         }
         Update: {
           created_at?: string
+          department?: string | null
+          hierarchy_level?: string
           id?: string
           institution_id?: string
+          is_active?: boolean
+          parent_member_id?: string | null
+          region?: string | null
           role?: string
+          title?: string | null
           user_id?: string
         }
         Relationships: [
@@ -1047,6 +1065,13 @@ export type Database = {
             columns: ["institution_id"]
             isOneToOne: false
             referencedRelation: "institutions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "institution_members_parent_member_id_fkey"
+            columns: ["parent_member_id"]
+            isOneToOne: false
+            referencedRelation: "institution_members"
             referencedColumns: ["id"]
           },
         ]

@@ -124,7 +124,7 @@ function InstitutionLoginPage() {
           </div>
           <div>
             <Label htmlFor="institution-password">Mot de passe</Label>
-            <Input id="institution-password" type="password" autoComplete="current-password" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} required />
+            <Input id="institution-password" type="password" autoComplete="current-password" minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} required />
           </div>
           <Button type="submit" className="w-full" disabled={busy}>
             {busy ? "Vérification…" : "Accéder au tableau de bord"}
@@ -133,7 +133,13 @@ function InstitutionLoginPage() {
 
         <div className="mt-5 space-y-2 text-center text-xs text-muted-foreground">
           <p>Les identifiants sont délivrés par l’administrateur AgroConnect.</p>
-          <Link to="/auth" className="font-semibold text-primary hover:underline">Connexion utilisateur classique</Link>
+          <p>
+            <Link to="/auth" className="font-semibold text-primary hover:underline">Connexion utilisateur classique</Link>
+          </p>
+          <p>
+            Vous êtes une coopérative ?{" "}
+            <Link to="/coop-login" className="font-semibold text-primary hover:underline">Connexion coopérative</Link>
+          </p>
         </div>
       </Card>
     </div>

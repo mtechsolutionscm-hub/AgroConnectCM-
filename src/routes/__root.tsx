@@ -11,6 +11,7 @@ import { AuthProvider } from "@/hooks/use-auth";
 import { AppShell } from "@/components/app-shell";
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt";
 import { useBrowserNotifications } from "@/hooks/use-browser-notifications";
+import { LiveRefreshBridge } from "@/components/live-refresh-bridge";
 
 function NotFoundComponent() {
   return (

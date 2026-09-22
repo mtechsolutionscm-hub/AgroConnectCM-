@@ -40,11 +40,29 @@ function InstitutionLoginPage() {
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const identifier = email.trim().toLowerCase();
+
+    if (/^coop[-_]/i.test(identifier)) {
+      setError("Cet identifiant est un accès coopérative. Utilisez la page de connexion coopérative.");
+      navigate({ to: "/coop-login" });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
+      setError("Entrez l’adresse email complète fournie par l’administrateur (exemple : minader@agroconnectcm.com).");
+      return;
+    }
+
     setBusy(true);
     setError(null);
     try {
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (signInError) throw signInError;
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email: identifier, password });
+      if (signInError) {
+        throw new Error(
+          /invalid login credentials/i.test(signInError.message)
+            ? "Email ou mot de passe incorrect. Vérifiez les identifiants transmis par l’administrateur."
+            : signInError.message,
+        );
+      }
 
       const { data: current } = await supabase.auth.getUser();
       if (!current.user) throw new Error("Connexion impossible");

@@ -12,6 +12,7 @@ type AuthCtx = {
   session: Session | null;
   roles: AppRole[];
   loading: boolean;
+  rolesLoading: boolean;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
 };
@@ -25,22 +26,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [loading, setLoading] = useState(true);
+  const [rolesLoading, setRolesLoading] = useState(true);
   const rolesRequest = useRef(0);
 
   const loadRoles = useCallback(async (uid: string | undefined) => {
     const requestId = ++rolesRequest.current;
     if (!uid) {
       setRoles([]);
+      setRolesLoading(false);
       return;
     }
+    setRolesLoading(true);
     const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", uid);
     if (requestId !== rolesRequest.current) return;
     if (error) {
       console.warn("Unable to load user roles", error.message);
       setRoles([]);
+      setRolesLoading(false);
       return;
     }
     setRoles(((data ?? []) as { role: AppRole }[]).map((r) => r.role));
+    setRolesLoading(false);
   }, []);
 
   const restoreSession = useCallback(async () => {
@@ -102,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <Ctx.Provider value={{ user, session, roles, loading, signOut, refresh }}>
+    <Ctx.Provider value={{ user, session, roles, loading, rolesLoading, signOut, refresh }}>
       {children}
     </Ctx.Provider>
   );

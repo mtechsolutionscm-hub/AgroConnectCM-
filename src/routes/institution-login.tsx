@@ -40,11 +40,29 @@ function InstitutionLoginPage() {
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const identifier = email.trim().toLowerCase();
+
+    if (/^coop[-_]/i.test(identifier)) {
+      setError("Cet identifiant est un accès coopérative. Utilisez la page de connexion coopérative.");
+      navigate({ to: "/coop-login" });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
+      setError("Entrez l’adresse email complète fournie par l’administrateur (exemple : minader@agroconnectcm.com).");
+      return;
+    }
+
     setBusy(true);
     setError(null);
     try {
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (signInError) throw signInError;
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email: identifier, password });
+      if (signInError) {
+        throw new Error(
+          /invalid login credentials/i.test(signInError.message)
+            ? "Email ou mot de passe incorrect. Vérifiez les identifiants transmis par l’administrateur."
+            : signInError.message,
+        );
+      }
 
       const { data: current } = await supabase.auth.getUser();
       if (!current.user) throw new Error("Connexion impossible");
@@ -58,8 +76,15 @@ function InstitutionLoginPage() {
         .maybeSingle();
 
       if (membershipError || !membership) {
-        await supabase.auth.signOut();
-        throw new Error("Ce compte n’est rattaché à aucune institution active.");
+        const { data: adminRow } = await supabase
+          .from("user_roles").select("user_id")
+          .eq("user_id", current.user.id).eq("role", "admin").maybeSingle();
+        if (!adminRow) {
+          await supabase.auth.signOut();
+          throw new Error(
+            "Ce compte n’est rattaché à aucune institution active. Demandez à l’administrateur de créer ou réactiver votre accès.",
+          );
+        }
       }
 
       await refresh();
@@ -95,11 +120,11 @@ function InstitutionLoginPage() {
         <form className="space-y-4" onSubmit={submit}>
           <div>
             <Label htmlFor="institution-email">Identifiant (adresse email)</Label>
-            <Input id="institution-email" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            <Input id="institution-email" type="text" inputMode="email" autoComplete="username" placeholder="minader@agroconnectcm.com" value={email} onChange={(event) => setEmail(event.target.value)} required />
           </div>
           <div>
             <Label htmlFor="institution-password">Mot de passe</Label>
-            <Input id="institution-password" type="password" autoComplete="current-password" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} required />
+            <Input id="institution-password" type="password" autoComplete="current-password" minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} required />
           </div>
           <Button type="submit" className="w-full" disabled={busy}>
             {busy ? "Vérification…" : "Accéder au tableau de bord"}
@@ -108,7 +133,13 @@ function InstitutionLoginPage() {
 
         <div className="mt-5 space-y-2 text-center text-xs text-muted-foreground">
           <p>Les identifiants sont délivrés par l’administrateur AgroConnect.</p>
-          <Link to="/auth" className="font-semibold text-primary hover:underline">Connexion utilisateur classique</Link>
+          <p>
+            <Link to="/auth" className="font-semibold text-primary hover:underline">Connexion utilisateur classique</Link>
+          </p>
+          <p>
+            Vous êtes une coopérative ?{" "}
+            <Link to="/coop-login" className="font-semibold text-primary hover:underline">Connexion coopérative</Link>
+          </p>
         </div>
       </Card>
     </div>

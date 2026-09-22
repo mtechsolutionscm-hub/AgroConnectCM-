@@ -12,6 +12,7 @@ type AuthCtx = {
   session: Session | null;
   roles: AppRole[];
   loading: boolean;
+  rolesLoading: boolean;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
 };

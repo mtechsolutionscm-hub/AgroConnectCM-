@@ -93,6 +93,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <NotificationsBridge />
+        <LiveRefreshBridge />
         <AppShell><Outlet /></AppShell>
         <PwaInstallPrompt />
         <Toaster richColors position="top-right" />

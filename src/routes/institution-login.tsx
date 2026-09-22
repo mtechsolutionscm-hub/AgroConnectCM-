@@ -76,8 +76,15 @@ function InstitutionLoginPage() {
         .maybeSingle();
 
       if (membershipError || !membership) {
-        await supabase.auth.signOut();
-        throw new Error("Ce compte n’est rattaché à aucune institution active.");
+        const { data: adminRow } = await supabase
+          .from("user_roles").select("user_id")
+          .eq("user_id", current.user.id).eq("role", "admin").maybeSingle();
+        if (!adminRow) {
+          await supabase.auth.signOut();
+          throw new Error(
+            "Ce compte n’est rattaché à aucune institution active. Demandez à l’administrateur de créer ou réactiver votre accès.",
+          );
+        }
       }
 
       await refresh();
@@ -113,7 +120,7 @@ function InstitutionLoginPage() {
         <form className="space-y-4" onSubmit={submit}>
           <div>
             <Label htmlFor="institution-email">Identifiant (adresse email)</Label>
-            <Input id="institution-email" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            <Input id="institution-email" type="text" inputMode="email" autoComplete="username" placeholder="minader@agroconnectcm.com" value={email} onChange={(event) => setEmail(event.target.value)} required />
           </div>
           <div>
             <Label htmlFor="institution-password">Mot de passe</Label>

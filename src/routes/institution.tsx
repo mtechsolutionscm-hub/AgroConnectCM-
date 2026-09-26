@@ -213,7 +213,10 @@ function InstitutionDashboard() {
           {has("climate") && <TabsTrigger value="climate"><CloudRain className="mr-1 h-4 w-4" />Climat</TabsTrigger>}
           {has("jobs") && <TabsTrigger value="jobs"><Briefcase className="mr-1 h-4 w-4" />Emplois</TabsTrigger>}
           {has("listings") && <TabsTrigger value="listings"><Leaf className="mr-1 h-4 w-4" />Production</TabsTrigger>}
+          {inst?.id && <TabsTrigger value="org"><Users className="mr-1 h-4 w-4" />Organigramme</TabsTrigger>}
         </TabsList>
+        {inst?.id && <TabsContent value="org"><InstitutionOrgChart institutionId={inst.id} /></TabsContent>}
+
 
         {/* --- Cooperatives --- */}
         <TabsContent value="coops">

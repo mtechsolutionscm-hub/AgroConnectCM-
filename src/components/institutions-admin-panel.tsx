@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { Landmark, Plus, Trash2, Users, Check, Pencil, KeyRound, Copy, ExternalLink } from "lucide-react";
 import {
   INSTITUTION_MODULES, INSTITUTION_KINDS, INSTITUTION_PRESETS,
-  DEFAULT_INSTITUTION_MODULES, slugify,
+  DEFAULT_INSTITUTION_MODULES, KIND_DEFAULT_MODULES, slugify,
   type InstitutionModuleId,
 } from "@/lib/institution-modules";
 import {
@@ -115,7 +115,7 @@ export function InstitutionsAdminPanel() {
             <Button
               key={p.slug} variant="outline" size="sm"
               onClick={() => {
-                setForm({ ...emptyForm(), name: p.name, acronym: p.acronym, slug: p.slug, kind: p.kind });
+                setForm({ ...emptyForm(), name: p.name, acronym: p.acronym, slug: p.slug, kind: p.kind, modules: [...(KIND_DEFAULT_MODULES[p.kind] ?? DEFAULT_INSTITUTION_MODULES)] });
                 setOpen(true);
               }}
             >
@@ -233,7 +233,10 @@ export function InstitutionsAdminPanel() {
                 <select
                   className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                   value={form.kind}
-                  onChange={(e) => setForm((f) => ({ ...f, kind: e.target.value }))}
+                  onChange={(e) => setForm((f) => ({
+                    ...f, kind: e.target.value,
+                    modules: f.id ? f.modules : [...(KIND_DEFAULT_MODULES[e.target.value] ?? f.modules)],
+                  }))}
                 >
                   {INSTITUTION_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
                 </select>

@@ -1,0 +1,1 @@
+ALTER TABLE public.institution_members ADD COLUMN IF NOT EXISTS arrondissement text;

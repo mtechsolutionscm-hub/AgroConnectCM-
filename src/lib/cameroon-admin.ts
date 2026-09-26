@@ -104,3 +104,20 @@ export const CAMEROON_DEPARTMENTS: Record<string, string[]> = {
   Sud: ["Dja-et-Lobo", "Mvila", "Océan", "Vallée-du-Ntem"],
   "Sud-Ouest": ["Fako", "Koupé-Manengouba", "Lebialem", "Manyu", "Meme", "Ndian"],
 };
+
+/** Titres adaptés au type d'institution (ministère, ONG, partenaire…). */
+const NON_GOV_TITLES: Record<HierarchyLevel, string[]> = {
+  national: ["Directeur Pays / Représentant", "Coordonnateur National", "Chargé de Programme", "Responsable Suivi-Évaluation", "Responsable Administratif et Financier"],
+  regional: ["Coordonnateur Régional", "Chef d’Antenne Régionale", "Chargé de Projet Régional"],
+  departmental: ["Superviseur Départemental", "Animateur Départemental"],
+  local: ["Agent de Terrain", "Animateur Communautaire", "Facilitateur Local"],
+};
+
+export function titlesFor(kind: string | null | undefined, level: HierarchyLevel): string[] {
+  if (!kind || ["ministere", "agence", "collectivite"].includes(kind)) return OFFICIAL_TITLES[level];
+  return NON_GOV_TITLES[level];
+}
+
+export function isGovernmentKind(kind: string | null | undefined) {
+  return !kind || ["ministere", "agence", "collectivite"].includes(kind);
+}

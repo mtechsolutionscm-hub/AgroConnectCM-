@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { InstitutionsAdminPanel } from "@/components/institutions-admin-panel";
+import { InstitutionOrgChart } from "@/components/institution-org-chart";
+import { listInstitutions } from "@/lib/institutions-admin.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -48,7 +50,7 @@ export const Route = createFileRoute("/institution")({
 
 function InstitutionRoute() {
   const { roles } = useAuth();
-  const [view, setView] = useState<"admin" | "dashboard">("admin");
+  const [view, setView] = useState<"admin" | "org" | "dashboard">("admin");
   if (!roles.includes("admin")) return <InstitutionDashboard />;
 
   return (
@@ -56,14 +58,31 @@ function InstitutionRoute() {
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-xl font-black sm:text-2xl">Institutions partenaires</h1>
-          <p className="text-xs text-muted-foreground sm:text-sm">Création, menus du tableau de bord et comptes d’accès — administrateurs uniquement.</p>
+          <p className="text-xs text-muted-foreground sm:text-sm">Création, organigramme, menus et comptes d’accès — administrateurs uniquement.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button size="sm" variant={view === "admin" ? "default" : "outline"} onClick={() => setView("admin")}>Gestion</Button>
+          <Button size="sm" variant={view === "org" ? "default" : "outline"} onClick={() => setView("org")}>Organigramme</Button>
           <Button size="sm" variant={view === "dashboard" ? "default" : "outline"} onClick={() => setView("dashboard")}>Aperçu</Button>
         </div>
       </header>
-      {view === "admin" ? <InstitutionsAdminPanel /> : <InstitutionDashboard />}
+      {view === "admin" ? <InstitutionsAdminPanel /> : view === "org" ? <AdminOrgChart /> : <InstitutionDashboard />}
+    </div>
+  );
+}
+
+function AdminOrgChart() {
+  const listFn = useServerFn(listInstitutions);
+  const insts = useQuery({ queryKey: ["admin-institutions"], queryFn: () => listFn() });
+  const [id, setId] = useState<string>("");
+  const list: any[] = insts.data ?? [];
+  const current = id || list[0]?.id || "";
+  return (
+    <div className="space-y-3">
+      <select className="h-10 w-full max-w-sm rounded-md border bg-background px-3 text-sm" value={current} onChange={(e) => setId(e.target.value)}>
+        {list.map((i) => <option key={i.id} value={i.id}>{i.acronym ? `${i.acronym} — ` : ""}{i.name}</option>)}
+      </select>
+      <InstitutionOrgChart key={current} institutionId={current || null} />
     </div>
   );
 }

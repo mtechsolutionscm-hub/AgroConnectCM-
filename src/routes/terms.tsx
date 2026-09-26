@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Card } from "@/components/ui/card";
+import { useCommissionPct } from "@/hooks/use-commission-pct";
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
       { title: "Conditions d'utilisation — AgroConnect" },
-      { name: "description", content: "Conditions générales d'utilisation et de vente d'AgroConnect : commission plateforme de 7 %, paiement, livraison optionnelle, obligations des vendeurs." },
+      { name: "description", content: "Conditions générales d'utilisation et de vente d'AgroConnect : commission plateforme configurée par l’administration, paiement, livraison optionnelle, obligations des vendeurs." },
       { property: "og:title", content: "Conditions d'utilisation — AgroConnect" },
       { property: "og:description", content: "Conditions générales de vente et d'utilisation d'AgroConnect." },
       { property: "og:type", content: "article" },
@@ -25,6 +26,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function TermsPage() {
+  const pct = useCommissionPct() ?? "…";
   return (
     <div className="container-app py-6 md:py-10">
       <Card className="mx-auto max-w-3xl space-y-6 p-5 md:p-8">
@@ -43,7 +45,7 @@ function TermsPage() {
 
         <Section title="2. Politique de commission — 7 % sur le prix affiché">
           <p>
-            Une <strong>commission de service de 7 %</strong> est appliquée par la plateforme sur le prix
+            Une <strong>commission de service de {pct} %</strong> est appliquée par la plateforme sur le prix
             de chaque article vendu. Cette commission est <strong>prélevée automatiquement lors de la commande</strong>,
             sur le montant payé par l'acheteur, avant reversement au vendeur.
           </p>
@@ -51,7 +53,7 @@ function TermsPage() {
             <li>Le prix affiché à l'acheteur est le prix fixé par le vendeur (commission incluse).</li>
             <li>Le vendeur perçoit : <strong>prix × 93 %</strong>, moins une éventuelle commission coopérative.</li>
             <li>Le vendeur doit accepter cette politique <strong>avant la publication</strong> de chaque annonce.</li>
-            <li>Le vendeur est invité à intégrer les 7 % dans son prix de vente pour préserver sa marge.</li>
+            <li>Le vendeur est invité à intégrer les {pct} % dans son prix de vente pour préserver sa marge.</li>
             <li>Les frais de livraison ne sont pas soumis à la commission plateforme ; ils reviennent à l'agence choisie.</li>
             <li>Le taux peut être ajusté par la plateforme ; le taux applicable est celui affiché au moment de la publication et de la commande.</li>
           </ul>

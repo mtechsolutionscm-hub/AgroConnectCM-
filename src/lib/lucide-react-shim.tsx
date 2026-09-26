@@ -147,4 +147,5 @@ export const Menu = makeIcon("fa-solid fa-bars");
 export const Store = makeIcon("fa-solid fa-store");
 export const ClipboardCheck = makeIcon("fa-solid fa-clipboard-check");
 export const Landmark = makeIcon("fa-solid fa-landmark");
+export const Building = makeIcon("fa-solid fa-building-columns");
 

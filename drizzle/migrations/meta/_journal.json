@@ -15,6 +15,13 @@
       "when": 1790118416226,
       "tag": "0001_institution_hierarchy",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790386233858,
+      "tag": "0002_fix_join_requests_updated_at",
+      "breakpoints": true
     }
   ]
 }

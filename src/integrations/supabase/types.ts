@@ -530,6 +530,7 @@ export type Database = {
           id: string
           message: string | null
           status: Database["public"]["Enums"]["join_status"]
+          updated_at: string
           user_id: string
         }
         Insert: {
@@ -538,6 +539,7 @@ export type Database = {
           id?: string
           message?: string | null
           status?: Database["public"]["Enums"]["join_status"]
+          updated_at?: string
           user_id: string
         }
         Update: {
@@ -546,6 +548,7 @@ export type Database = {
           id?: string
           message?: string | null
           status?: Database["public"]["Enums"]["join_status"]
+          updated_at?: string
           user_id?: string
         }
         Relationships: [

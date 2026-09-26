@@ -1,0 +1,1 @@
+ALTER TABLE public.cooperative_join_requests ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();

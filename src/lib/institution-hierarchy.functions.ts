@@ -17,6 +17,20 @@ const CAN_CREATE: Record<Level, Level[]> = {
   local: [],
 };
 
+const RANK: Record<Level, number> = { national: 0, regional: 1, departmental: 2, local: 3 };
+
+/** Un compte ne gère que les comptes strictement subordonnés et situés dans son ressort. */
+function canManage(me: any, target: any): boolean {
+  if (!me || target.id === me.id) return false;
+  const my = me.hierarchy_level as Level;
+  const t = target.hierarchy_level as Level;
+  if (RANK[t] <= RANK[my] && my !== "national") return false;
+  if (my === "national") return t !== "national" || false;
+  if (my === "regional") return target.region === me.region;
+  if (my === "departmental") return target.region === me.region && target.department === me.department;
+  return false;
+}
+
 async function isAdmin(ctx: any) {
   const { data } = await ctx.supabase
     .from("user_roles").select("user_id")
@@ -27,7 +41,7 @@ async function isAdmin(ctx: any) {
 async function myMembership(ctx: any) {
   const { data } = await (ctx.supabase as any)
     .from("institution_members")
-    .select("id, institution_id, role, hierarchy_level, title, region, department, parent_member_id, is_active")
+    .select("id, institution_id, role, hierarchy_level, title, region, department, arrondissement, parent_member_id, is_active")
     .eq("user_id", ctx.userId)
     .limit(1)
     .maybeSingle();
@@ -75,7 +89,7 @@ export const listHierarchy = createServerFn({ method: "POST" })
 
     const { data: rows, error } = await (context.supabase as any)
       .from("institution_members")
-      .select("id, user_id, role, hierarchy_level, title, region, department, parent_member_id, is_active, created_at")
+      .select("id, user_id, role, hierarchy_level, title, region, department, arrondissement, parent_member_id, is_active, created_at")
       .eq("institution_id", institutionId);
     if (error) throw new Error(error.message);
 
@@ -91,7 +105,7 @@ export const listHierarchy = createServerFn({ method: "POST" })
         visible = visible.filter((r: any) => r.region === membership.region || r.id === membership.id);
       } else if (lvl === "departmental") {
         visible = visible.filter(
-          (r: any) => r.department === membership.department || r.id === membership.id,
+          (r: any) => (r.region === membership.region && r.department === membership.department) || r.id === membership.id,
         );
       } else if (lvl === "local") {
         visible = visible.filter((r: any) => r.id === membership.id);
@@ -101,6 +115,7 @@ export const listHierarchy = createServerFn({ method: "POST" })
     return visible.map((r: any) => ({
       ...r,
       profile: (profiles ?? []).find((p: any) => p.id === r.user_id) ?? null,
+      can_manage: admin ? true : canManage(membership, r),
     }));
   });
 
@@ -111,6 +126,7 @@ const subAccountSchema = z.object({
   title: z.string().min(2).max(120),
   region: z.string().max(80).optional().nullable(),
   department: z.string().max(80).optional().nullable(),
+  arrondissement: z.string().max(80).optional().nullable(),
   institution_id: z.string().uuid().optional(),
 });
 
@@ -143,6 +159,9 @@ export const createSubAccount = createServerFn({ method: "POST" })
       region = membership!.region;
       department = membership!.department;
     }
+    const arrondissement = data.hierarchy_level === "local" ? (data.arrondissement?.trim() || null) : null;
+    if (data.hierarchy_level === "national") { region = null; department = null; }
+    if (data.hierarchy_level === "regional") { department = null; }
     if (["regional", "departmental", "local"].includes(data.hierarchy_level) && !region) {
       throw new Error("Sélectionnez la région de compétence");
     }
@@ -178,9 +197,21 @@ export const createSubAccount = createServerFn({ method: "POST" })
     }
     if (!userId) throw new Error("Le compte n’a pas pu être créé");
 
+    // Isolation : ne jamais déplacer/écraser un poste existant (autre région, autre échelon).
+    if (existing?.id) {
+      const { data: already } = await (supabaseAdmin as any)
+        .from("institution_members")
+        .select("id, hierarchy_level, region, department")
+        .eq("institution_id", institutionId).eq("user_id", userId).maybeSingle();
+      if (already) {
+        const where = [already.region, already.department].filter(Boolean).join(" · ") || "national";
+        throw new Error(`Cet e-mail occupe déjà un poste dans cette institution (${already.hierarchy_level} — ${where}). Utilisez un autre e-mail.`);
+      }
+    }
+
     const { error: memberError } = await (supabaseAdmin as any)
       .from("institution_members")
-      .upsert(
+      .insert(
         {
           institution_id: institutionId,
           user_id: userId,
@@ -189,10 +220,10 @@ export const createSubAccount = createServerFn({ method: "POST" })
           title: data.title.trim(),
           region,
           department,
+          arrondissement,
           parent_member_id: membership?.id ?? null,
           is_active: true,
         },
-        { onConflict: "institution_id,user_id" },
       );
     if (memberError) throw new Error(memberError.message);
 
@@ -225,14 +256,10 @@ export const setSubAccountActive = createServerFn({ method: "POST" })
     if (!target) throw new Error("Compte introuvable");
 
     if (!admin) {
-      const myLevel = membership!.hierarchy_level as Level;
+      if (membership!.is_active === false) throw new Error("Votre compte est suspendu");
       if (target.institution_id !== membership!.institution_id) throw new Error("Accès refusé");
       if (target.id === membership!.id) throw new Error("Vous ne pouvez pas suspendre votre propre compte");
-      const ok =
-        myLevel === "national" ||
-        (myLevel === "regional" && target.region === membership!.region) ||
-        (myLevel === "departmental" && target.department === membership!.department);
-      if (!ok) throw new Error("Ce compte n’est pas sous votre autorité");
+      if (!canManage(membership, target)) throw new Error("Ce compte n’est pas sous votre autorité");
     }
 
     const { error } = await (supabaseAdmin as any)

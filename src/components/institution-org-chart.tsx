@@ -9,14 +9,16 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { ChevronRight, ChevronDown, Landmark, MapPin, Building, UserPlus, Copy, KeyRound, Power } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import {
-  CAMEROON_REGIONS, CAMEROON_DEPARTMENTS, HIERARCHY_LEVELS, OFFICIAL_TITLES, levelLabel,
+  CAMEROON_REGIONS, CAMEROON_DEPARTMENTS, HIERARCHY_LEVELS, titlesFor, levelLabel,
   type HierarchyLevel,
 } from "@/lib/cameroon-admin";
 import {
   getMyHierarchyProfile, listHierarchy, createSubAccount, setSubAccountActive,
 } from "@/lib/institution-hierarchy.functions";
 
+const norm = (x: string) => (x ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const TOTAL_DEPTS = Object.values(CAMEROON_DEPARTMENTS).reduce((s, d) => s + d.length, 0);
 
 type Member = any;
@@ -36,10 +38,36 @@ export function InstitutionOrgChart({ institutionId }: { institutionId?: string 
     enabled: !!effInst,
   });
 
+  const kindQ = useQuery({
+    queryKey: ["inst-kind", effInst],
+    enabled: !!effInst,
+    queryFn: async () => {
+      const { data } = await (supabase as any).from("institutions").select("kind").eq("id", effInst).maybeSingle();
+      return (data?.kind as string) ?? null;
+    },
+  });
+  const kind = profile.data?.institution?.kind ?? kindQ.data ?? null;
+  const communesQ = useQuery({
+    queryKey: ["geo-communes-tree"],
+    staleTime: 3600_000,
+    queryFn: async () => {
+      const { data } = await (supabase as any).from("geo_communes").select("name, geo_departments(name)").order("name");
+      const map: Record<string, string[]> = {};
+      for (const c of data ?? []) {
+        const k = norm(c.geo_departments?.name ?? "");
+        (map[k] ||= []).push(c.name);
+      }
+      return map;
+    },
+  });
+  const arrOf = (d: string) => communesQ.data?.[norm(d)] ?? [];
+  const totalArr = communesQ.data ? Object.values(communesQ.data).reduce((s, a) => s + a.length, 0) : 360;
+  const T = (l: HierarchyLevel) => titlesFor(kind, l);
+
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [form, setForm] = useState<null | {
     hierarchy_level: HierarchyLevel; title: string; region: string; department: string;
-    full_name: string; email: string;
+    full_name: string; email: string; arrondissement: string;
   }>(null);
   const [issued, setIssued] = useState<{ email: string; password: string | null } | null>(null);
 
@@ -50,8 +78,11 @@ export function InstitutionOrgChart({ institutionId }: { institutionId?: string 
   const byLevel = useMemo(() => {
     const national = members.filter((m) => m.hierarchy_level === "national");
     const reg = (r: string) => members.filter((m) => m.hierarchy_level === "regional" && m.region === r);
-    const dep = (d: string) => members.filter((m) => ["departmental", "local"].includes(m.hierarchy_level) && m.department === d);
-    return { national, reg, dep };
+    const dep = (r: string, d: string) => members.filter((m) => m.region === r && m.department === d &&
+      (m.hierarchy_level === "departmental" || (m.hierarchy_level === "local" && !m.arrondissement)));
+    const arr = (r: string, d: string, a: string) => members.filter((m) => m.hierarchy_level === "local" &&
+      m.region === r && m.department === d && m.arrondissement === a);
+    return { national, reg, dep, arr };
   }, [members]);
 
   const visibleRegions = CAMEROON_REGIONS.filter((r) =>
@@ -63,6 +94,7 @@ export function InstitutionOrgChart({ institutionId }: { institutionId?: string 
         email: form!.email.trim(), full_name: form!.full_name.trim(),
         hierarchy_level: form!.hierarchy_level, title: form!.title,
         region: form!.region || null, department: form!.department || null,
+        arrondissement: form!.arrondissement || null,
         institution_id: effInst,
       },
     }),
@@ -81,8 +113,8 @@ export function InstitutionOrgChart({ institutionId }: { institutionId?: string 
     onError: (e: any) => toast.error(e.message),
   });
 
-  const nominate = (level: HierarchyLevel, region = "", department = "") =>
-    setForm({ hierarchy_level: level, title: OFFICIAL_TITLES[level][0], region, department, full_name: "", email: "" });
+  const nominate = (level: HierarchyLevel, region = "", department = "", arrondissement = "") =>
+    setForm({ hierarchy_level: level, title: T(level)[0], region, department, arrondissement, full_name: "", email: "" });
 
   if (!effInst) {
     return <Card className="p-6 text-center text-sm text-muted-foreground">
@@ -94,12 +126,13 @@ export function InstitutionOrgChart({ institutionId }: { institutionId?: string 
     <div className="flex items-center justify-between gap-2 rounded-md border bg-background px-2.5 py-1.5">
       <div className="min-w-0">
         <p className="truncate text-sm font-medium">{m.profile?.full_name || m.profile?.email}</p>
-        <p className="truncate text-xs text-muted-foreground">{m.title || levelLabel(m.hierarchy_level)} · {m.profile?.email}</p>
+        <p className="truncate text-xs text-muted-foreground">{m.title || levelLabel(m.hierarchy_level)}{m.arrondissement ? ` · ${m.arrondissement}` : ""} · {m.profile?.email}</p>
       </div>
       <div className="flex shrink-0 items-center gap-1">
         <Badge variant={m.is_active ? "default" : "outline"}>{m.is_active ? "Actif" : "Suspendu"}</Badge>
-        {m.id !== myM?.id && (
+        {m.can_manage && m.id !== myM?.id && (
           <Button size="icon" variant="ghost" aria-label="Suspendre ou réactiver"
+            disabled={toggle.isPending && toggle.variables?.member_id === m.id}
             onClick={() => toggle.mutate({ member_id: m.id, is_active: !m.is_active })}>
             <Power className="h-4 w-4" />
           </Button>
@@ -113,7 +146,7 @@ export function InstitutionOrgChart({ institutionId }: { institutionId?: string 
       <Card className="p-4 sm:p-5">
         <h3 className="mb-3 font-display text-base font-bold sm:text-lg">Organisation administrative</h3>
         <div className="grid grid-cols-3 gap-2">
-          {[["Régions", CAMEROON_REGIONS.length], ["Départements", TOTAL_DEPTS], ["Arrondissements", 360]].map(([l, v]) => (
+          {[["Régions", CAMEROON_REGIONS.length], ["Départements", TOTAL_DEPTS], ["Arrondissements", totalArr]].map(([l, v]) => (
             <div key={l as string} className="rounded-lg border bg-muted/30 p-3 text-center">
               <p className="font-display text-2xl font-black text-primary">{v}</p>
               <p className="text-xs text-muted-foreground">{l}</p>
@@ -171,21 +204,47 @@ export function InstitutionOrgChart({ institutionId }: { institutionId?: string 
               {isOpen && (
                 <div className="mt-3 space-y-2 border-l-2 border-primary/20 pl-3">
                   {regMembers.map((m) => <MemberRow key={m.id} m={m} />)}
-                  {depts.filter((d) => !myM || myM.hierarchy_level !== "departmental" && myM.hierarchy_level !== "local" || myM.department === d || profile.data?.is_admin).map((d) => {
-                    const dm = byLevel.dep(d);
+                  {depts.filter((d) => profile.data?.is_admin || !myM || !["departmental", "local"].includes(myM.hierarchy_level) || norm(myM.department ?? "") === norm(d)).map((d) => {
+                    const dm = byLevel.dep(r, d);
+                    const dk = `${r}::${d}`;
+                    const dOpen = !!open[dk];
+                    const arrs = arrOf(d);
                     return (
                       <div key={d} className="rounded-lg border bg-muted/20 p-2.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                            <Building className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="truncate">{d}</span>
-                            <Badge variant="outline" className="shrink-0">{dm.length}</Badge>
-                          </span>
+                          <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium"
+                            onClick={() => setOpen((o) => ({ ...o, [dk]: !o[dk] }))}>
+                            {dOpen ? <ChevronDown className="h-3.5 w-3.5 shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0" />}
+                            <Building className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="truncate">Dél. Départementale — {d}</span>
+                            <Badge variant="outline" className="shrink-0">{arrs.length} arr.</Badge>
+                          </button>
                           <div className="flex shrink-0 gap-1">
                             {canCreate.includes("departmental") && <Button size="sm" variant="ghost" onClick={() => nominate("departmental", r, d)}>Délégué</Button>}
-                            {canCreate.includes("local") && <Button size="sm" variant="ghost" onClick={() => nominate("local", r, d)}>Poste</Button>}
                           </div>
                         </div>
                         {dm.length > 0 && <div className="mt-2 space-y-1.5">{dm.map((m) => <MemberRow key={m.id} m={m} />)}</div>}
+                        {dOpen && (
+                          <div className="mt-2 grid gap-1.5 border-l-2 border-muted pl-3 sm:grid-cols-2">
+                            {arrs.map((a) => {
+                              const am = byLevel.arr(r, d, a);
+                              return (
+                                <div key={a} className="rounded-md border bg-background p-2">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium">
+                                      <MapPin className="h-3 w-3 shrink-0 text-muted-foreground" /><span className="truncate">{a}</span>
+                                      {am.length > 0 && <Badge variant="secondary" className="h-4 px-1 text-[10px]">{am.length}</Badge>}
+                                    </span>
+                                    {canCreate.includes("local") && (
+                                      <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => nominate("local", r, d, a)}>Poste</Button>
+                                    )}
+                                  </div>
+                                  {am.length > 0 && <div className="mt-1.5 space-y-1">{am.map((m) => <MemberRow key={m.id} m={m} />)}</div>}
+                                </div>
+                              );
+                            })}
+                            {arrs.length === 0 && <p className="text-xs text-muted-foreground">Arrondissements en cours de chargement…</p>}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -204,7 +263,7 @@ export function InstitutionOrgChart({ institutionId }: { institutionId?: string 
               <div>
                 <Label>Échelon</Label>
                 <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={form.hierarchy_level}
-                  onChange={(e) => { const l = e.target.value as HierarchyLevel; setForm({ ...form, hierarchy_level: l, title: OFFICIAL_TITLES[l][0] }); }}>
+                  onChange={(e) => { const l = e.target.value as HierarchyLevel; setForm({ ...form, hierarchy_level: l, title: T(l)[0] }); }}>
                   {HIERARCHY_LEVELS.filter((l) => canCreate.includes(l.id)).map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
                 </select>
               </div>
@@ -212,7 +271,7 @@ export function InstitutionOrgChart({ institutionId }: { institutionId?: string 
                 <Label>Fonction</Label>
                 <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}>
-                  {OFFICIAL_TITLES[form.hierarchy_level].map((t) => <option key={t}>{t}</option>)}
+                  {T(form.hierarchy_level).map((t) => <option key={t}>{t}</option>)}
                 </select>
               </div>
               {form.hierarchy_level !== "national" && (
@@ -220,7 +279,7 @@ export function InstitutionOrgChart({ institutionId }: { institutionId?: string 
                   <div>
                     <Label>Région</Label>
                     <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={form.region}
-                      onChange={(e) => setForm({ ...form, region: e.target.value, department: "" })}>
+                      onChange={(e) => setForm({ ...form, region: e.target.value, department: "", arrondissement: "" })}>
                       <option value="">—</option>
                       {visibleRegions.map((r) => <option key={r}>{r}</option>)}
                     </select>
@@ -229,12 +288,22 @@ export function InstitutionOrgChart({ institutionId }: { institutionId?: string 
                     <div>
                       <Label>Département</Label>
                       <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={form.department}
-                        onChange={(e) => setForm({ ...form, department: e.target.value })}>
+                        onChange={(e) => setForm({ ...form, department: e.target.value, arrondissement: "" })}>
                         <option value="">—</option>
                         {(CAMEROON_DEPARTMENTS[form.region] ?? []).map((d) => <option key={d}>{d}</option>)}
                       </select>
                     </div>
                   )}
+                </div>
+              )}
+              {form.hierarchy_level === "local" && form.department && (
+                <div>
+                  <Label>Arrondissement</Label>
+                  <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={form.arrondissement}
+                    onChange={(e) => setForm({ ...form, arrondissement: e.target.value })}>
+                    <option value="">— Tout le département —</option>
+                    {arrOf(form.department).map((a) => <option key={a}>{a}</option>)}
+                  </select>
                 </div>
               )}
               <div><Label>Nom complet</Label><Input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} /></div>

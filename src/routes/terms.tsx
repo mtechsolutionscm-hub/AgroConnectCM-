@@ -43,7 +43,7 @@ function TermsPage() {
           </p>
         </Section>
 
-        <Section title="2. Politique de commission — 7 % sur le prix affiché">
+        <Section title={`2. Politique de commission — ${pct} % sur le prix affiché`}>
           <p>
             Une <strong>commission de service de {pct} %</strong> est appliquée par la plateforme sur le prix
             de chaque article vendu. Cette commission est <strong>prélevée automatiquement lors de la commande</strong>,

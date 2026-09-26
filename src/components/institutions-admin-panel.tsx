@@ -233,7 +233,10 @@ export function InstitutionsAdminPanel() {
                 <select
                   className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                   value={form.kind}
-                  onChange={(e) => setForm((f) => ({ ...f, kind: e.target.value }))}
+                  onChange={(e) => setForm((f) => ({
+                    ...f, kind: e.target.value,
+                    modules: f.id ? f.modules : [...(KIND_DEFAULT_MODULES[e.target.value] ?? f.modules)],
+                  }))}
                 >
                   {INSTITUTION_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
                 </select>

@@ -36,8 +36,29 @@ export const INSTITUTION_KINDS = [
   { value: "agence", label: "Agence publique" },
   { value: "recherche", label: "Institut de recherche" },
   { value: "international", label: "Organisation internationale" },
-  { value: "ong", label: "ONG / Projet" },
+  { value: "ong", label: "ONG / Association" },
+  { value: "partenaire", label: "Partenaire au développement (PTF / bailleur)" },
+  { value: "projet", label: "Projet / Programme agricole" },
+  { value: "cemac", label: "Organisation régionale (CEMAC / CEEAC)" },
+  { value: "finance", label: "Institution financière / Microfinance" },
+  { value: "prive", label: "Secteur privé / Agro-industrie" },
+  { value: "collectivite", label: "Collectivité territoriale (Commune)" },
 ] as const;
+
+/** Menus activés par défaut selon le type d'institution (ce qu'elle doit voir et gérer). */
+export const KIND_DEFAULT_MODULES: Record<string, InstitutionModuleId[]> = {
+  ministere: ["overview", "coops", "kyc", "trainings", "focal", "prices", "climate", "listings"],
+  agence: ["overview", "coops", "prices", "listings", "climate"],
+  recherche: ["overview", "trainings", "climate", "prices", "listings"],
+  international: ["overview", "coops", "prices", "climate", "trainings", "focal"],
+  ong: ["overview", "coops", "trainings", "focal", "jobs"],
+  partenaire: ["overview", "coops", "kyc", "prices", "climate", "trainings", "listings"],
+  projet: ["overview", "coops", "trainings", "focal", "listings"],
+  cemac: ["overview", "prices", "listings", "climate", "coops"],
+  finance: ["overview", "coops", "kyc", "listings"],
+  prive: ["overview", "listings", "prices", "coops", "jobs"],
+  collectivite: ["overview", "coops", "focal", "listings", "climate", "jobs"],
+};
 
 /** Modèles rapides pour créer les institutions les plus courantes. */
 export const INSTITUTION_PRESETS = [
@@ -47,6 +68,12 @@ export const INSTITUTION_PRESETS = [
   { name: "Institut de Recherche Agricole pour le Développement", acronym: "IRAD", slug: "irad", kind: "recherche" },
   { name: "Ministère de l'Élevage, des Pêches et des Industries Animales", acronym: "MINEPIA", slug: "minepia", kind: "ministere" },
   { name: "Programme Alimentaire Mondial", acronym: "PAM", slug: "pam", kind: "international" },
+  { name: "Fonds International de Développement Agricole", acronym: "FIDA", slug: "fida", kind: "partenaire" },
+  { name: "Banque Mondiale", acronym: "BM", slug: "banque-mondiale", kind: "partenaire" },
+  { name: "Agence Française de Développement", acronym: "AFD", slug: "afd", kind: "partenaire" },
+  { name: "Communauté Économique et Monétaire de l'Afrique Centrale", acronym: "CEMAC", slug: "cemac", kind: "cemac" },
+  { name: "Heifer International Cameroun", acronym: "HEIFER", slug: "heifer", kind: "ong" },
+  { name: "SNV Organisation Néerlandaise de Développement", acronym: "SNV", slug: "snv", kind: "ong" },
 ] as const;
 
 export function slugify(input: string) {

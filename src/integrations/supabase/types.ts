@@ -1024,6 +1024,7 @@ export type Database = {
       }
       institution_members: {
         Row: {
+          arrondissement: string | null
           created_at: string
           department: string | null
           hierarchy_level: string
@@ -1037,6 +1038,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          arrondissement?: string | null
           created_at?: string
           department?: string | null
           hierarchy_level?: string
@@ -1050,6 +1052,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          arrondissement?: string | null
           created_at?: string
           department?: string | null
           hierarchy_level?: string

@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { Landmark, Plus, Trash2, Users, Check, Pencil, KeyRound, Copy, ExternalLink } from "lucide-react";
 import {
   INSTITUTION_MODULES, INSTITUTION_KINDS, INSTITUTION_PRESETS,
-  DEFAULT_INSTITUTION_MODULES, slugify,
+  DEFAULT_INSTITUTION_MODULES, KIND_DEFAULT_MODULES, slugify,
   type InstitutionModuleId,
 } from "@/lib/institution-modules";
 import {
@@ -115,7 +115,7 @@ export function InstitutionsAdminPanel() {
             <Button
               key={p.slug} variant="outline" size="sm"
               onClick={() => {
-                setForm({ ...emptyForm(), name: p.name, acronym: p.acronym, slug: p.slug, kind: p.kind });
+                setForm({ ...emptyForm(), name: p.name, acronym: p.acronym, slug: p.slug, kind: p.kind, modules: [...(KIND_DEFAULT_MODULES[p.kind] ?? DEFAULT_INSTITUTION_MODULES)] });
                 setOpen(true);
               }}
             >

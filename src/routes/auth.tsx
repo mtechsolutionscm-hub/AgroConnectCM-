@@ -166,9 +166,6 @@ function AuthPage() {
         <p className="mt-4 text-center text-xs text-muted-foreground">
           <Link to="/">Continuer sans se connecter</Link>
         </p>
-        <Button asChild variant="ghost" className="mt-2 w-full">
-          <Link to="/institution-login"><Landmark className="mr-2 h-4 w-4" />Accès institutionnel</Link>
-        </Button>
       </Card>
     </div>
   );

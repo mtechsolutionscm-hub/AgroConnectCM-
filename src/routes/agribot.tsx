@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Send, Loader2 } from "lucide-react";
+import { Sparkles, Send, Loader2, Paperclip, Mic, Square, FileText, X } from "lucide-react";
 import { toast } from "sonner";
 import { RoleGuard } from "@/components/role-guard";
 
@@ -72,15 +72,98 @@ function AgriBotPage() {
   }, [messages, status]);
 
   const busy = status === "submitted" || status === "streaming";
+  const [files, setFiles] = useState<File[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [lang, setLang] = useState<"fr" | "en">("fr");
+  const [recording, setRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+  const recRef = useRef<MediaRecorder | null>(null);
 
-  const send = (text: string) => {
-    if (!text.trim() || busy) return;
-    setInput("");
-    sendMessage({ text: text.trim() });
+  const isTextFile = (f: File) => f.type.startsWith("text/") || /\.(txt|csv|md|json)$/i.test(f.name);
+
+  const addFiles = (list: FileList | null) => {
+    if (!list) return;
+    const ok = Array.from(list).filter((f) => {
+      if (f.size > 10 * 1024 * 1024) { toast.error(`${f.name} : max 10 Mo`); return false; }
+      if (f.type.startsWith("image/") || f.type === "application/pdf" || isTextFile(f)) return true;
+      toast.error(`${f.name} : format non pris en charge (images, PDF, TXT, CSV)`); return false;
+    });
+    setFiles((p) => [...p, ...ok].slice(0, 5));
+  };
+
+  const send = async (text: string) => {
+    if ((!text.trim() && files.length === 0) || busy) return;
+    const attach = files;
+    setInput(""); setFiles([]);
+    let body = text.trim();
+    const binary: File[] = [];
+    for (const f of attach) {
+      if (isTextFile(f)) body += `\n\n--- ${f.name} ---\n${(await f.text()).slice(0, 20000)}`;
+      else binary.push(f);
+    }
+    if (!body) body = "Analyse ce document et donne-moi des conseils.";
+    if (binary.length) {
+      const dt = new DataTransfer(); binary.forEach((f) => dt.items.add(f));
+      sendMessage({ text: body, files: dt.files });
+    } else sendMessage({ text: body });
+  };
+
+  const transcribe = async (blob: Blob) => {
+    setTranscribing(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", new File([blob], "voice.webm", { type: "audio/webm" }));
+      fd.append("language", lang);
+      const res = await fetch("/api/transcribe", { method: "POST", body: fd });
+      if (!res.ok || !res.body) throw new Error((await res.text()) || "Transcription impossible");
+      const reader = res.body.getReader(); const dec = new TextDecoder();
+      let buf = "", acc = "", final = "";
+      for (;;) {
+        const { done, value } = await reader.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split("\n"); buf = lines.pop() ?? "";
+        for (const l of lines) {
+          if (!l.startsWith("data:")) continue;
+          const d = l.slice(5).trim(); if (!d || d === "[DONE]") continue;
+          try {
+            const ev = JSON.parse(d);
+            if (ev.type === "transcript.text.delta" && ev.delta) { acc += ev.delta; setInput(acc); }
+            if (ev.type === "transcript.text.done" && typeof ev.text === "string") final = ev.text;
+            if (ev.error) throw new Error(ev.error.message ?? "Erreur transcription");
+          } catch (e) { if (e instanceof Error && e.message.includes("transcription")) throw e; }
+        }
+      }
+      const t = (final || acc).trim();
+      if (!t) toast.error(lang === "fr" ? "Aucune parole détectée" : "No speech detected");
+      setInput(t);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Transcription impossible");
+    } finally { setTranscribing(false); }
+  };
+
+  const toggleRec = async () => {
+    if (recording) { recRef.current?.stop(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream); const chunks: Blob[] = [];
+      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      rec.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop()); setRecording(false);
+        const blob = new Blob(chunks, { type: "audio/webm" });
+        if (blob.size) transcribe(blob);
+      };
+      recRef.current = rec; rec.start(); setRecording(true);
+    } catch { toast.error("Micro inaccessible — autorisez l'accès au microphone"); }
   };
 
   const renderText = (m: UIMessage) =>
-    m.parts.map((p, i) => p.type === "text" ? <ReactMarkdown key={i}>{p.text}</ReactMarkdown> : null);
+    m.parts.map((p, i) => {
+      if (p.type === "text") return <ReactMarkdown key={i}>{p.text}</ReactMarkdown>;
+      if (p.type === "file") return p.mediaType?.startsWith("image/")
+        ? <img key={i} src={p.url} alt={p.filename ?? ""} className="my-1 max-h-40 rounded-lg" />
+        : <div key={i} className="my-1 flex items-center gap-1 text-xs opacity-80"><FileText className="h-3 w-3" />{p.filename ?? "document"}</div>;
+      return null;
+    });
 
   if (!user) return null;
 
@@ -142,15 +225,37 @@ function AgriBotPage() {
         )}
       </Card>
 
-      <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="mt-3 flex gap-2">
+      {files.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {files.map((f, i) => (
+            <span key={i} className="flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-xs">
+              <FileText className="h-3 w-3" /> <span className="max-w-[140px] truncate">{f.name}</span>
+              <button type="button" aria-label="Retirer" onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}><X className="h-3 w-3" /></button>
+            </span>
+          ))}
+        </div>
+      )}
+      <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="mt-2 flex items-center gap-2">
+        <input ref={fileRef} type="file" multiple hidden accept="image/*,application/pdf,.txt,.csv,.md,.json"
+          onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+        <Button type="button" variant="outline" size="icon" className="shrink-0 rounded-xl" aria-label="Joindre un fichier"
+          disabled={busy} onClick={() => fileRef.current?.click()}>
+          <Paperclip className="h-4 w-4" />
+        </Button>
+        <button type="button" onClick={() => setLang(lang === "fr" ? "en" : "fr")} aria-label="Langue de la dictée"
+          className="shrink-0 rounded-lg border border-border px-2 py-1 text-xs font-bold uppercase">{lang}</button>
+        <Button type="button" variant={recording ? "destructive" : "outline"} size="icon" className="shrink-0 rounded-xl"
+          aria-label={recording ? "Arrêter" : "Dicter"} disabled={busy || transcribing} onClick={toggleRec}>
+          {transcribing ? <Loader2 className="h-4 w-4 animate-spin" /> : recording ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+        </Button>
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Posez votre question…"
+          placeholder={recording ? (lang === "fr" ? "Enregistrement…" : "Recording…") : lang === "fr" ? "Posez votre question…" : "Ask your question…"}
           disabled={busy}
           className="flex-1 rounded-xl border-border bg-white"
         />
-        <Button type="submit" disabled={busy || !input.trim()} className="rounded-xl bg-primary">
+        <Button type="submit" disabled={busy || (!input.trim() && files.length === 0)} className="shrink-0 rounded-xl bg-primary">
           <Send className="h-4 w-4" />
         </Button>
       </form>

@@ -1408,6 +1408,155 @@ export type Database = {
           },
         ]
       }
+      marketing_campaigns: {
+        Row: {
+          audience: Json
+          body: string
+          created_at: string
+          created_by: string | null
+          failed: number
+          heading: string
+          id: string
+          image_url: string | null
+          last_error: string | null
+          link: string | null
+          pushed: number
+          send_email: boolean
+          send_push: boolean
+          sent: number
+          source_id: string | null
+          source_module: string | null
+          status: string
+          subject: string
+          total: number
+          updated_at: string
+        }
+        Insert: {
+          audience?: Json
+          body: string
+          created_at?: string
+          created_by?: string | null
+          failed?: number
+          heading: string
+          id?: string
+          image_url?: string | null
+          last_error?: string | null
+          link?: string | null
+          pushed?: number
+          send_email?: boolean
+          send_push?: boolean
+          sent?: number
+          source_id?: string | null
+          source_module?: string | null
+          status?: string
+          subject: string
+          total?: number
+          updated_at?: string
+        }
+        Update: {
+          audience?: Json
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          failed?: number
+          heading?: string
+          id?: string
+          image_url?: string | null
+          last_error?: string | null
+          link?: string | null
+          pushed?: number
+          send_email?: boolean
+          send_push?: boolean
+          sent?: number
+          source_id?: string | null
+          source_module?: string | null
+          status?: string
+          subject?: string
+          total?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      marketing_contacts: {
+        Row: {
+          created_at: string
+          email: string
+          name: string | null
+          tag: string | null
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          name?: string | null
+          tag?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          name?: string | null
+          tag?: string | null
+        }
+        Relationships: []
+      }
+      marketing_recipients: {
+        Row: {
+          campaign_id: string
+          email: string | null
+          error: string | null
+          id: string
+          sent_at: string | null
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          campaign_id: string
+          email?: string | null
+          error?: string | null
+          id?: string
+          sent_at?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          campaign_id?: string
+          email?: string | null
+          error?: string | null
+          id?: string
+          sent_at?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_recipients_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketing_unsubscribes: {
+        Row: {
+          created_at: string
+          email: string
+          token: string
+          unsubscribed_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          token?: string
+          unsubscribed_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          token?: string
+          unsubscribed_at?: string | null
+        }
+        Relationships: []
+      }
       notchpay_events: {
         Row: {
           created_at: string

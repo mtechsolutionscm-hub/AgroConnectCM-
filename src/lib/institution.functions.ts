@@ -1,4 +1,4 @@
-import { userHasRole } from "./role-check.server";
+import { userHasRole } from "./role-check";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 

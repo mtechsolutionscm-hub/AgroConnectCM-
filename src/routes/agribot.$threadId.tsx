@@ -85,7 +85,12 @@ function AgriBotPage({ threadId, initial }: { threadId: string; initial: LoadedM
         body: { messages, threadId, role: user ? profile.role : "Visiteur", region: profile.region, country: profile.country },
       }),
     }),
-    onError: (e) => toast.error(e.message || "Erreur AgriBot"),
+    onError: (e) => {
+      const m = e.message || "";
+      if (/402|payment_required|credits/i.test(m)) toast.error("AgriBot est momentanément indisponible (quota IA de la plateforme épuisé). Réessayez plus tard. / AgriBot is temporarily unavailable, please try later.");
+      else if (/429|limite|limit/i.test(m) && m.length < 300) toast.error(m);
+      else toast.error("AgriBot n'a pas pu répondre. Réessayez. / AgriBot could not answer, please retry.");
+    },
   });
 
   useEffect(() => {

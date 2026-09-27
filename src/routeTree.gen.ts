@@ -53,6 +53,7 @@ import { Route as AgribotThreadIdRouteImport } from './routes/agribot.$threadId'
 import { Route as AdminFocalPointsRouteImport } from './routes/admin.focal-points'
 import { Route as OrdersIdTicketRouteImport } from './routes/orders.$id.ticket'
 import { Route as ApiPublicWebpushSendRouteImport } from './routes/api/public/webpush-send'
+import { Route as ApiPublicUnsubscribeRouteImport } from './routes/api/public/unsubscribe'
 import { Route as ApiPublicNotchpayWebhookRouteImport } from './routes/api/public/notchpay-webhook'
 import { Route as ApiPublicNotchpayReconcileRouteImport } from './routes/api/public/notchpay-reconcile'
 import { Route as ApiPublicVerifyOrderIdRouteImport } from './routes/api/public/verify-order.$id'
@@ -277,6 +278,11 @@ const ApiPublicWebpushSendRoute = ApiPublicWebpushSendRouteImport.update({
   path: '/api/public/webpush-send',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicUnsubscribeRoute = ApiPublicUnsubscribeRouteImport.update({
+  id: '/api/public/unsubscribe',
+  path: '/api/public/unsubscribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicNotchpayWebhookRoute =
   ApiPublicNotchpayWebhookRouteImport.update({
     id: '/api/public/notchpay-webhook',
@@ -340,6 +346,7 @@ export interface FileRoutesByFullPath {
   '/orders/': typeof OrdersIndexRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
+  '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/api/public/webpush-send': typeof ApiPublicWebpushSendRoute
   '/orders/$id/ticket': typeof OrdersIdTicketRoute
   '/api/public/verify-order/$id': typeof ApiPublicVerifyOrderIdRoute
@@ -387,6 +394,7 @@ export interface FileRoutesByTo {
   '/orders': typeof OrdersIndexRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
+  '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/api/public/webpush-send': typeof ApiPublicWebpushSendRoute
   '/orders/$id/ticket': typeof OrdersIdTicketRoute
   '/api/public/verify-order/$id': typeof ApiPublicVerifyOrderIdRoute
@@ -437,6 +445,7 @@ export interface FileRoutesById {
   '/orders/': typeof OrdersIndexRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
+  '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/api/public/webpush-send': typeof ApiPublicWebpushSendRoute
   '/orders/$id/ticket': typeof OrdersIdTicketRoute
   '/api/public/verify-order/$id': typeof ApiPublicVerifyOrderIdRoute
@@ -488,6 +497,7 @@ export interface FileRouteTypes {
     | '/orders/'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
+    | '/api/public/unsubscribe'
     | '/api/public/webpush-send'
     | '/orders/$id/ticket'
     | '/api/public/verify-order/$id'
@@ -535,6 +545,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
+    | '/api/public/unsubscribe'
     | '/api/public/webpush-send'
     | '/orders/$id/ticket'
     | '/api/public/verify-order/$id'
@@ -584,6 +595,7 @@ export interface FileRouteTypes {
     | '/orders/'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
+    | '/api/public/unsubscribe'
     | '/api/public/webpush-send'
     | '/orders/$id/ticket'
     | '/api/public/verify-order/$id'
@@ -627,6 +639,7 @@ export interface RootRouteChildren {
   VerifyIdRoute: typeof VerifyIdRoute
   ApiPublicNotchpayReconcileRoute: typeof ApiPublicNotchpayReconcileRoute
   ApiPublicNotchpayWebhookRoute: typeof ApiPublicNotchpayWebhookRoute
+  ApiPublicUnsubscribeRoute: typeof ApiPublicUnsubscribeRoute
   ApiPublicWebpushSendRoute: typeof ApiPublicWebpushSendRoute
   ApiPublicVerifyOrderIdRoute: typeof ApiPublicVerifyOrderIdRoute
 }
@@ -941,6 +954,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWebpushSendRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/unsubscribe': {
+      id: '/api/public/unsubscribe'
+      path: '/api/public/unsubscribe'
+      fullPath: '/api/public/unsubscribe'
+      preLoaderRoute: typeof ApiPublicUnsubscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/notchpay-webhook': {
       id: '/api/public/notchpay-webhook'
       path: '/api/public/notchpay-webhook'
@@ -1074,6 +1094,7 @@ const rootRouteChildren: RootRouteChildren = {
   VerifyIdRoute: VerifyIdRoute,
   ApiPublicNotchpayReconcileRoute: ApiPublicNotchpayReconcileRoute,
   ApiPublicNotchpayWebhookRoute: ApiPublicNotchpayWebhookRoute,
+  ApiPublicUnsubscribeRoute: ApiPublicUnsubscribeRoute,
   ApiPublicWebpushSendRoute: ApiPublicWebpushSendRoute,
   ApiPublicVerifyOrderIdRoute: ApiPublicVerifyOrderIdRoute,
 }

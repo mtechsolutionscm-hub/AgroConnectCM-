@@ -18,6 +18,7 @@ import { parseSheetFile, exportCsv, exportXlsx, downloadTemplate } from "@/lib/s
 import { toast } from "sonner";
 import { ListingImageUploader } from "@/components/listing-image-uploader";
 import { BackofficeShell } from "@/components/backoffice-shell";
+import { AdminMarketing } from "@/components/admin-marketing";
 import { useServerFn } from "@tanstack/react-start";
 import { analyzeJobDocument, analyzeTrainingDocument, type ParsedJob, type ParsedTraining } from "@/lib/doc-ai.functions";
 
@@ -925,6 +926,7 @@ const ADMIN_TABS: { key: string; label: string }[] = [
   { key: "jobs", label: "Emplois" },
   { key: "trainings", label: "Formations" },
   { key: "roles", label: "Rôles & focaux" },
+  { key: "marketing", label: "Marketing & notifications" },
 ];
 
 function AdminCms() {
@@ -947,6 +949,7 @@ function AdminCms() {
         <TabsContent value="coops" className="mt-4"><AdminCoops /></TabsContent>
         <TabsContent value="jobs" className="mt-4"><AdminJobs /></TabsContent>
         <TabsContent value="trainings" className="mt-4"><AdminTrainings /></TabsContent>
+        <TabsContent value="marketing" className="mt-4"><AdminMarketing /></TabsContent>
         <TabsContent value="roles" className="mt-4">
           <Card className="p-5">
             <p className="mb-4 text-sm text-muted-foreground">Gérez les rôles utilisateurs et points focaux depuis leurs pages dédiées.</p>

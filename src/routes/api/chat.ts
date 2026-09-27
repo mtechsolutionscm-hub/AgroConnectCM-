@@ -5,6 +5,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 
 type ChatBody = {
   messages?: unknown;
+  threadId?: string;
   role?: string;
   region?: string;
   country?: string;
@@ -39,6 +40,47 @@ export const Route = createFileRoute("/api/chat")({
         const key = process.env.LOVABLE_API_KEY;
         if (!key) return new Response("Missing LOVABLE_API_KEY", { status: 500 });
 
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        // Identify caller (member via bearer token, visitor via IP)
+        let userId: string | null = null;
+        const auth = request.headers.get("authorization");
+        if (auth?.startsWith("Bearer ")) {
+          const { data } = await supabaseAdmin.auth.getUser(auth.slice(7));
+          userId = data.user?.id ?? null;
+        }
+        const ip = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+        const limit = userId ? 30 : 10;
+        const subject = userId ? `user:${userId}` : `ip:${ip}`;
+        const { data: used, error: qErr } = await supabaseAdmin.rpc("agribot_consume", { _subject: subject, _limit: limit });
+        if (qErr) return new Response("Quota indisponible", { status: 500 });
+        if (used == null) {
+          return new Response(
+            userId
+              ? `Limite quotidienne atteinte (${limit} messages). Revenez demain. / Daily limit reached.`
+              : `Limite visiteur atteinte (${limit} messages/jour). Créez un compte gratuit pour 30 messages/jour. / Visitor limit reached — sign up for more.`,
+            { status: 429 },
+          );
+        }
+        const remaining = String(limit - (used as number));
+
+        // Persist for members
+        const msgs = body.messages as UIMessage[];
+        const threadId = userId && body.threadId ? body.threadId : null;
+        if (threadId) {
+          const { data: conv } = await supabaseAdmin.from("agribot_conversations").select("id,title").eq("id", threadId).eq("user_id", userId!).maybeSingle();
+          if (!conv) return new Response("Discussion introuvable", { status: 404 });
+          const last = msgs[msgs.length - 1];
+          if (last?.role === "user") {
+            const text = last.parts.filter((p) => p.type === "text").map((p) => (p as { text: string }).text).join("\n");
+            const parts = last.parts.map((p) => (p.type === "file" ? { type: "file", mediaType: p.mediaType, filename: p.filename } : p));
+            const { error } = await supabaseAdmin.from("agribot_messages").insert({ conversation_id: threadId, user_id: userId!, role: "user", content: text, parts: parts as never });
+            if (error) console.error("agribot save user msg", error);
+            const upd: { updated_at: string; title?: string } = { updated_at: new Date().toISOString() };
+            if (conv.title.startsWith("Nouvelle")) upd.title = text.slice(0, 60) || "Document";
+            await supabaseAdmin.from("agribot_conversations").update(upd).eq("id", threadId);
+          }
+        }
+
         let runId = request.headers.get(RUN_ID)?.trim() || undefined;
         const provider = createOpenAI({
           baseURL: "https://ai.gateway.lovable.dev/v1",
@@ -70,7 +112,17 @@ export const Route = createFileRoute("/api/chat")({
               },
             },
           });
-          return result.toUIMessageStreamResponse({ originalMessages: body.messages as UIMessage[] });
+          return result.toUIMessageStreamResponse({
+            originalMessages: msgs,
+            headers: { "X-AgriBot-Remaining": remaining },
+            onFinish: async ({ responseMessage }) => {
+              if (!threadId) return;
+              const text = responseMessage.parts.filter((p) => p.type === "text").map((p) => (p as { text: string }).text).join("\n");
+              const parts = responseMessage.parts.filter((p) => p.type === "text");
+              const { error } = await supabaseAdmin.from("agribot_messages").insert({ conversation_id: threadId, user_id: userId!, role: "assistant", content: text, parts: parts as never });
+              if (error) console.error("agribot save assistant msg", error);
+            },
+          });
         } catch (e) {
           const msg = e instanceof Error ? e.message : "AI error";
           return new Response(msg, { status: 500 });

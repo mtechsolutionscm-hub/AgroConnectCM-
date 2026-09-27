@@ -252,41 +252,44 @@ function AgriBotPage({ threadId, initial }: { threadId: string; initial: LoadedM
         )}
       </Card>
 
-      {files.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {files.map((f, i) => (
-            <span key={i} className="flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-xs">
-              <FileText className="h-3 w-3" /> <span className="max-w-[140px] truncate">{f.name}</span>
-              <button type="button" aria-label="Retirer" onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}><X className="h-3 w-3" /></button>
-            </span>
-          ))}
-        </div>
-      )}
-      <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="mt-2 flex items-center gap-2">
-        <input ref={fileRef} type="file" multiple hidden accept="image/*,application/pdf,.txt,.csv,.md,.json"
-          onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
-        <Button type="button" variant="outline" size="icon" className="shrink-0 rounded-xl" aria-label="Joindre un fichier"
-          disabled={busy} onClick={() => fileRef.current?.click()}>
-          <Paperclip className="h-4 w-4" />
-        </Button>
-        <button type="button" onClick={() => setLang(lang === "fr" ? "en" : "fr")} aria-label="Langue de la dictée"
-          className="shrink-0 rounded-lg border border-border px-2 py-1 text-xs font-bold uppercase">{lang}</button>
-        <Button type="button" variant={recording ? "destructive" : "outline"} size="icon" className="shrink-0 rounded-xl"
-          aria-label={recording ? "Arrêter" : "Dicter"} disabled={busy || transcribing} onClick={toggleRec}>
-          {transcribing ? <Loader2 className="h-4 w-4 animate-spin" /> : recording ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-        </Button>
-        <Input
+      <form onSubmit={(e) => { e.preventDefault(); send(input); }}
+        className="mt-2 rounded-3xl border border-border bg-card px-3 pb-2 pt-2 shadow-sm focus-within:border-primary">
+        {files.length > 0 && (
+          <div className="mb-2 flex flex-wrap gap-2">
+            {files.map((f, i) => (
+              <span key={i} className="flex items-center gap-1 rounded-lg bg-muted px-2 py-1 text-xs">
+                <FileText className="h-3 w-3" /> <span className="max-w-[140px] truncate">{f.name}</span>
+                <button type="button" aria-label="Retirer" onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}><X className="h-3 w-3" /></button>
+              </span>
+            ))}
+          </div>
+        )}
+        <textarea
           ref={inputRef}
           autoFocus
+          rows={1}
           value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={recording ? (lang === "fr" ? "Enregistrement…" : "Recording…") : lang === "fr" ? "Posez votre question…" : "Ask your question…"}
-          disabled={busy}
-          className="flex-1 rounded-xl border-border bg-white"
+          onChange={(e) => { setInput(e.target.value); e.target.style.height = "auto"; e.target.style.height = `${Math.min(e.target.scrollHeight, 220)}px`; }}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
+          placeholder={recording ? "Enregistrement… / Recording…" : transcribing ? "Transcription…" : "Écrivez ou dictez votre question… / Type or speak…"}
+          className="max-h-[220px] w-full resize-none bg-transparent px-2 py-1 text-sm outline-none"
         />
-        <Button type="submit" disabled={busy || (!input.trim() && files.length === 0)} className="shrink-0 rounded-xl bg-primary">
-          <Send className="h-4 w-4" />
-        </Button>
+        <input ref={fileRef} type="file" multiple hidden accept="image/*,application/pdf,.txt,.csv,.md,.json"
+          onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+        <div className="mt-1 flex items-center gap-1">
+          <Button type="button" variant="ghost" size="icon" className="h-9 w-9 rounded-full" aria-label="Joindre un fichier"
+            disabled={busy} onClick={() => fileRef.current?.click()}>
+            <Paperclip className="h-4 w-4" />
+          </Button>
+          <span className="flex-1" />
+          <Button type="button" variant={recording ? "destructive" : "ghost"} size="icon" className="h-9 w-9 rounded-full"
+            aria-label={recording ? "Arrêter" : "Dicter"} disabled={busy || transcribing} onClick={toggleRec}>
+            {transcribing ? <Loader2 className="h-4 w-4 animate-spin" /> : recording ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          </Button>
+          <Button type="submit" size="icon" disabled={busy || (!input.trim() && files.length === 0)} className="h-9 w-9 rounded-full">
+            <Send className="h-4 w-4" />
+          </Button>
+        </div>
       </form>
     </div>
   );

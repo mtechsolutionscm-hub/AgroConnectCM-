@@ -55,7 +55,8 @@ export const Route = createFileRoute("/api/chat")({
 
         try {
           const result = streamText({
-            model: provider.responses("openai/gpt-6-astra"),
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            model: provider.responses("openai/gpt-6-astra") as any,
             system: systemPrompt(body.role ?? "Producteur", body.region ?? "Adamaoua", body.country ?? "Cameroun"),
             messages: await convertToModelMessages(body.messages as UIMessage[]),
             abortSignal: request.signal,

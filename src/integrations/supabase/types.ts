@@ -1160,30 +1160,84 @@ export type Database = {
         }
         Relationships: []
       }
+      job_alerts: {
+        Row: {
+          contract_type: string | null
+          created_at: string
+          id: string
+          keyword: string | null
+          region: string | null
+          sector: string | null
+          user_id: string
+        }
+        Insert: {
+          contract_type?: string | null
+          created_at?: string
+          id?: string
+          keyword?: string | null
+          region?: string | null
+          sector?: string | null
+          user_id: string
+        }
+        Update: {
+          contract_type?: string | null
+          created_at?: string
+          id?: string
+          keyword?: string | null
+          region?: string | null
+          sector?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       job_applications: {
         Row: {
           applicant_id: string
+          cover_letter_path: string | null
           created_at: string
+          cv_path: string | null
+          email: string | null
+          full_name: string | null
           id: string
           job_id: string
           message: string | null
+          phone: string | null
+          pipeline_stage: string
+          recruiter_note: string | null
           status: Database["public"]["Enums"]["application_status"]
+          updated_at: string
         }
         Insert: {
           applicant_id: string
+          cover_letter_path?: string | null
           created_at?: string
+          cv_path?: string | null
+          email?: string | null
+          full_name?: string | null
           id?: string
           job_id: string
           message?: string | null
+          phone?: string | null
+          pipeline_stage?: string
+          recruiter_note?: string | null
           status?: Database["public"]["Enums"]["application_status"]
+          updated_at?: string
         }
         Update: {
           applicant_id?: string
+          cover_letter_path?: string | null
           created_at?: string
+          cv_path?: string | null
+          email?: string | null
+          full_name?: string | null
           id?: string
           job_id?: string
           message?: string | null
+          phone?: string | null
+          pipeline_stage?: string
+          recruiter_note?: string | null
           status?: Database["public"]["Enums"]["application_status"]
+          updated_at?: string
         }
         Relationships: [
           {
@@ -1195,42 +1249,110 @@ export type Database = {
           },
         ]
       }
+      job_views: {
+        Row: {
+          job_id: string
+          user_id: string
+          viewed_at: string
+        }
+        Insert: {
+          job_id: string
+          user_id: string
+          viewed_at?: string
+        }
+        Update: {
+          job_id?: string
+          user_id?: string
+          viewed_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_views_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       jobs: {
         Row: {
           category: string
+          contract_type: string | null
           created_at: string
+          deadline: string | null
           description: string | null
+          experience_level: string | null
+          how_to_apply: string | null
           id: string
           location: string | null
+          missions: string | null
+          moderation_status: string
+          opportunity_type: string
           poster_id: string
+          profile_sought: string | null
+          region: string | null
+          require_cover_letter: boolean
+          require_cv: boolean
           salary_cfa: number | null
+          sector: string | null
+          skills: string[]
           status: Database["public"]["Enums"]["job_status"]
           title: string
           updated_at: string
+          views: number
         }
         Insert: {
           category?: string
+          contract_type?: string | null
           created_at?: string
+          deadline?: string | null
           description?: string | null
+          experience_level?: string | null
+          how_to_apply?: string | null
           id?: string
           location?: string | null
+          missions?: string | null
+          moderation_status?: string
+          opportunity_type?: string
           poster_id: string
+          profile_sought?: string | null
+          region?: string | null
+          require_cover_letter?: boolean
+          require_cv?: boolean
           salary_cfa?: number | null
+          sector?: string | null
+          skills?: string[]
           status?: Database["public"]["Enums"]["job_status"]
           title: string
           updated_at?: string
+          views?: number
         }
         Update: {
           category?: string
+          contract_type?: string | null
           created_at?: string
+          deadline?: string | null
           description?: string | null
+          experience_level?: string | null
+          how_to_apply?: string | null
           id?: string
           location?: string | null
+          missions?: string | null
+          moderation_status?: string
+          opportunity_type?: string
           poster_id?: string
+          profile_sought?: string | null
+          region?: string | null
+          require_cover_letter?: boolean
+          require_cv?: boolean
           salary_cfa?: number | null
+          sector?: string | null
+          skills?: string[]
           status?: Database["public"]["Enums"]["job_status"]
           title?: string
           updated_at?: string
+          views?: number
         }
         Relationships: []
       }
@@ -2282,6 +2404,54 @@ export type Database = {
         }
         Relationships: []
       }
+      recruiter_profiles: {
+        Row: {
+          created_at: string
+          description: string | null
+          email: string | null
+          is_suspended: boolean
+          is_verified: boolean
+          logo_url: string | null
+          org_name: string
+          org_type: string
+          phone: string | null
+          region: string | null
+          updated_at: string
+          user_id: string
+          website: string | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          email?: string | null
+          is_suspended?: boolean
+          is_verified?: boolean
+          logo_url?: string | null
+          org_name: string
+          org_type?: string
+          phone?: string | null
+          region?: string | null
+          updated_at?: string
+          user_id: string
+          website?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          email?: string | null
+          is_suspended?: boolean
+          is_verified?: boolean
+          logo_url?: string | null
+          org_name?: string
+          org_type?: string
+          phone?: string | null
+          region?: string | null
+          updated_at?: string
+          user_id?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
       reviews: {
         Row: {
           comment: string | null
@@ -2673,6 +2843,7 @@ export type Database = {
         }
         Returns: string
       }
+      increment_job_view: { Args: { _job: string }; Returns: undefined }
       institution_applications: {
         Args: never
         Returns: {

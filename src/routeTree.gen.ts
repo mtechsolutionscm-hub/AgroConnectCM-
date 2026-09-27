@@ -21,7 +21,6 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PointsFocauxRouteImport } from './routes/points-focaux'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as NotificationsRouteImport } from './routes/notifications'
-import { Route as JobsRouteImport } from './routes/jobs'
 import { Route as InstitutionLoginRouteImport } from './routes/institution-login'
 import { Route as InstitutionRouteImport } from './routes/institution'
 import { Route as GicDashboardRouteImport } from './routes/gic-dashboard'
@@ -116,11 +115,6 @@ const OrdersRoute = OrdersRouteImport.update({
 const NotificationsRoute = NotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const JobsRoute = JobsRouteImport.update({
-  id: '/jobs',
-  path: '/jobs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InstitutionLoginRoute = InstitutionLoginRouteImport.update({
@@ -320,7 +314,6 @@ export interface FileRoutesByFullPath {
   '/gic-dashboard': typeof GicDashboardRoute
   '/institution': typeof InstitutionRoute
   '/institution-login': typeof InstitutionLoginRoute
-  '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRouteWithChildren
   '/points-focaux': typeof PointsFocauxRoute
@@ -369,7 +362,6 @@ export interface FileRoutesByTo {
   '/gic-dashboard': typeof GicDashboardRoute
   '/institution': typeof InstitutionRoute
   '/institution-login': typeof InstitutionLoginRoute
-  '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/points-focaux': typeof PointsFocauxRoute
   '/privacy': typeof PrivacyRoute
@@ -419,7 +411,6 @@ export interface FileRoutesById {
   '/gic-dashboard': typeof GicDashboardRoute
   '/institution': typeof InstitutionRoute
   '/institution-login': typeof InstitutionLoginRoute
-  '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRouteWithChildren
   '/points-focaux': typeof PointsFocauxRoute
@@ -471,7 +462,6 @@ export interface FileRouteTypes {
     | '/gic-dashboard'
     | '/institution'
     | '/institution-login'
-    | '/jobs'
     | '/notifications'
     | '/orders'
     | '/points-focaux'
@@ -520,7 +510,6 @@ export interface FileRouteTypes {
     | '/gic-dashboard'
     | '/institution'
     | '/institution-login'
-    | '/jobs'
     | '/notifications'
     | '/points-focaux'
     | '/privacy'
@@ -569,7 +558,6 @@ export interface FileRouteTypes {
     | '/gic-dashboard'
     | '/institution'
     | '/institution-login'
-    | '/jobs'
     | '/notifications'
     | '/orders'
     | '/points-focaux'
@@ -620,7 +608,6 @@ export interface RootRouteChildren {
   GicDashboardRoute: typeof GicDashboardRoute
   InstitutionRoute: typeof InstitutionRoute
   InstitutionLoginRoute: typeof InstitutionLoginRoute
-  JobsRoute: typeof JobsRoute
   NotificationsRoute: typeof NotificationsRoute
   OrdersRoute: typeof OrdersRouteWithChildren
   PointsFocauxRoute: typeof PointsFocauxRoute
@@ -728,13 +715,6 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof NotificationsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/jobs': {
-      id: '/jobs'
-      path: '/jobs'
-      fullPath: '/jobs'
-      preLoaderRoute: typeof JobsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/institution-login': {
@@ -1075,7 +1055,6 @@ const rootRouteChildren: RootRouteChildren = {
   GicDashboardRoute: GicDashboardRoute,
   InstitutionRoute: InstitutionRoute,
   InstitutionLoginRoute: InstitutionLoginRoute,
-  JobsRoute: JobsRoute,
   NotificationsRoute: NotificationsRoute,
   OrdersRoute: OrdersRouteWithChildren,
   PointsFocauxRoute: PointsFocauxRoute,

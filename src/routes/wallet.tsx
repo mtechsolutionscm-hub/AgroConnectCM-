@@ -266,17 +266,18 @@ function PayoutRequestButton({ wallet }: { wallet: Wallet }) {
       if (!/^\+?\d{8,15}$/.test(phone.replace(/\s+/g, ""))) throw new Error("Numéro invalide");
       return requestFn({ data: { wallet_id: wallet.id, amount_fcfa: amt, channel, phone } });
     },
-    onSuccess: () => {
-      toast.success("Demande envoyée à l'administrateur pour validation");
+    onSuccess: (res: any) => {
+      toast.success(res?.message ?? "Demande envoyée");
       setOpen(false); setAmount(""); setPhone("");
       qc.invalidateQueries({ queryKey: ["wallets"] });
       qc.invalidateQueries({ queryKey: ["wtx"] });
       qc.invalidateQueries({ queryKey: ["wallet-txs"] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => {
+      toast.error(e.message);
+      qc.invalidateQueries({ queryKey: ["wallets"] });
+    },
   });
-
-  if (wallet.kind === "savings") return null;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -290,7 +291,7 @@ function PayoutRequestButton({ wallet }: { wallet: Wallet }) {
         <div className="space-y-3">
           <p className="text-xs text-muted-foreground">
             Solde disponible : <strong>{fcfa(Number(wallet.balance_fcfa))}</strong>.
-            Votre demande sera examinée puis versée sur le numéro indiqué.
+            Moins de 5 000 FCFA : envoi immédiat sur MTN MoMo ou Orange Money. Au-delà, validation rapide par l'équipe.
           </p>
           <div>
             <Label>Montant (FCFA)</Label>
@@ -314,7 +315,7 @@ function PayoutRequestButton({ wallet }: { wallet: Wallet }) {
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>Annuler</Button>
           <Button onClick={() => mut.mutate()} disabled={mut.isPending}>
-            {mut.isPending ? "…" : "Envoyer la demande"}
+            {mut.isPending ? "…" : Number(amount) > 0 && Number(amount) < 5000 ? "Retirer maintenant" : "Envoyer la demande"}
           </Button>
         </DialogFooter>
       </DialogContent>

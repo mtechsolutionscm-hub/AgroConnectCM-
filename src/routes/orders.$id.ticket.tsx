@@ -53,19 +53,8 @@ function TicketPage() {
     if (!printRef.current) return;
     setPdfBusy(true);
     try {
-      const mod: any = await import("html2pdf.js");
-      const html2pdf = mod.default ?? mod;
-      await html2pdf()
-        .set({
-          margin: 10,
-          filename: `recu-commande-${id.slice(0, 8).toUpperCase()}.pdf`,
-          image: { type: "jpeg", quality: 0.95 },
-          html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", onclone: (d: Document) => sanitizeColorsForCanvas(d) },
-          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-          pagebreak: { mode: ["css", "legacy"] },
-        })
-        .from(printRef.current)
-        .save();
+      const { exportElementToPdf } = await import("@/lib/pdf-export");
+      await exportElementToPdf(printRef.current, `recu-commande-${id.slice(0, 8).toUpperCase()}.pdf`);
     } catch (e: any) {
       toast.error("Téléchargement PDF impossible", { description: e?.message });
     } finally {

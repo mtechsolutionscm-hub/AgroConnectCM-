@@ -41,6 +41,7 @@ import { Route as AgribotRouteImport } from './routes/agribot'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OrdersIndexRouteImport } from './routes/orders.index'
+import { Route as AgribotIndexRouteImport } from './routes/agribot.index'
 import { Route as WalletTransactionsRouteImport } from './routes/wallet.transactions'
 import { Route as VerifyIdRouteImport } from './routes/verify.$id'
 import { Route as OrdersIdRouteImport } from './routes/orders.$id'
@@ -48,6 +49,7 @@ import { Route as ListingsIdRouteImport } from './routes/listings.$id'
 import { Route as CooperativesIdRouteImport } from './routes/cooperatives.$id'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as AgribotThreadIdRouteImport } from './routes/agribot.$threadId'
 import { Route as AdminFocalPointsRouteImport } from './routes/admin.focal-points'
 import { Route as OrdersIdTicketRouteImport } from './routes/orders.$id.ticket'
 import { Route as ApiPublicWebpushSendRouteImport } from './routes/api/public/webpush-send'
@@ -215,6 +217,11 @@ const OrdersIndexRoute = OrdersIndexRouteImport.update({
   path: '/',
   getParentRoute: () => OrdersRoute,
 } as any)
+const AgribotIndexRoute = AgribotIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AgribotRoute,
+} as any)
 const WalletTransactionsRoute = WalletTransactionsRouteImport.update({
   id: '/transactions',
   path: '/transactions',
@@ -249,6 +256,11 @@ const ApiChatRoute = ApiChatRouteImport.update({
   id: '/api/chat',
   path: '/api/chat',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AgribotThreadIdRoute = AgribotThreadIdRouteImport.update({
+  id: '/$threadId',
+  path: '/$threadId',
+  getParentRoute: () => AgribotRoute,
 } as any)
 const AdminFocalPointsRoute = AdminFocalPointsRouteImport.update({
   id: '/focal-points',
@@ -286,7 +298,7 @@ const ApiPublicVerifyOrderIdRoute = ApiPublicVerifyOrderIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
-  '/agribot': typeof AgribotRoute
+  '/agribot': typeof AgribotRouteWithChildren
   '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
@@ -316,6 +328,7 @@ export interface FileRoutesByFullPath {
   '/trainings': typeof TrainingsRoute
   '/wallet': typeof WalletRouteWithChildren
   '/admin/focal-points': typeof AdminFocalPointsRoute
+  '/agribot/$threadId': typeof AgribotThreadIdRoute
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
@@ -323,6 +336,7 @@ export interface FileRoutesByFullPath {
   '/orders/$id': typeof OrdersIdRouteWithChildren
   '/verify/$id': typeof VerifyIdRoute
   '/wallet/transactions': typeof WalletTransactionsRoute
+  '/agribot/': typeof AgribotIndexRoute
   '/orders/': typeof OrdersIndexRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
@@ -333,7 +347,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
-  '/agribot': typeof AgribotRoute
   '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
@@ -362,6 +375,7 @@ export interface FileRoutesByTo {
   '/trainings': typeof TrainingsRoute
   '/wallet': typeof WalletRouteWithChildren
   '/admin/focal-points': typeof AdminFocalPointsRoute
+  '/agribot/$threadId': typeof AgribotThreadIdRoute
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
@@ -369,6 +383,7 @@ export interface FileRoutesByTo {
   '/orders/$id': typeof OrdersIdRouteWithChildren
   '/verify/$id': typeof VerifyIdRoute
   '/wallet/transactions': typeof WalletTransactionsRoute
+  '/agribot': typeof AgribotIndexRoute
   '/orders': typeof OrdersIndexRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
@@ -380,7 +395,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
-  '/agribot': typeof AgribotRoute
+  '/agribot': typeof AgribotRouteWithChildren
   '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
@@ -410,6 +425,7 @@ export interface FileRoutesById {
   '/trainings': typeof TrainingsRoute
   '/wallet': typeof WalletRouteWithChildren
   '/admin/focal-points': typeof AdminFocalPointsRoute
+  '/agribot/$threadId': typeof AgribotThreadIdRoute
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
@@ -417,6 +433,7 @@ export interface FileRoutesById {
   '/orders/$id': typeof OrdersIdRouteWithChildren
   '/verify/$id': typeof VerifyIdRoute
   '/wallet/transactions': typeof WalletTransactionsRoute
+  '/agribot/': typeof AgribotIndexRoute
   '/orders/': typeof OrdersIndexRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
@@ -459,6 +476,7 @@ export interface FileRouteTypes {
     | '/trainings'
     | '/wallet'
     | '/admin/focal-points'
+    | '/agribot/$threadId'
     | '/api/chat'
     | '/api/transcribe'
     | '/cooperatives/$id'
@@ -466,6 +484,7 @@ export interface FileRouteTypes {
     | '/orders/$id'
     | '/verify/$id'
     | '/wallet/transactions'
+    | '/agribot/'
     | '/orders/'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
@@ -476,7 +495,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
-    | '/agribot'
     | '/alerts'
     | '/auth'
     | '/cart'
@@ -505,6 +523,7 @@ export interface FileRouteTypes {
     | '/trainings'
     | '/wallet'
     | '/admin/focal-points'
+    | '/agribot/$threadId'
     | '/api/chat'
     | '/api/transcribe'
     | '/cooperatives/$id'
@@ -512,6 +531,7 @@ export interface FileRouteTypes {
     | '/orders/$id'
     | '/verify/$id'
     | '/wallet/transactions'
+    | '/agribot'
     | '/orders'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
@@ -552,6 +572,7 @@ export interface FileRouteTypes {
     | '/trainings'
     | '/wallet'
     | '/admin/focal-points'
+    | '/agribot/$threadId'
     | '/api/chat'
     | '/api/transcribe'
     | '/cooperatives/$id'
@@ -559,6 +580,7 @@ export interface FileRouteTypes {
     | '/orders/$id'
     | '/verify/$id'
     | '/wallet/transactions'
+    | '/agribot/'
     | '/orders/'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
@@ -570,7 +592,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRouteWithChildren
-  AgribotRoute: typeof AgribotRoute
+  AgribotRoute: typeof AgribotRouteWithChildren
   AlertsRoute: typeof AlertsRoute
   AuthRoute: typeof AuthRoute
   CartRoute: typeof CartRoute
@@ -835,6 +857,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrdersIndexRouteImport
       parentRoute: typeof OrdersRoute
     }
+    '/agribot/': {
+      id: '/agribot/'
+      path: '/'
+      fullPath: '/agribot/'
+      preLoaderRoute: typeof AgribotIndexRouteImport
+      parentRoute: typeof AgribotRoute
+    }
     '/wallet/transactions': {
       id: '/wallet/transactions'
       path: '/transactions'
@@ -883,6 +912,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/chat'
       preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/agribot/$threadId': {
+      id: '/agribot/$threadId'
+      path: '/$threadId'
+      fullPath: '/agribot/$threadId'
+      preLoaderRoute: typeof AgribotThreadIdRouteImport
+      parentRoute: typeof AgribotRoute
     }
     '/admin/focal-points': {
       id: '/admin/focal-points'
@@ -939,6 +975,19 @@ const AdminRouteChildren: AdminRouteChildren = {
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
+interface AgribotRouteChildren {
+  AgribotThreadIdRoute: typeof AgribotThreadIdRoute
+  AgribotIndexRoute: typeof AgribotIndexRoute
+}
+
+const AgribotRouteChildren: AgribotRouteChildren = {
+  AgribotThreadIdRoute: AgribotThreadIdRoute,
+  AgribotIndexRoute: AgribotIndexRoute,
+}
+
+const AgribotRouteWithChildren =
+  AgribotRoute._addFileChildren(AgribotRouteChildren)
+
 interface CooperativesRouteChildren {
   CooperativesIdRoute: typeof CooperativesIdRoute
 }
@@ -990,7 +1039,7 @@ const WalletRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
-  AgribotRoute: AgribotRoute,
+  AgribotRoute: AgribotRouteWithChildren,
   AlertsRoute: AlertsRoute,
   AuthRoute: AuthRoute,
   CartRoute: CartRoute,

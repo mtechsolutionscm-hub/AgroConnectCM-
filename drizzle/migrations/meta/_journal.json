@@ -29,6 +29,13 @@
       "when": 1790388264296,
       "tag": "0003_institution_member_arrondissement",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790502506549,
+      "tag": "0004_agribot_usage_limits",
+      "breakpoints": true
     }
   ]
 }

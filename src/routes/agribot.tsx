@@ -1,264 +1,84 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, type UIMessage } from "ai";
-import ReactMarkdown from "react-markdown";
+import { createFileRoute, Link, Outlet, useNavigate, useParams } from "@tanstack/react-router";
+import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { supabase } from "@/integrations/supabase/client";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Send, Loader2, Paperclip, Mic, Square, FileText, X } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { RoleGuard } from "@/components/role-guard";
+import { createThread, deleteThread, listThreads, type ThreadMeta } from "@/lib/agribot-store";
 
 export const Route = createFileRoute("/agribot")({
   head: () => ({
     meta: [
-      { title: "AgriBot — Conseiller IA AgroConnect" },
-      { name: "description", content: "Assistant IA agricole : conseils culturaux, calendrier, climat, marché — personnalisés selon votre région et votre rôle." },
+      { title: "AgriBot — Conseiller agricole IA gratuit | AgroConnect" },
+      { name: "description", content: "Posez vos questions agricoles en français ou en anglais : cultures, élevage, climat, marchés. Gratuit, historique des discussions sauvegardé." },
+      { property: "og:title", content: "AgriBot — Conseiller agricole IA" },
+      { property: "og:description", content: "Assistant agricole bilingue FR/EN, ouvert à tous." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: () => <RoleGuard allow={["farmer", "transformer", "cooperative"]}><AgriBotPage /></RoleGuard>,
+  component: AgriBotLayout,
 });
 
-const SUGGESTIONS = [
-  "Quand semer le maïs dans l'Adamaoua ?",
-  "Comment lutter contre la chenille légionnaire ?",
-  "Conseils pour vendre au meilleur prix ce mois-ci",
-  "Que faire en cas de sécheresse prolongée ?",
-];
-
-function AgriBotPage() {
+function AgriBotLayout() {
   const { user, loading } = useAuth();
+  const uid = user?.id ?? null;
+  const params = useParams({ strict: false }) as { threadId?: string };
   const nav = useNavigate();
-  const [profile, setProfile] = useState<{ region: string; country: string; role: string }>({ region: "Adamaoua", country: "Cameroun", role: "Producteur" });
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [input, setInput] = useState("");
+  const [threads, setThreads] = useState<ThreadMeta[]>([]);
 
-  useEffect(() => { if (!loading && !user) nav({ to: "/auth" }); }, [loading, user, nav]);
-
+  const refresh = useCallback(() => { if (!loading) listThreads(uid).then(setThreads).catch(() => {}); }, [uid, loading]);
   useEffect(() => {
-    if (!user) return;
-    (async () => {
-      const { data: p } = await supabase.from("profiles").select("region,country").eq("id", user.id).maybeSingle();
-      const { data: r } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
-      const roleLabels: Record<string, string> = {
-        farmer: "Producteur", cooperative: "Coopérative", transformer: "Transformateur",
-        transporter: "Transporteur", customer: "Acheteur", admin: "Administrateur",
-      };
-      const primary = (r ?? [])[0]?.role as string | undefined;
-      setProfile({
-        region: p?.region ?? "Adamaoua",
-        country: p?.country ?? "Cameroun",
-        role: primary ? (roleLabels[primary] ?? primary) : "Producteur",
-      });
-    })();
-  }, [user]);
+    refresh();
+    window.addEventListener("agribot-threads", refresh);
+    return () => window.removeEventListener("agribot-threads", refresh);
+  }, [refresh]);
 
-  const { messages, sendMessage, status } = useChat({
-    id: "agribot-main",
-    transport: new DefaultChatTransport({
-      api: "/api/chat",
-      prepareSendMessagesRequest: ({ messages }) => ({
-        body: { messages, role: profile.role, region: profile.region, country: profile.country },
-      }),
-    }),
-    onError: (e) => toast.error(e.message || "Erreur AgriBot"),
-  });
-
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages, status]);
-
-  const busy = status === "submitted" || status === "streaming";
-  const [files, setFiles] = useState<File[]>([]);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [lang, setLang] = useState<"fr" | "en">("fr");
-  const [recording, setRecording] = useState(false);
-  const [transcribing, setTranscribing] = useState(false);
-  const recRef = useRef<MediaRecorder | null>(null);
-
-  const isTextFile = (f: File) => f.type.startsWith("text/") || /\.(txt|csv|md|json)$/i.test(f.name);
-
-  const addFiles = (list: FileList | null) => {
-    if (!list) return;
-    const ok = Array.from(list).filter((f) => {
-      if (f.size > 10 * 1024 * 1024) { toast.error(`${f.name} : max 10 Mo`); return false; }
-      if (f.type.startsWith("image/") || f.type === "application/pdf" || isTextFile(f)) return true;
-      toast.error(`${f.name} : format non pris en charge (images, PDF, TXT, CSV)`); return false;
-    });
-    setFiles((p) => [...p, ...ok].slice(0, 5));
+  const newThread = async () => {
+    try { const id = await createThread(uid); nav({ to: "/agribot/$threadId", params: { threadId: id } }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Erreur"); }
   };
-
-  const send = async (text: string) => {
-    if ((!text.trim() && files.length === 0) || busy) return;
-    const attach = files;
-    setInput(""); setFiles([]);
-    let body = text.trim();
-    const binary: File[] = [];
-    for (const f of attach) {
-      if (isTextFile(f)) body += `\n\n--- ${f.name} ---\n${(await f.text()).slice(0, 20000)}`;
-      else binary.push(f);
-    }
-    if (!body) body = "Analyse ce document et donne-moi des conseils.";
-    if (binary.length) {
-      const dt = new DataTransfer(); binary.forEach((f) => dt.items.add(f));
-      sendMessage({ text: body, files: dt.files });
-    } else sendMessage({ text: body });
+  const remove = async (id: string) => {
+    if (!confirm("Supprimer cette discussion ?")) return;
+    await deleteThread(uid, id);
+    if (params.threadId === id) nav({ to: "/agribot" });
   };
-
-  const transcribe = async (blob: Blob) => {
-    setTranscribing(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", new File([blob], "voice.webm", { type: "audio/webm" }));
-      fd.append("language", lang);
-      const res = await fetch("/api/transcribe", { method: "POST", body: fd });
-      if (!res.ok || !res.body) throw new Error((await res.text()) || "Transcription impossible");
-      const reader = res.body.getReader(); const dec = new TextDecoder();
-      let buf = "", acc = "", final = "";
-      for (;;) {
-        const { done, value } = await reader.read(); if (done) break;
-        buf += dec.decode(value, { stream: true });
-        const lines = buf.split("\n"); buf = lines.pop() ?? "";
-        for (const l of lines) {
-          if (!l.startsWith("data:")) continue;
-          const d = l.slice(5).trim(); if (!d || d === "[DONE]") continue;
-          try {
-            const ev = JSON.parse(d);
-            if (ev.type === "transcript.text.delta" && ev.delta) { acc += ev.delta; setInput(acc); }
-            if (ev.type === "transcript.text.done" && typeof ev.text === "string") final = ev.text;
-            if (ev.error) throw new Error(ev.error.message ?? "Erreur transcription");
-          } catch (e) { if (e instanceof Error && e.message.includes("transcription")) throw e; }
-        }
-      }
-      const t = (final || acc).trim();
-      if (!t) toast.error(lang === "fr" ? "Aucune parole détectée" : "No speech detected");
-      setInput(t);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Transcription impossible");
-    } finally { setTranscribing(false); }
-  };
-
-  const toggleRec = async () => {
-    if (recording) { recRef.current?.stop(); return; }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const rec = new MediaRecorder(stream); const chunks: Blob[] = [];
-      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-      rec.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop()); setRecording(false);
-        const blob = new Blob(chunks, { type: "audio/webm" });
-        if (blob.size) transcribe(blob);
-      };
-      recRef.current = rec; rec.start(); setRecording(true);
-    } catch { toast.error("Micro inaccessible — autorisez l'accès au microphone"); }
-  };
-
-  const renderText = (m: UIMessage) =>
-    m.parts.map((p, i) => {
-      if (p.type === "text") return <ReactMarkdown key={i}>{p.text}</ReactMarkdown>;
-      if (p.type === "file") return p.mediaType?.startsWith("image/")
-        ? <img key={i} src={p.url} alt={p.filename ?? ""} className="my-1 max-h-40 rounded-lg" />
-        : <div key={i} className="my-1 flex items-center gap-1 text-xs opacity-80"><FileText className="h-3 w-3" />{p.filename ?? "document"}</div>;
-      return null;
-    });
-
-  if (!user) return null;
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-3.5rem)] max-w-4xl flex-col px-4 pb-4 lg:h-[calc(100vh-4rem)] lg:py-6">
-      <div className="mb-4 flex items-center gap-3 pt-4 lg:pt-0">
-        <div className="grid h-11 w-11 place-items-center rounded-2xl bg-primary text-primary-foreground">
-          <Sparkles className="h-5 w-5" />
-        </div>
-        <div className="min-w-0">
-          <h1 className="truncate font-display text-2xl font-black">AgriBot</h1>
-          <p className="text-xs text-muted-foreground">Conseiller IA · {profile.role} · {profile.region}, {profile.country}</p>
-        </div>
-      </div>
-
-      <Card ref={scrollRef as never} className="flex-1 overflow-y-auto bg-white/60 p-4 lg:p-6">
-        {messages.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center text-center">
-            <div className="grid h-16 w-16 place-items-center rounded-3xl bg-leaf/20 text-leaf">
-              <Sparkles className="h-8 w-8" />
+    <div className="mx-auto flex h-[calc(100vh-3.5rem)] max-w-6xl gap-4 px-4 py-4 lg:h-[calc(100vh-4rem)] lg:py-6">
+      <aside className="hidden w-64 shrink-0 flex-col rounded-2xl border border-border bg-card p-3 md:flex">
+        <Button onClick={newThread} className="mb-3 w-full rounded-xl"><Plus className="mr-1 h-4 w-4" /> Nouvelle discussion</Button>
+        <p className="mb-1 px-1 text-[11px] font-bold uppercase text-muted-foreground">Historique</p>
+        <div className="flex-1 space-y-1 overflow-y-auto">
+          {threads.length === 0 && <p className="px-1 text-xs text-muted-foreground">Aucune discussion.</p>}
+          {threads.map((t) => (
+            <div key={t.id} className={`group flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm ${params.threadId === t.id ? "bg-primary/10 font-semibold" : "hover:bg-muted"}`}>
+              <Link to="/agribot/$threadId" params={{ threadId: t.id }} className="min-w-0 flex-1">
+                <span className="block truncate">{t.title}</span>
+                <span className="block text-[10px] text-muted-foreground">{new Date(t.updatedAt).toLocaleString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+              </Link>
+              <button type="button" aria-label="Supprimer" onClick={() => remove(t.id)} className="opacity-0 group-hover:opacity-100"><Trash2 className="h-3.5 w-3.5 text-muted-foreground" /></button>
             </div>
-            <p className="mt-4 font-display text-lg font-bold">Comment puis-je vous aider ?</p>
-            <p className="mt-1 max-w-md text-sm text-muted-foreground">
-              Posez une question sur vos cultures, l'élevage, la météo, les prix ou la vente.
-            </p>
-            <div className="mt-6 grid w-full max-w-lg gap-2 sm:grid-cols-2">
-              {SUGGESTIONS.map((s) => (
-                <button key={s} onClick={() => send(s)}
-                  className="rounded-xl border border-border bg-white p-3 text-left text-sm font-medium hover:border-primary hover:bg-primary/5">
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {messages.map((m) => (
-              <div key={m.id} className={`flex gap-3 ${m.role === "user" ? "justify-end" : ""}`}>
-                {m.role !== "user" && (
-                  <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
-                    <Sparkles className="h-4 w-4" />
-                  </div>
-                )}
-                <div className={`prose prose-sm max-w-[85%] rounded-2xl px-4 py-2.5 ${
-                  m.role === "user"
-                    ? "bg-primary text-primary-foreground [&_*]:text-primary-foreground"
-                    : "bg-muted text-foreground"
-                }`}>
-                  {renderText(m)}
-                </div>
-              </div>
-            ))}
-            {busy && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" /> AgriBot réfléchit…
-              </div>
-            )}
-          </div>
-        )}
-      </Card>
-
-      {files.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {files.map((f, i) => (
-            <span key={i} className="flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-xs">
-              <FileText className="h-3 w-3" /> <span className="max-w-[140px] truncate">{f.name}</span>
-              <button type="button" aria-label="Retirer" onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}><X className="h-3 w-3" /></button>
-            </span>
           ))}
         </div>
-      )}
-      <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="mt-2 flex items-center gap-2">
-        <input ref={fileRef} type="file" multiple hidden accept="image/*,application/pdf,.txt,.csv,.md,.json"
-          onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
-        <Button type="button" variant="outline" size="icon" className="shrink-0 rounded-xl" aria-label="Joindre un fichier"
-          disabled={busy} onClick={() => fileRef.current?.click()}>
-          <Paperclip className="h-4 w-4" />
-        </Button>
-        <button type="button" onClick={() => setLang(lang === "fr" ? "en" : "fr")} aria-label="Langue de la dictée"
-          className="shrink-0 rounded-lg border border-border px-2 py-1 text-xs font-bold uppercase">{lang}</button>
-        <Button type="button" variant={recording ? "destructive" : "outline"} size="icon" className="shrink-0 rounded-xl"
-          aria-label={recording ? "Arrêter" : "Dicter"} disabled={busy || transcribing} onClick={toggleRec}>
-          {transcribing ? <Loader2 className="h-4 w-4 animate-spin" /> : recording ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-        </Button>
-        <Input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={recording ? (lang === "fr" ? "Enregistrement…" : "Recording…") : lang === "fr" ? "Posez votre question…" : "Ask your question…"}
-          disabled={busy}
-          className="flex-1 rounded-xl border-border bg-white"
-        />
-        <Button type="submit" disabled={busy || (!input.trim() && files.length === 0)} className="shrink-0 rounded-xl bg-primary">
-          <Send className="h-4 w-4" />
-        </Button>
-      </form>
+        {!user && (
+          <p className="mt-2 rounded-lg bg-muted p-2 text-[11px] text-muted-foreground">
+            Visiteur : 10 messages/jour, historique dans ce navigateur. <Link to="/auth" className="font-semibold text-primary">Connectez-vous</Link> pour 30/jour et un historique sauvegardé.
+          </p>
+        )}
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="mb-2 flex gap-2 md:hidden">
+          <Button size="sm" onClick={newThread} className="rounded-xl"><Plus className="mr-1 h-4 w-4" /> Nouvelle</Button>
+          <select className="min-w-0 flex-1 rounded-xl border border-border bg-card px-2 text-sm" value={params.threadId ?? ""}
+            onChange={(e) => e.target.value && nav({ to: "/agribot/$threadId", params: { threadId: e.target.value } })}>
+            <option value="">Historique…</option>
+            {threads.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
+          </select>
+        </div>
+        <Outlet />
+      </div>
     </div>
   );
 }
+

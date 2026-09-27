@@ -1,3 +1,4 @@
+import { notchpayFetch } from "@/lib/notchpay-fetch";
 // Server-only helper — DO NOT import from route/component modules directly.
 // Idempotent NotchPay POST /payments/initialize + PUT /payments/{trx_ref} flow.
 //
@@ -93,7 +94,7 @@ export async function initializeNotchpayIdempotent(input: NotchpayInitInput): Pr
       message: `Init MoMo ${input.channel} · ${input.amount} FCFA${reused ? " (retry)" : ""}`,
       payload: { amount: input.amount, channel: input.channel, reused } });
     const t0 = Date.now();
-    const initRes = await fetch(`${NOTCHPAY_BASE}/payments/initialize`, {
+    const initRes = await notchpayFetch(`/payments/initialize`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: publicKey, "X-Grant": secretKey,
                  "Idempotency-Key": input.reference },
@@ -131,7 +132,7 @@ export async function initializeNotchpayIdempotent(input: NotchpayInitInput): Pr
 
   // 3) PUT /payments/{trx_ref} — safe to call again; NotchPay dedupes on trx_ref.
   const t1 = Date.now();
-  const chargeRes = await fetch(`${NOTCHPAY_BASE}/payments/${trxRef}`, {
+  const chargeRes = await notchpayFetch(`/payments/${trxRef}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json", Authorization: publicKey, "X-Grant": secretKey,
                "Idempotency-Key": `${input.reference}:charge` },

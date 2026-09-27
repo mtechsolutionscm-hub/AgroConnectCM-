@@ -1,3 +1,4 @@
+import { notchpayFetch } from "@/lib/notchpay-fetch";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -397,7 +398,7 @@ export const retryOrderPayment = createServerFn({ method: "POST" })
       const { finalizeNotchpayReference } = await import("@/lib/notchpay.server");
       const publicKey = process.env.NOTCHPAY_PUBLIC_KEY!;
       const secretKey = process.env.NOTCHPAY_SECRET_KEY!;
-      const check = await fetch(`${NOTCHPAY_BASE}/payments/${meta.trx_ref}`, {
+      const check = await notchpayFetch(`/payments/${meta.trx_ref}`, {
         headers: { Authorization: publicKey, "X-Grant": secretKey },
       });
       const checkJson: any = await check.json().catch(() => ({}));
@@ -606,7 +607,7 @@ export const chargeCodOrderMomo = createServerFn({ method: "POST" })
     });
 
     // 2. Initialize the payment
-    const initRes = await fetch(`${NOTCHPAY_BASE}/payments/initialize`, {
+    const initRes = await notchpayFetch(`/payments/initialize`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: publicKey, "X-Grant": secretKey },
       body: JSON.stringify({
@@ -631,7 +632,7 @@ export const chargeCodOrderMomo = createServerFn({ method: "POST" })
       .eq("provider", "notchpay").eq("provider_ref", reference);
 
     // 4. Complete → USSD prompt on buyer's phone
-    const chargeRes = await fetch(`${NOTCHPAY_BASE}/payments/${trxRef}`, {
+    const chargeRes = await notchpayFetch(`/payments/${trxRef}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json", Authorization: publicKey, "X-Grant": secretKey },
       body: JSON.stringify({ channel: data.momo_channel, data: { phone } }),

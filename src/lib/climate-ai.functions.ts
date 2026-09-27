@@ -12,60 +12,84 @@ export type ParsedClimateAlert = {
   ends_at?: string | null;
 };
 
+const REGIONS = ["Adamaoua", "Centre", "Est", "Extrême-Nord", "Littoral", "Nord", "Nord-Ouest", "Ouest", "Sud", "Sud-Ouest", "National"];
+
+function normRegion(r: string): string {
+  const s = r.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]/g, "");
+  const map: Record<string, string> = {
+    adamaoua: "Adamaoua", adamawa: "Adamaoua", centre: "Centre", center: "Centre", est: "Est", east: "Est",
+    extremenord: "Extrême-Nord", farnorth: "Extrême-Nord", littoral: "Littoral", nord: "Nord", north: "Nord",
+    nordouest: "Nord-Ouest", northwest: "Nord-Ouest", ouest: "Ouest", west: "Ouest", sud: "Sud", south: "Sud",
+    sudouest: "Sud-Ouest", southwest: "Sud-Ouest", national: "National", cameroun: "National", cameroon: "National",
+  };
+  return map[s] ?? r.trim();
+}
+
+function parseJson(raw: unknown): any {
+  if (typeof raw !== "string") return raw ?? {};
+  const cleaned = raw.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+  try { return JSON.parse(cleaned); } catch {
+    const m = cleaned.match(/\{[\s\S]*\}/);
+    if (m) { try { return JSON.parse(m[0]); } catch { /* ignore */ } }
+    return {};
+  }
+}
+
 /**
- * Analyse automatique d'un bulletin climatique (PDF/image) via Lovable AI Gateway.
- * Retourne des alertes structurées par région + conseils pratiques aux agriculteurs.
+ * Analyse d'un bulletin climatique (PDF, image ou texte) via Lovable AI Gateway.
+ * Accessible à tous les administrateurs.
  */
 export const analyzeClimateBulletin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z
-      .object({
-        filename: z.string().min(1),
-        // data URL base64 (application/pdf ou image/*)
-        data_url: z.string().min(50),
-      })
-      .parse(input),
+    z.object({ filename: z.string().min(1), data_url: z.string().min(20) }).parse(input),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as { supabase: any; userId: string };
-
     const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
     if (!isAdmin) throw new Error("Accès réservé aux administrateurs");
 
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("LOVABLE_API_KEY manquant");
 
-    const isPdf = data.data_url.startsWith("data:application/pdf");
+    const today = new Date().toISOString().slice(0, 10);
+    const prompt = `Tu es un analyste agro-climatique expert pour le Cameroun (ONACC, MINADER, Météo Cameroun). Date du jour : ${today}.
+Lis ATTENTIVEMENT tout le document (texte, tableaux, cartes, légendes, graphiques ; transcris le texte des images/scans, en français ou en anglais).
 
-    const prompt = `Tu es un analyste agro-climatique pour le Cameroun (ONACC / MINADER).
-Lis ce bulletin et extrais TOUTES les alertes climatiques exploitables, une par région concernée.
-
-Régions possibles : Adamaoua, Centre, Est, Extrême-Nord, Littoral, Nord, Nord-Ouest, Ouest, Sud, Sud-Ouest, ou "National".
+Extrais TOUTES les informations essentielles et produis une alerte par région concernée (une alerte "National" si le bulletin est général).
+Régions autorisées (écris exactement) : ${REGIONS.join(", ")}.
 
 Pour chaque alerte :
 - region
-- title : titre court (max 80 caractères)
-- message : résumé factuel du phénomène (pluies, sécheresse, vents, températures…), 2-4 phrases
-- severity : "info" (situation normale/informative), "warning" (risque modéré), "critical" (risque élevé pour les cultures/personnes)
-- advice : conseils pratiques et concrets aux agriculteurs de cette région (semis, irrigation, drainage, protection du bétail, récolte, stockage), 2-4 phrases en français simple
-- starts_at / ends_at : dates ISO 8601 si le bulletin les indique, sinon null
+- title : court et précis (max 80 caractères), ex. "Fortes pluies et risques d'inondation"
+- message : 2-5 phrases factuelles en français : phénomène, chiffres clés (mm de pluie, °C min/max, vents km/h, humidité, anomalies), départements/localités cités, période.
+- severity : "info" (normal), "warning" (risque modéré), "critical" (risque élevé : inondation, sécheresse sévère, vents violents, canicule, invasion de ravageurs)
+- advice : 3-5 conseils pratiques pour les agriculteurs et éleveurs de cette région (semis, cultures adaptées, irrigation/drainage, protection du bétail, récolte, stockage, santé)
+- starts_at / ends_at : dates ISO AAAA-MM-JJ si indiquées ou déductibles de la période (décade, mois), sinon null
 
+N'invente aucun chiffre absent du document. Traduis en français si le document est en anglais.
 Retourne UNIQUEMENT du JSON strict :
-{"period":"texte court de la période couverte","alerts":[{"region":"","title":"","message":"","severity":"info","advice":"","starts_at":null,"ends_at":null}]}`;
+{"period":"période couverte","alerts":[{"region":"","title":"","message":"","severity":"info","advice":"","starts_at":null,"ends_at":null}]}`;
 
     const content: Array<Record<string, unknown>> = [{ type: "text", text: prompt }];
-    if (isPdf) {
-      content.push({ type: "file", file: { filename: data.filename, file_data: data.data_url } });
+    const url = data.data_url;
+    if (url.startsWith("data:application/pdf")) {
+      content.push({ type: "file", file: { filename: data.filename, file_data: url } });
+    } else if (url.startsWith("data:image/")) {
+      content.push({ type: "image_url", image_url: { url } });
+    } else if (url.startsWith("data:text/")) {
+      const b64 = url.split(",")[1] ?? "";
+      const text = new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
+      content.push({ type: "text", text: `CONTENU DU DOCUMENT :\n${text.slice(0, 200000)}` });
     } else {
-      content.push({ type: "image_url", image_url: { url: data.data_url } });
+      throw new Error("Format non pris en charge (PDF, image ou texte)");
     }
 
     const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
+      headers: { "Content-Type": "application/json", "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "fetch" },
       body: JSON.stringify({
-        model: "google/gemini-3-pro-preview",
+        model: "google/gemini-3.1-pro-preview",
         messages: [{ role: "user", content }],
         response_format: { type: "json_object" },
       }),
@@ -79,25 +103,24 @@ Retourne UNIQUEMENT du JSON strict :
     }
 
     const json = await res.json();
-    const raw = json.choices?.[0]?.message?.content ?? "{}";
-    let parsed: any;
-    try {
-      parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-    } catch {
-      parsed = {};
-    }
+    const parsed = parseJson(json.choices?.[0]?.message?.content ?? "{}");
 
     const allowed = ["info", "warning", "critical"];
+    const iso = (v: unknown) => {
+      if (!v) return null;
+      const d = new Date(String(v));
+      return isNaN(d.getTime()) ? null : d.toISOString();
+    };
     const alerts: ParsedClimateAlert[] = Array.isArray(parsed.alerts)
       ? parsed.alerts
           .map((a: any) => ({
-            region: String(a?.region ?? "").trim(),
+            region: normRegion(String(a?.region ?? "")),
             title: String(a?.title ?? "").trim().slice(0, 120),
             message: String(a?.message ?? "").trim(),
             severity: (allowed.includes(a?.severity) ? a.severity : "info") as ParsedClimateAlert["severity"],
             advice: String(a?.advice ?? "").trim(),
-            starts_at: a?.starts_at ? String(a.starts_at) : null,
-            ends_at: a?.ends_at ? String(a.ends_at) : null,
+            starts_at: iso(a?.starts_at),
+            ends_at: iso(a?.ends_at),
           }))
           .filter((a: ParsedClimateAlert) => a.region && a.title)
       : [];

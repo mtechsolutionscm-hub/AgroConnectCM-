@@ -363,7 +363,7 @@ function ClimateBulletinImporter({ regions, onPublished }: { regions: string[]; 
           <label className="cursor-pointer">
             {busy ? <Loader2 className="mr-1 h-4 w-4" /> : <Upload className="mr-1 h-4 w-4" />}
             {busy ? "Analyse en cours…" : "Téléverser un bulletin"}
-            <input type="file" accept="application/pdf,image/*" className="hidden" onChange={onFile} />
+            <input type="file" accept="application/pdf,image/*,.txt,.csv,.md" className="hidden" onChange={onFile} />
           </label>
         </Button>
       </div>

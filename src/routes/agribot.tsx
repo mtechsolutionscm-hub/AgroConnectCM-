@@ -82,4 +82,3 @@ function AgriBotLayout() {
   );
 }
 
-export { MessageSquare };

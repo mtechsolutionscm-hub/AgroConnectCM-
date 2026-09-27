@@ -47,6 +47,7 @@ import { Route as WalletTransactionsRouteImport } from './routes/wallet.transact
 import { Route as VerifyIdRouteImport } from './routes/verify.$id'
 import { Route as OrdersIdRouteImport } from './routes/orders.$id'
 import { Route as ListingsIdRouteImport } from './routes/listings.$id'
+import { Route as JobsRecruiterRouteImport } from './routes/jobs.recruiter'
 import { Route as JobsMeRouteImport } from './routes/jobs.me'
 import { Route as JobsJobIdRouteImport } from './routes/jobs.$jobId'
 import { Route as CooperativesIdRouteImport } from './routes/cooperatives.$id'
@@ -251,6 +252,11 @@ const ListingsIdRoute = ListingsIdRouteImport.update({
   path: '/listings/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JobsRecruiterRoute = JobsRecruiterRouteImport.update({
+  id: '/recruiter',
+  path: '/recruiter',
+  getParentRoute: () => JobsRoute,
+} as any)
 const JobsMeRoute = JobsMeRouteImport.update({
   id: '/me',
   path: '/me',
@@ -358,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/jobs/me': typeof JobsMeRoute
+  '/jobs/recruiter': typeof JobsRecruiterRoute
   '/listings/$id': typeof ListingsIdRoute
   '/orders/$id': typeof OrdersIdRouteWithChildren
   '/verify/$id': typeof VerifyIdRoute
@@ -408,6 +415,7 @@ export interface FileRoutesByTo {
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/jobs/me': typeof JobsMeRoute
+  '/jobs/recruiter': typeof JobsRecruiterRoute
   '/listings/$id': typeof ListingsIdRoute
   '/orders/$id': typeof OrdersIdRouteWithChildren
   '/verify/$id': typeof VerifyIdRoute
@@ -462,6 +470,7 @@ export interface FileRoutesById {
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/jobs/me': typeof JobsMeRoute
+  '/jobs/recruiter': typeof JobsRecruiterRoute
   '/listings/$id': typeof ListingsIdRoute
   '/orders/$id': typeof OrdersIdRouteWithChildren
   '/verify/$id': typeof VerifyIdRoute
@@ -517,6 +526,7 @@ export interface FileRouteTypes {
     | '/cooperatives/$id'
     | '/jobs/$jobId'
     | '/jobs/me'
+    | '/jobs/recruiter'
     | '/listings/$id'
     | '/orders/$id'
     | '/verify/$id'
@@ -567,6 +577,7 @@ export interface FileRouteTypes {
     | '/cooperatives/$id'
     | '/jobs/$jobId'
     | '/jobs/me'
+    | '/jobs/recruiter'
     | '/listings/$id'
     | '/orders/$id'
     | '/verify/$id'
@@ -620,6 +631,7 @@ export interface FileRouteTypes {
     | '/cooperatives/$id'
     | '/jobs/$jobId'
     | '/jobs/me'
+    | '/jobs/recruiter'
     | '/listings/$id'
     | '/orders/$id'
     | '/verify/$id'
@@ -946,6 +958,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ListingsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/jobs/recruiter': {
+      id: '/jobs/recruiter'
+      path: '/recruiter'
+      fullPath: '/jobs/recruiter'
+      preLoaderRoute: typeof JobsRecruiterRouteImport
+      parentRoute: typeof JobsRoute
+    }
     '/jobs/me': {
       id: '/jobs/me'
       path: '/me'
@@ -1078,12 +1097,14 @@ const CooperativesRouteWithChildren = CooperativesRoute._addFileChildren(
 interface JobsRouteChildren {
   JobsJobIdRoute: typeof JobsJobIdRoute
   JobsMeRoute: typeof JobsMeRoute
+  JobsRecruiterRoute: typeof JobsRecruiterRoute
   JobsIndexRoute: typeof JobsIndexRoute
 }
 
 const JobsRouteChildren: JobsRouteChildren = {
   JobsJobIdRoute: JobsJobIdRoute,
   JobsMeRoute: JobsMeRoute,
+  JobsRecruiterRoute: JobsRecruiterRoute,
   JobsIndexRoute: JobsIndexRoute,
 }
 

@@ -1,3 +1,4 @@
+import { notchpayFetch } from "@/lib/notchpay-fetch";
 // Server-only helper — DO NOT import from route/component modules directly.
 // Shared finalization for NotchPay references. Called by:
 //   • /api/public/notchpay-webhook  (live push, signature-verified)
@@ -43,7 +44,7 @@ export async function finalizeNotchpayReference(
     const meta = (pendingTx.metadata ?? {}) as Record<string, any>;
     const trxRef: string | undefined = meta.trx_ref;
     if (!trxRef) return "pending";
-    const res = await fetch(`${NOTCHPAY_BASE}/payments/${trxRef}`, {
+    const res = await notchpayFetch(`/payments/${trxRef}`, {
       method: "GET",
       headers: { Authorization: publicKey, "X-Grant": secretKey },
     });

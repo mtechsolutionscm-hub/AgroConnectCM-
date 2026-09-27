@@ -1,3 +1,4 @@
+import { notchpayFetch } from "@/lib/notchpay-fetch";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -55,7 +56,7 @@ export const chargeNotchpayTopup = createServerFn({ method: "POST" })
     });
 
     // 2. Initialize
-    const initRes = await fetch(`${NOTCHPAY_BASE}/payments/initialize`, {
+    const initRes = await notchpayFetch(`/payments/initialize`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -89,7 +90,7 @@ export const chargeNotchpayTopup = createServerFn({ method: "POST" })
       .eq("provider_ref", reference);
 
     // 4. Complete → triggers USSD push on the customer's phone
-    const chargeRes = await fetch(`${NOTCHPAY_BASE}/payments/${trxRef}`, {
+    const chargeRes = await notchpayFetch(`/payments/${trxRef}`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",

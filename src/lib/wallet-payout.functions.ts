@@ -1,3 +1,4 @@
+import { notchpayFetch } from "@/lib/notchpay-fetch";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -120,7 +121,7 @@ async function sendNotchpayTransfer(p: {
   const secretKey = process.env.NOTCHPAY_SECRET_KEY;
   if (!publicKey || !secretKey) return { ok: false, error: "NotchPay non configuré" };
   try {
-    const res = await fetch(`${NOTCHPAY_BASE}/transfers`, {
+    const res = await notchpayFetch(`/transfers`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: publicKey, "X-Grant": secretKey },
       body: JSON.stringify({
@@ -214,7 +215,7 @@ export const decidePayout = createServerFn({ method: "POST" })
 
     if (publicKey && secretKey) {
       try {
-        const res = await fetch(`${NOTCHPAY_BASE}/transfers`, {
+        const res = await notchpayFetch(`/transfers`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

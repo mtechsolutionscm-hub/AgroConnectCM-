@@ -105,6 +105,8 @@ function WalletPage() {
   const { data: wallets = [], isLoading: wLoading } = useQuery({
     queryKey: ["wallets", user?.id, ownerFilter],
     enabled: !!user,
+    refetchInterval: 15000,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       let q = supabase.from("wallets").select("*");
       if (ownerFilter === "me") q = q.eq("owner_kind", "user").eq("owner_id", user!.id);
@@ -120,6 +122,8 @@ function WalletPage() {
   const { data: txs = [] } = useQuery({
     queryKey: ["wallet-txs", walletIds.join(",")],
     enabled: walletIds.length > 0,
+    refetchInterval: 15000,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("wallet_transactions")
@@ -267,6 +271,7 @@ function PayoutRequestButton({ wallet }: { wallet: Wallet }) {
       setOpen(false); setAmount(""); setPhone("");
       qc.invalidateQueries({ queryKey: ["wallets"] });
       qc.invalidateQueries({ queryKey: ["wtx"] });
+      qc.invalidateQueries({ queryKey: ["wallet-txs"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });

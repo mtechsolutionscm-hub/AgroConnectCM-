@@ -43,7 +43,7 @@ function AgriBotPage({ threadId, initial }: { threadId: string; initial: LoadedM
   const { user } = useAuth();
   const [remaining, setRemaining] = useState<string | null>(null);
   const times = useRef<Record<string, string>>(Object.fromEntries(initial.map((m) => [m.id, m.createdAt ?? (m.metadata as { createdAt?: string })?.createdAt ?? ""])));
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const [profile, setProfile] = useState<{ region: string; country: string; role: string }>({ region: "Adamaoua", country: "Cameroun", role: "Producteur" });
   const scrollRef = useRef<HTMLDivElement>(null);
   const [input, setInput] = useState("");

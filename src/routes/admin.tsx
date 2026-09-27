@@ -912,7 +912,7 @@ function LedgerPanel() {
   });
 
   const decide = useMutation({
-    mutationFn: async (v: { payout_id: string; action: "approve" | "reject"; note?: string }) =>
+    mutationFn: async (v: { payout_id: string; action: "approve" | "reject" | "mark_paid" | "mark_failed"; note?: string }) =>
       decideFn({ data: v }),
     onSuccess: () => {
       toast.success("Traité");
@@ -1001,6 +1001,21 @@ function LedgerPanel() {
                         }}
                         disabled={decide.isPending}>
                         <X className="h-4 w-4" />
+                      </Button>
+                    </>
+                  )}
+                  {p.status === "processing" && (
+                    <>
+                      <Button size="sm" onClick={() => decide.mutate({ payout_id: p.id, action: "mark_paid" })} disabled={decide.isPending}>
+                        Marquer payé
+                      </Button>
+                      <Button size="sm" variant="destructive"
+                        onClick={() => {
+                          const note = prompt("Motif de l'échec (les fonds seront rendus)") || undefined;
+                          decide.mutate({ payout_id: p.id, action: "mark_failed", note });
+                        }}
+                        disabled={decide.isPending}>
+                        Échec / rembourser
                       </Button>
                     </>
                   )}

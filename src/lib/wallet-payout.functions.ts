@@ -30,8 +30,14 @@ export const requestPayout = createServerFn({ method: "POST" })
     const { data: wallet } = await supabase.from("wallets")
       .select("balance_fcfa,kind").eq("id", data.wallet_id).single();
     if (!wallet) throw new Error("Portefeuille introuvable");
-    if (wallet.balance_fcfa < data.amount_fcfa) {
-      throw new Error("Solde insuffisant");
+    // Available = balance minus payouts already on hold (pending)
+    const { data: holds } = await supabase.from("wallet_transactions")
+      .select("amount_fcfa").eq("wallet_id", data.wallet_id)
+      .eq("category", "payout").eq("status", "pending").eq("direction", "debit");
+    const held = (holds ?? []).reduce((s, h: any) => s + Number(h.amount_fcfa), 0);
+    const available = Number(wallet.balance_fcfa) - held;
+    if (available < data.amount_fcfa) {
+      throw new Error(`Solde disponible insuffisant (${Math.max(0, available)} FCFA, ${held} FCFA déjà en attente de retrait)`);
     }
 
     // Create pending debit (hold) — will be flipped to completed on approval
@@ -72,7 +78,7 @@ export const requestPayout = createServerFn({ method: "POST" })
 
 const decideSchema = z.object({
   payout_id: z.string().uuid(),
-  action: z.enum(["approve", "reject"]),
+  action: z.enum(["approve", "reject", "mark_paid", "mark_failed"]),
   note: z.string().max(500).optional(),
 });
 
@@ -95,6 +101,24 @@ export const decidePayout = createServerFn({ method: "POST" })
     const { data: req } = await supabase.from("payout_requests")
       .select("*").eq("id", data.payout_id).single();
     if (!req) throw new Error("Demande introuvable");
+
+    // Stuck "processing" payouts: admin confirms manual payment or refunds
+    if (data.action === "mark_paid" || data.action === "mark_failed") {
+      if (req.status !== "processing" && req.status !== "approved") throw new Error("Demande non en cours");
+      if (data.action === "mark_failed" && req.hold_tx_id) {
+        // Flipping completed → failed returns the funds via apply_wallet_tx
+        await supabase.from("wallet_transactions")
+          .update({ status: "failed", metadata: { failed: true, note: data.note } })
+          .eq("id", req.hold_tx_id);
+      }
+      await supabase.from("payout_requests").update({
+        status: data.action === "mark_paid" ? "paid" : "failed",
+        admin_note: data.note ?? req.admin_note,
+        reviewed_by: userId, reviewed_at: new Date().toISOString(),
+      }).eq("id", req.id);
+      return { ok: true, status: data.action === "mark_paid" ? "paid" : "failed" };
+    }
+
     if (req.status !== "pending") throw new Error("Demande déjà traitée");
 
     if (data.action === "reject") {
@@ -109,6 +133,13 @@ export const decidePayout = createServerFn({ method: "POST" })
         })
         .eq("id", req.id);
       return { ok: true, status: "rejected" };
+    }
+
+    // Re-check the wallet still holds the funds before paying out
+    const { data: w } = await supabase.from("wallets")
+      .select("balance_fcfa").eq("id", req.wallet_id).single();
+    if (!w || Number(w.balance_fcfa) < Number(req.amount_fcfa)) {
+      throw new Error("Solde du portefeuille insuffisant pour ce retrait — refusez la demande");
     }
 
     // Approve → try NotchPay payout, then mark tx completed on success

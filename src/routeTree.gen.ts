@@ -9,197 +9,57 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as AdminRouteImport } from './routes/admin'
-import { Route as AgribotRouteImport } from './routes/agribot'
-import { Route as AlertsRouteImport } from './routes/alerts'
-import { Route as AuthRouteImport } from './routes/auth'
-import { Route as CartRouteImport } from './routes/cart'
-import { Route as CheckoutRouteImport } from './routes/checkout'
-import { Route as CmsRouteImport } from './routes/cms'
-import { Route as CoopDashboardRouteImport } from './routes/coop-dashboard'
-import { Route as CoopLoginRouteImport } from './routes/coop-login'
-import { Route as CooperativesRouteImport } from './routes/cooperatives'
-import { Route as CreditRouteImport } from './routes/credit'
-import { Route as DashboardRouteImport } from './routes/dashboard'
-import { Route as DeliveriesRouteImport } from './routes/deliveries'
-import { Route as FormRouteImport } from './routes/form'
-import { Route as GicDashboardRouteImport } from './routes/gic-dashboard'
-import { Route as InstitutionRouteImport } from './routes/institution'
-import { Route as InstitutionLoginRouteImport } from './routes/institution-login'
-import { Route as JobsRouteImport } from './routes/jobs'
-import { Route as NotificationsRouteImport } from './routes/notifications'
-import { Route as OrdersRouteImport } from './routes/orders'
-import { Route as PointsFocauxRouteImport } from './routes/points-focaux'
-import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as PrixRouteImport } from './routes/prix'
-import { Route as ProfilRouteImport } from './routes/profil'
-import { Route as SellRouteImport } from './routes/sell'
-import { Route as SupportRouteImport } from './routes/support'
-import { Route as TermsRouteImport } from './routes/terms'
-import { Route as TrackRouteImport } from './routes/track'
-import { Route as TrainingsRouteImport } from './routes/trainings'
 import { Route as WalletRouteImport } from './routes/wallet'
-import { Route as AdminFocalPointsRouteImport } from './routes/admin.focal-points'
-import { Route as AgribotIndexRouteImport } from './routes/agribot.index'
-import { Route as AgribotThreadIdRouteImport } from './routes/agribot.$threadId'
-import { Route as ApiChatRouteImport } from './routes/api/chat'
-import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
-import { Route as CooperativesIdRouteImport } from './routes/cooperatives.$id'
-import { Route as ListingsIdRouteImport } from './routes/listings.$id'
+import { Route as TrainingsRouteImport } from './routes/trainings'
+import { Route as TrackRouteImport } from './routes/track'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as SupportRouteImport } from './routes/support'
+import { Route as SellRouteImport } from './routes/sell'
+import { Route as ProfilRouteImport } from './routes/profil'
+import { Route as PrixRouteImport } from './routes/prix'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as PointsFocauxRouteImport } from './routes/points-focaux'
+import { Route as OrdersRouteImport } from './routes/orders'
+import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as JobsRouteImport } from './routes/jobs'
+import { Route as InstitutionLoginRouteImport } from './routes/institution-login'
+import { Route as InstitutionRouteImport } from './routes/institution'
+import { Route as GicDashboardRouteImport } from './routes/gic-dashboard'
+import { Route as FormRouteImport } from './routes/form'
+import { Route as DeliveriesRouteImport } from './routes/deliveries'
+import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as CreditRouteImport } from './routes/credit'
+import { Route as CooperativesRouteImport } from './routes/cooperatives'
+import { Route as CoopLoginRouteImport } from './routes/coop-login'
+import { Route as CoopDashboardRouteImport } from './routes/coop-dashboard'
+import { Route as CmsRouteImport } from './routes/cms'
+import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as CartRouteImport } from './routes/cart'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AlertsRouteImport } from './routes/alerts'
+import { Route as AgribotRouteImport } from './routes/agribot'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as OrdersIndexRouteImport } from './routes/orders.index'
-import { Route as OrdersIdRouteImport } from './routes/orders.$id'
-import { Route as VerifyIdRouteImport } from './routes/verify.$id'
+import { Route as AgribotIndexRouteImport } from './routes/agribot.index'
 import { Route as WalletTransactionsRouteImport } from './routes/wallet.transactions'
-import { Route as ApiPublicNotchpayReconcileRouteImport } from './routes/api/public/notchpay-reconcile'
-import { Route as ApiPublicNotchpayWebhookRouteImport } from './routes/api/public/notchpay-webhook'
-import { Route as ApiPublicWebpushSendRouteImport } from './routes/api/public/webpush-send'
+import { Route as VerifyIdRouteImport } from './routes/verify.$id'
+import { Route as OrdersIdRouteImport } from './routes/orders.$id'
+import { Route as ListingsIdRouteImport } from './routes/listings.$id'
+import { Route as CooperativesIdRouteImport } from './routes/cooperatives.$id'
+import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as AgribotThreadIdRouteImport } from './routes/agribot.$threadId'
+import { Route as AdminFocalPointsRouteImport } from './routes/admin.focal-points'
 import { Route as OrdersIdTicketRouteImport } from './routes/orders.$id.ticket'
+import { Route as ApiPublicWebpushSendRouteImport } from './routes/api/public/webpush-send'
+import { Route as ApiPublicNotchpayWebhookRouteImport } from './routes/api/public/notchpay-webhook'
+import { Route as ApiPublicNotchpayReconcileRouteImport } from './routes/api/public/notchpay-reconcile'
 import { Route as ApiPublicVerifyOrderIdRouteImport } from './routes/api/public/verify-order.$id'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AgribotRoute = AgribotRouteImport.update({
-  id: '/agribot',
-  path: '/agribot',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AlertsRoute = AlertsRouteImport.update({
-  id: '/alerts',
-  path: '/alerts',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthRoute = AuthRouteImport.update({
-  id: '/auth',
-  path: '/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CartRoute = CartRouteImport.update({
-  id: '/cart',
-  path: '/cart',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CheckoutRoute = CheckoutRouteImport.update({
-  id: '/checkout',
-  path: '/checkout',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CmsRoute = CmsRouteImport.update({
-  id: '/cms',
-  path: '/cms',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CoopDashboardRoute = CoopDashboardRouteImport.update({
-  id: '/coop-dashboard',
-  path: '/coop-dashboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CoopLoginRoute = CoopLoginRouteImport.update({
-  id: '/coop-login',
-  path: '/coop-login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CooperativesRoute = CooperativesRouteImport.update({
-  id: '/cooperatives',
-  path: '/cooperatives',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CreditRoute = CreditRouteImport.update({
-  id: '/credit',
-  path: '/credit',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DashboardRoute = DashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DeliveriesRoute = DeliveriesRouteImport.update({
-  id: '/deliveries',
-  path: '/deliveries',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FormRoute = FormRouteImport.update({
-  id: '/form',
-  path: '/form',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const GicDashboardRoute = GicDashboardRouteImport.update({
-  id: '/gic-dashboard',
-  path: '/gic-dashboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InstitutionRoute = InstitutionRouteImport.update({
-  id: '/institution',
-  path: '/institution',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InstitutionLoginRoute = InstitutionLoginRouteImport.update({
-  id: '/institution-login',
-  path: '/institution-login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const JobsRoute = JobsRouteImport.update({
-  id: '/jobs',
-  path: '/jobs',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NotificationsRoute = NotificationsRouteImport.update({
-  id: '/notifications',
-  path: '/notifications',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OrdersRoute = OrdersRouteImport.update({
-  id: '/orders',
-  path: '/orders',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PointsFocauxRoute = PointsFocauxRouteImport.update({
-  id: '/points-focaux',
-  path: '/points-focaux',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PrivacyRoute = PrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PrixRoute = PrixRouteImport.update({
-  id: '/prix',
-  path: '/prix',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProfilRoute = ProfilRouteImport.update({
-  id: '/profil',
-  path: '/profil',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SellRoute = SellRouteImport.update({
-  id: '/sell',
-  path: '/sell',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SupportRoute = SupportRouteImport.update({
-  id: '/support',
-  path: '/support',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TermsRoute = TermsRouteImport.update({
-  id: '/terms',
-  path: '/terms',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TrackRoute = TrackRouteImport.update({
-  id: '/track',
-  path: '/track',
+const WalletRoute = WalletRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TrainingsRoute = TrainingsRouteImport.update({
@@ -207,44 +67,149 @@ const TrainingsRoute = TrainingsRouteImport.update({
   path: '/trainings',
   getParentRoute: () => rootRouteImport,
 } as any)
-const WalletRoute = WalletRouteImport.update({
-  id: '/wallet',
-  path: '/wallet',
+const TrackRoute = TrackRouteImport.update({
+  id: '/track',
+  path: '/track',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminFocalPointsRoute = AdminFocalPointsRouteImport.update({
-  id: '/focal-points',
-  path: '/focal-points',
-  getParentRoute: () => AdminRoute,
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AgribotIndexRoute = AgribotIndexRouteImport.update({
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SellRoute = SellRouteImport.update({
+  id: '/sell',
+  path: '/sell',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfilRoute = ProfilRouteImport.update({
+  id: '/profil',
+  path: '/profil',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrixRoute = PrixRouteImport.update({
+  id: '/prix',
+  path: '/prix',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PointsFocauxRoute = PointsFocauxRouteImport.update({
+  id: '/points-focaux',
+  path: '/points-focaux',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrdersRoute = OrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationsRoute = NotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JobsRoute = JobsRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InstitutionLoginRoute = InstitutionLoginRouteImport.update({
+  id: '/institution-login',
+  path: '/institution-login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InstitutionRoute = InstitutionRouteImport.update({
+  id: '/institution',
+  path: '/institution',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GicDashboardRoute = GicDashboardRouteImport.update({
+  id: '/gic-dashboard',
+  path: '/gic-dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FormRoute = FormRouteImport.update({
+  id: '/form',
+  path: '/form',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeliveriesRoute = DeliveriesRouteImport.update({
+  id: '/deliveries',
+  path: '/deliveries',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreditRoute = CreditRouteImport.update({
+  id: '/credit',
+  path: '/credit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CooperativesRoute = CooperativesRouteImport.update({
+  id: '/cooperatives',
+  path: '/cooperatives',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CoopLoginRoute = CoopLoginRouteImport.update({
+  id: '/coop-login',
+  path: '/coop-login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CoopDashboardRoute = CoopDashboardRouteImport.update({
+  id: '/coop-dashboard',
+  path: '/coop-dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CmsRoute = CmsRouteImport.update({
+  id: '/cms',
+  path: '/cms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CartRoute = CartRouteImport.update({
+  id: '/cart',
+  path: '/cart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AlertsRoute = AlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgribotRoute = AgribotRouteImport.update({
+  id: '/agribot',
+  path: '/agribot',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AgribotRoute,
-} as any)
-const AgribotThreadIdRoute = AgribotThreadIdRouteImport.update({
-  id: '/$threadId',
-  path: '/$threadId',
-  getParentRoute: () => AgribotRoute,
-} as any)
-const ApiChatRoute = ApiChatRouteImport.update({
-  id: '/api/chat',
-  path: '/api/chat',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiTranscribeRoute = ApiTranscribeRouteImport.update({
-  id: '/api/transcribe',
-  path: '/api/transcribe',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CooperativesIdRoute = CooperativesIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => CooperativesRoute,
-} as any)
-const ListingsIdRoute = ListingsIdRouteImport.update({
-  id: '/listings/$id',
-  path: '/listings/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrdersIndexRoute = OrdersIndexRouteImport.update({
@@ -252,43 +217,78 @@ const OrdersIndexRoute = OrdersIndexRouteImport.update({
   path: '/',
   getParentRoute: () => OrdersRoute,
 } as any)
-const OrdersIdRoute = OrdersIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => OrdersRoute,
-} as any)
-const VerifyIdRoute = VerifyIdRouteImport.update({
-  id: '/verify/$id',
-  path: '/verify/$id',
-  getParentRoute: () => rootRouteImport,
+const AgribotIndexRoute = AgribotIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AgribotRoute,
 } as any)
 const WalletTransactionsRoute = WalletTransactionsRouteImport.update({
   id: '/transactions',
   path: '/transactions',
   getParentRoute: () => WalletRoute,
 } as any)
-const ApiPublicNotchpayReconcileRoute =
-  ApiPublicNotchpayReconcileRouteImport.update({
-    id: '/api/public/notchpay-reconcile',
-    path: '/api/public/notchpay-reconcile',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicNotchpayWebhookRoute =
-  ApiPublicNotchpayWebhookRouteImport.update({
-    id: '/api/public/notchpay-webhook',
-    path: '/api/public/notchpay-webhook',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicWebpushSendRoute = ApiPublicWebpushSendRouteImport.update({
-  id: '/api/public/webpush-send',
-  path: '/api/public/webpush-send',
+const VerifyIdRoute = VerifyIdRouteImport.update({
+  id: '/verify/$id',
+  path: '/verify/$id',
   getParentRoute: () => rootRouteImport,
+} as any)
+const OrdersIdRoute = OrdersIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => OrdersRoute,
+} as any)
+const ListingsIdRoute = ListingsIdRouteImport.update({
+  id: '/listings/$id',
+  path: '/listings/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CooperativesIdRoute = CooperativesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => CooperativesRoute,
+} as any)
+const ApiTranscribeRoute = ApiTranscribeRouteImport.update({
+  id: '/api/transcribe',
+  path: '/api/transcribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgribotThreadIdRoute = AgribotThreadIdRouteImport.update({
+  id: '/$threadId',
+  path: '/$threadId',
+  getParentRoute: () => AgribotRoute,
+} as any)
+const AdminFocalPointsRoute = AdminFocalPointsRouteImport.update({
+  id: '/focal-points',
+  path: '/focal-points',
+  getParentRoute: () => AdminRoute,
 } as any)
 const OrdersIdTicketRoute = OrdersIdTicketRouteImport.update({
   id: '/ticket',
   path: '/ticket',
   getParentRoute: () => OrdersIdRoute,
 } as any)
+const ApiPublicWebpushSendRoute = ApiPublicWebpushSendRouteImport.update({
+  id: '/api/public/webpush-send',
+  path: '/api/public/webpush-send',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicNotchpayWebhookRoute =
+  ApiPublicNotchpayWebhookRouteImport.update({
+    id: '/api/public/notchpay-webhook',
+    path: '/api/public/notchpay-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicNotchpayReconcileRoute =
+  ApiPublicNotchpayReconcileRouteImport.update({
+    id: '/api/public/notchpay-reconcile',
+    path: '/api/public/notchpay-reconcile',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicVerifyOrderIdRoute = ApiPublicVerifyOrderIdRouteImport.update({
   id: '/api/public/verify-order/$id',
   path: '/api/public/verify-order/$id',
@@ -633,207 +633,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/agribot': {
-      id: '/agribot'
-      path: '/agribot'
-      fullPath: '/agribot'
-      preLoaderRoute: typeof AgribotRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/alerts': {
-      id: '/alerts'
-      path: '/alerts'
-      fullPath: '/alerts'
-      preLoaderRoute: typeof AlertsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/cart': {
-      id: '/cart'
-      path: '/cart'
-      fullPath: '/cart'
-      preLoaderRoute: typeof CartRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/checkout': {
-      id: '/checkout'
-      path: '/checkout'
-      fullPath: '/checkout'
-      preLoaderRoute: typeof CheckoutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/cms': {
-      id: '/cms'
-      path: '/cms'
-      fullPath: '/cms'
-      preLoaderRoute: typeof CmsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/coop-dashboard': {
-      id: '/coop-dashboard'
-      path: '/coop-dashboard'
-      fullPath: '/coop-dashboard'
-      preLoaderRoute: typeof CoopDashboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/coop-login': {
-      id: '/coop-login'
-      path: '/coop-login'
-      fullPath: '/coop-login'
-      preLoaderRoute: typeof CoopLoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/cooperatives': {
-      id: '/cooperatives'
-      path: '/cooperatives'
-      fullPath: '/cooperatives'
-      preLoaderRoute: typeof CooperativesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/credit': {
-      id: '/credit'
-      path: '/credit'
-      fullPath: '/credit'
-      preLoaderRoute: typeof CreditRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dashboard': {
-      id: '/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/deliveries': {
-      id: '/deliveries'
-      path: '/deliveries'
-      fullPath: '/deliveries'
-      preLoaderRoute: typeof DeliveriesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/form': {
-      id: '/form'
-      path: '/form'
-      fullPath: '/form'
-      preLoaderRoute: typeof FormRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/gic-dashboard': {
-      id: '/gic-dashboard'
-      path: '/gic-dashboard'
-      fullPath: '/gic-dashboard'
-      preLoaderRoute: typeof GicDashboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/institution': {
-      id: '/institution'
-      path: '/institution'
-      fullPath: '/institution'
-      preLoaderRoute: typeof InstitutionRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/institution-login': {
-      id: '/institution-login'
-      path: '/institution-login'
-      fullPath: '/institution-login'
-      preLoaderRoute: typeof InstitutionLoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/jobs': {
-      id: '/jobs'
-      path: '/jobs'
-      fullPath: '/jobs'
-      preLoaderRoute: typeof JobsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/notifications': {
-      id: '/notifications'
-      path: '/notifications'
-      fullPath: '/notifications'
-      preLoaderRoute: typeof NotificationsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/orders': {
-      id: '/orders'
-      path: '/orders'
-      fullPath: '/orders'
-      preLoaderRoute: typeof OrdersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/points-focaux': {
-      id: '/points-focaux'
-      path: '/points-focaux'
-      fullPath: '/points-focaux'
-      preLoaderRoute: typeof PointsFocauxRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/privacy': {
-      id: '/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/prix': {
-      id: '/prix'
-      path: '/prix'
-      fullPath: '/prix'
-      preLoaderRoute: typeof PrixRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/profil': {
-      id: '/profil'
-      path: '/profil'
-      fullPath: '/profil'
-      preLoaderRoute: typeof ProfilRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sell': {
-      id: '/sell'
-      path: '/sell'
-      fullPath: '/sell'
-      preLoaderRoute: typeof SellRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/support': {
-      id: '/support'
-      path: '/support'
-      fullPath: '/support'
-      preLoaderRoute: typeof SupportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/terms': {
-      id: '/terms'
-      path: '/terms'
-      fullPath: '/terms'
-      preLoaderRoute: typeof TermsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/track': {
-      id: '/track'
-      path: '/track'
-      fullPath: '/track'
-      preLoaderRoute: typeof TrackRouteImport
+    '/wallet': {
+      id: '/wallet'
+      path: '/wallet'
+      fullPath: '/wallet'
+      preLoaderRoute: typeof WalletRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/trainings': {
@@ -843,60 +647,207 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TrainingsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/wallet': {
-      id: '/wallet'
-      path: '/wallet'
-      fullPath: '/wallet'
-      preLoaderRoute: typeof WalletRouteImport
+    '/track': {
+      id: '/track'
+      path: '/track'
+      fullPath: '/track'
+      preLoaderRoute: typeof TrackRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/focal-points': {
-      id: '/admin/focal-points'
-      path: '/focal-points'
-      fullPath: '/admin/focal-points'
-      preLoaderRoute: typeof AdminFocalPointsRouteImport
-      parentRoute: typeof AdminRoute
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/agribot/': {
-      id: '/agribot/'
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sell': {
+      id: '/sell'
+      path: '/sell'
+      fullPath: '/sell'
+      preLoaderRoute: typeof SellRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profil': {
+      id: '/profil'
+      path: '/profil'
+      fullPath: '/profil'
+      preLoaderRoute: typeof ProfilRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prix': {
+      id: '/prix'
+      path: '/prix'
+      fullPath: '/prix'
+      preLoaderRoute: typeof PrixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/points-focaux': {
+      id: '/points-focaux'
+      path: '/points-focaux'
+      fullPath: '/points-focaux'
+      preLoaderRoute: typeof PointsFocauxRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/orders': {
+      id: '/orders'
+      path: '/orders'
+      fullPath: '/orders'
+      preLoaderRoute: typeof OrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jobs': {
+      id: '/jobs'
+      path: '/jobs'
+      fullPath: '/jobs'
+      preLoaderRoute: typeof JobsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/institution-login': {
+      id: '/institution-login'
+      path: '/institution-login'
+      fullPath: '/institution-login'
+      preLoaderRoute: typeof InstitutionLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/institution': {
+      id: '/institution'
+      path: '/institution'
+      fullPath: '/institution'
+      preLoaderRoute: typeof InstitutionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gic-dashboard': {
+      id: '/gic-dashboard'
+      path: '/gic-dashboard'
+      fullPath: '/gic-dashboard'
+      preLoaderRoute: typeof GicDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/form': {
+      id: '/form'
+      path: '/form'
+      fullPath: '/form'
+      preLoaderRoute: typeof FormRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/deliveries': {
+      id: '/deliveries'
+      path: '/deliveries'
+      fullPath: '/deliveries'
+      preLoaderRoute: typeof DeliveriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/credit': {
+      id: '/credit'
+      path: '/credit'
+      fullPath: '/credit'
+      preLoaderRoute: typeof CreditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cooperatives': {
+      id: '/cooperatives'
+      path: '/cooperatives'
+      fullPath: '/cooperatives'
+      preLoaderRoute: typeof CooperativesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/coop-login': {
+      id: '/coop-login'
+      path: '/coop-login'
+      fullPath: '/coop-login'
+      preLoaderRoute: typeof CoopLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/coop-dashboard': {
+      id: '/coop-dashboard'
+      path: '/coop-dashboard'
+      fullPath: '/coop-dashboard'
+      preLoaderRoute: typeof CoopDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cms': {
+      id: '/cms'
+      path: '/cms'
+      fullPath: '/cms'
+      preLoaderRoute: typeof CmsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cart': {
+      id: '/cart'
+      path: '/cart'
+      fullPath: '/cart'
+      preLoaderRoute: typeof CartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/alerts': {
+      id: '/alerts'
+      path: '/alerts'
+      fullPath: '/alerts'
+      preLoaderRoute: typeof AlertsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agribot': {
+      id: '/agribot'
+      path: '/agribot'
+      fullPath: '/agribot'
+      preLoaderRoute: typeof AgribotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/': {
+      id: '/'
       path: '/'
-      fullPath: '/agribot/'
-      preLoaderRoute: typeof AgribotIndexRouteImport
-      parentRoute: typeof AgribotRoute
-    }
-    '/agribot/$threadId': {
-      id: '/agribot/$threadId'
-      path: '/$threadId'
-      fullPath: '/agribot/$threadId'
-      preLoaderRoute: typeof AgribotThreadIdRouteImport
-      parentRoute: typeof AgribotRoute
-    }
-    '/api/chat': {
-      id: '/api/chat'
-      path: '/api/chat'
-      fullPath: '/api/chat'
-      preLoaderRoute: typeof ApiChatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/transcribe': {
-      id: '/api/transcribe'
-      path: '/api/transcribe'
-      fullPath: '/api/transcribe'
-      preLoaderRoute: typeof ApiTranscribeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/cooperatives/$id': {
-      id: '/cooperatives/$id'
-      path: '/$id'
-      fullPath: '/cooperatives/$id'
-      preLoaderRoute: typeof CooperativesIdRouteImport
-      parentRoute: typeof CooperativesRoute
-    }
-    '/listings/$id': {
-      id: '/listings/$id'
-      path: '/listings/$id'
-      fullPath: '/listings/$id'
-      preLoaderRoute: typeof ListingsIdRouteImport
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/orders/': {
@@ -906,19 +857,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrdersIndexRouteImport
       parentRoute: typeof OrdersRoute
     }
-    '/orders/$id': {
-      id: '/orders/$id'
-      path: '/$id'
-      fullPath: '/orders/$id'
-      preLoaderRoute: typeof OrdersIdRouteImport
-      parentRoute: typeof OrdersRoute
-    }
-    '/verify/$id': {
-      id: '/verify/$id'
-      path: '/verify/$id'
-      fullPath: '/verify/$id'
-      preLoaderRoute: typeof VerifyIdRouteImport
-      parentRoute: typeof rootRouteImport
+    '/agribot/': {
+      id: '/agribot/'
+      path: '/'
+      fullPath: '/agribot/'
+      preLoaderRoute: typeof AgribotIndexRouteImport
+      parentRoute: typeof AgribotRoute
     }
     '/wallet/transactions': {
       id: '/wallet/transactions'
@@ -927,11 +871,74 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WalletTransactionsRouteImport
       parentRoute: typeof WalletRoute
     }
-    '/api/public/notchpay-reconcile': {
-      id: '/api/public/notchpay-reconcile'
-      path: '/api/public/notchpay-reconcile'
-      fullPath: '/api/public/notchpay-reconcile'
-      preLoaderRoute: typeof ApiPublicNotchpayReconcileRouteImport
+    '/verify/$id': {
+      id: '/verify/$id'
+      path: '/verify/$id'
+      fullPath: '/verify/$id'
+      preLoaderRoute: typeof VerifyIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/orders/$id': {
+      id: '/orders/$id'
+      path: '/$id'
+      fullPath: '/orders/$id'
+      preLoaderRoute: typeof OrdersIdRouteImport
+      parentRoute: typeof OrdersRoute
+    }
+    '/listings/$id': {
+      id: '/listings/$id'
+      path: '/listings/$id'
+      fullPath: '/listings/$id'
+      preLoaderRoute: typeof ListingsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cooperatives/$id': {
+      id: '/cooperatives/$id'
+      path: '/$id'
+      fullPath: '/cooperatives/$id'
+      preLoaderRoute: typeof CooperativesIdRouteImport
+      parentRoute: typeof CooperativesRoute
+    }
+    '/api/transcribe': {
+      id: '/api/transcribe'
+      path: '/api/transcribe'
+      fullPath: '/api/transcribe'
+      preLoaderRoute: typeof ApiTranscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agribot/$threadId': {
+      id: '/agribot/$threadId'
+      path: '/$threadId'
+      fullPath: '/agribot/$threadId'
+      preLoaderRoute: typeof AgribotThreadIdRouteImport
+      parentRoute: typeof AgribotRoute
+    }
+    '/admin/focal-points': {
+      id: '/admin/focal-points'
+      path: '/focal-points'
+      fullPath: '/admin/focal-points'
+      preLoaderRoute: typeof AdminFocalPointsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/orders/$id/ticket': {
+      id: '/orders/$id/ticket'
+      path: '/ticket'
+      fullPath: '/orders/$id/ticket'
+      preLoaderRoute: typeof OrdersIdTicketRouteImport
+      parentRoute: typeof OrdersIdRoute
+    }
+    '/api/public/webpush-send': {
+      id: '/api/public/webpush-send'
+      path: '/api/public/webpush-send'
+      fullPath: '/api/public/webpush-send'
+      preLoaderRoute: typeof ApiPublicWebpushSendRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/notchpay-webhook': {
@@ -941,19 +948,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicNotchpayWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/webpush-send': {
-      id: '/api/public/webpush-send'
-      path: '/api/public/webpush-send'
-      fullPath: '/api/public/webpush-send'
-      preLoaderRoute: typeof ApiPublicWebpushSendRouteImport
+    '/api/public/notchpay-reconcile': {
+      id: '/api/public/notchpay-reconcile'
+      path: '/api/public/notchpay-reconcile'
+      fullPath: '/api/public/notchpay-reconcile'
+      preLoaderRoute: typeof ApiPublicNotchpayReconcileRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/orders/$id/ticket': {
-      id: '/orders/$id/ticket'
-      path: '/ticket'
-      fullPath: '/orders/$id/ticket'
-      preLoaderRoute: typeof OrdersIdTicketRouteImport
-      parentRoute: typeof OrdersIdRoute
     }
     '/api/public/verify-order/$id': {
       id: '/api/public/verify-order/$id'

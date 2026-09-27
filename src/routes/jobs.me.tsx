@@ -116,7 +116,7 @@ function CandidateSpace() {
         </Card>
         <Card className="p-4 text-sm">
           <p className="mb-2">Vos coordonnées (nom, téléphone) sont reprises automatiquement dans vos candidatures.</p>
-          <Button asChild variant="outline" size="sm"><Link to="/profile">Mettre à jour mon profil</Link></Button>
+          <Button asChild variant="outline" size="sm"><Link to="/dashboard">Mettre à jour mon profil</Link></Button>
         </Card>
       </div>
     </div>

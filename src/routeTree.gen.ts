@@ -46,6 +46,7 @@ import { Route as VerifyIdRouteImport } from './routes/verify.$id'
 import { Route as OrdersIdRouteImport } from './routes/orders.$id'
 import { Route as ListingsIdRouteImport } from './routes/listings.$id'
 import { Route as CooperativesIdRouteImport } from './routes/cooperatives.$id'
+import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as AdminFocalPointsRouteImport } from './routes/admin.focal-points'
 import { Route as OrdersIdTicketRouteImport } from './routes/orders.$id.ticket'
@@ -239,6 +240,11 @@ const CooperativesIdRoute = CooperativesIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => CooperativesRoute,
 } as any)
+const ApiTranscribeRoute = ApiTranscribeRouteImport.update({
+  id: '/api/transcribe',
+  path: '/api/transcribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiChatRoute = ApiChatRouteImport.update({
   id: '/api/chat',
   path: '/api/chat',
@@ -311,6 +317,7 @@ export interface FileRoutesByFullPath {
   '/wallet': typeof WalletRouteWithChildren
   '/admin/focal-points': typeof AdminFocalPointsRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/transcribe': typeof ApiTranscribeRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
   '/orders/$id': typeof OrdersIdRouteWithChildren
@@ -356,6 +363,7 @@ export interface FileRoutesByTo {
   '/wallet': typeof WalletRouteWithChildren
   '/admin/focal-points': typeof AdminFocalPointsRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/transcribe': typeof ApiTranscribeRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
   '/orders/$id': typeof OrdersIdRouteWithChildren
@@ -403,6 +411,7 @@ export interface FileRoutesById {
   '/wallet': typeof WalletRouteWithChildren
   '/admin/focal-points': typeof AdminFocalPointsRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/transcribe': typeof ApiTranscribeRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/listings/$id': typeof ListingsIdRoute
   '/orders/$id': typeof OrdersIdRouteWithChildren
@@ -451,6 +460,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin/focal-points'
     | '/api/chat'
+    | '/api/transcribe'
     | '/cooperatives/$id'
     | '/listings/$id'
     | '/orders/$id'
@@ -496,6 +506,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin/focal-points'
     | '/api/chat'
+    | '/api/transcribe'
     | '/cooperatives/$id'
     | '/listings/$id'
     | '/orders/$id'
@@ -542,6 +553,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin/focal-points'
     | '/api/chat'
+    | '/api/transcribe'
     | '/cooperatives/$id'
     | '/listings/$id'
     | '/orders/$id'
@@ -588,6 +600,7 @@ export interface RootRouteChildren {
   TrainingsRoute: typeof TrainingsRoute
   WalletRoute: typeof WalletRouteWithChildren
   ApiChatRoute: typeof ApiChatRoute
+  ApiTranscribeRoute: typeof ApiTranscribeRoute
   ListingsIdRoute: typeof ListingsIdRoute
   VerifyIdRoute: typeof VerifyIdRoute
   ApiPublicNotchpayReconcileRoute: typeof ApiPublicNotchpayReconcileRoute
@@ -857,6 +870,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CooperativesIdRouteImport
       parentRoute: typeof CooperativesRoute
     }
+    '/api/transcribe': {
+      id: '/api/transcribe'
+      path: '/api/transcribe'
+      fullPath: '/api/transcribe'
+      preLoaderRoute: typeof ApiTranscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/chat': {
       id: '/api/chat'
       path: '/api/chat'
@@ -1000,6 +1020,7 @@ const rootRouteChildren: RootRouteChildren = {
   TrainingsRoute: TrainingsRoute,
   WalletRoute: WalletRouteWithChildren,
   ApiChatRoute: ApiChatRoute,
+  ApiTranscribeRoute: ApiTranscribeRoute,
   ListingsIdRoute: ListingsIdRoute,
   VerifyIdRoute: VerifyIdRoute,
   ApiPublicNotchpayReconcileRoute: ApiPublicNotchpayReconcileRoute,

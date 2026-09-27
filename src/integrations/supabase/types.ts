@@ -44,6 +44,7 @@ export type Database = {
           conversation_id: string
           created_at: string
           id: string
+          parts: Json
           role: string
           user_id: string
         }
@@ -52,6 +53,7 @@ export type Database = {
           conversation_id: string
           created_at?: string
           id?: string
+          parts?: Json
           role: string
           user_id: string
         }
@@ -60,6 +62,7 @@ export type Database = {
           conversation_id?: string
           created_at?: string
           id?: string
+          parts?: Json
           role?: string
           user_id?: string
         }
@@ -72,6 +75,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      agribot_usage: {
+        Row: {
+          count: number
+          day: string
+          subject: string
+        }
+        Insert: {
+          count?: number
+          day?: string
+          subject: string
+        }
+        Update: {
+          count?: number
+          day?: string
+          subject?: string
+        }
+        Relationships: []
       }
       cart_items: {
         Row: {
@@ -2473,6 +2494,10 @@ export type Database = {
       }
     }
     Functions: {
+      agribot_consume: {
+        Args: { _limit: number; _subject: string }
+        Returns: number
+      }
       available_points: { Args: { _user: string }; Returns: number }
       can_access_wallet: {
         Args: { _user: string; _wallet: string }

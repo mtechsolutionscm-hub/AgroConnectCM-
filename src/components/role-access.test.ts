@@ -45,7 +45,7 @@ const byPath = (path: string): NavItem => {
 const ACCESS: Record<string, Partial<Record<Role, boolean>>> = {
   "/":            { admin: false, customer: true,  farmer: true,  transformer: true,  transporter: false, cooperative: true, institution: false },
   "/prix":        { admin: true,  customer: true,  farmer: true,  transformer: true,  transporter: true,  cooperative: true  },
-  "/agribot":     { admin: true,  customer: true,  farmer: true,  transformer: true,  transporter: true,  cooperative: true  },
+  "/agribot":     { admin: true,  customer: true,  farmer: true,  transformer: true,  transporter: true,  cooperative: true, institution: true },
   "/alerts":      { admin: true,  customer: false, farmer: true,  transformer: true,  transporter: true,  cooperative: true  },
   "/trainings":   { admin: false, customer: true,  farmer: true,  transformer: true,  transporter: true,  cooperative: true  },
   "/jobs":        { admin: false, customer: true,  farmer: true,  transformer: true,  transporter: true,  cooperative: true  },

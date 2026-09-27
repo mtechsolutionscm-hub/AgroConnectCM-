@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Marketing emails go through Hostinger SMTP via worker-mailer (src/lib/mailer.server.ts), sent in small client-driven batches — Worker time limits and Hostinger rate caps.
+- New-item notifications come from the DB trigger notify_all_on_new_item, which skips institution accounts — institutions only get what admins send.

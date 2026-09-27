@@ -1,7 +1,7 @@
 import "@tanstack/react-start";
 import { createFileRoute } from "@tanstack/react-router";
 import { convertToModelMessages, streamText, type UIMessage } from "ai";
-import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
+import { createOpenAI } from "@ai-sdk/openai";
 
 type ChatBody = {
   messages?: unknown;
@@ -10,7 +10,9 @@ type ChatBody = {
   country?: string;
 };
 
-const systemPrompt = (role: string, region: string, country: string) => `Tu es AgriBot, le conseiller agricole numérique d'AgroConnect. Tu réponds en français simple et concret.
+const RUN_ID = "X-Lovable-AIG-Run-ID";
+
+const systemPrompt = (role: string, region: string, country: string) => `Tu es AgriBot, le conseiller agricole numérique d'AgroConnect. Réponds dans la langue de l'utilisateur (français ou anglais), simplement et concrètement.
 
 Profil de l'utilisateur :
 - Rôle : ${role}
@@ -18,6 +20,8 @@ Profil de l'utilisateur :
 - Pays : ${country}
 
 Tes domaines : agroécologie, pratiques culturales adaptées au climat local, calendrier des semis, gestion de l'eau, protection intégrée, élevage, transformation post-récolte, coopératives, crédit agricole, débouchés marché, opportunités d'emplois verts.
+
+Si l'utilisateur joint un document ou une photo (bulletin, facture, photo de plante malade, fiche technique), analyse-le et réponds en t'appuyant sur son contenu.
 
 Règles :
 - Réponses courtes (3-6 phrases) sauf demande explicite.
@@ -35,14 +39,35 @@ export const Route = createFileRoute("/api/chat")({
         const key = process.env.LOVABLE_API_KEY;
         if (!key) return new Response("Missing LOVABLE_API_KEY", { status: 500 });
 
-        const gateway = createLovableAiGatewayProvider(key);
-        const model = gateway("google/gemini-2.5-flash");
+        let runId = request.headers.get(RUN_ID)?.trim() || undefined;
+        const provider = createOpenAI({
+          baseURL: "https://ai.gateway.lovable.dev/v1",
+          apiKey: key,
+          headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
+          fetch: async (input, init) => {
+            const headers = new Headers(init?.headers);
+            if (runId && !headers.has(RUN_ID)) headers.set(RUN_ID, runId);
+            const res = await fetch(input, { ...init, headers });
+            runId ??= res.headers.get(RUN_ID)?.trim() || undefined;
+            return res;
+          },
+        });
 
         try {
           const result = streamText({
-            model,
+            model: provider.responses("openai/gpt-6-astra"),
             system: systemPrompt(body.role ?? "Producteur", body.region ?? "Adamaoua", body.country ?? "Cameroun"),
             messages: await convertToModelMessages(body.messages as UIMessage[]),
+            abortSignal: request.signal,
+            providerOptions: {
+              openai: {
+                forceReasoning: true,
+                reasoningEffort: "low",
+                reasoningSummary: "auto",
+                store: false,
+                include: ["reasoning.encrypted_content"],
+              },
+            },
           });
           return result.toUIMessageStreamResponse({ originalMessages: body.messages as UIMessage[] });
         } catch (e) {

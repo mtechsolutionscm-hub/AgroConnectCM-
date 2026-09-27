@@ -73,8 +73,72 @@ export const requestPayout = createServerFn({ method: "POST" })
       .single();
     if (reqErr) throw new Error(reqErr.message);
 
-    return { id: req.id, status: req.status };
+    // Small withdrawals (< 5 000 FCFA) are paid out instantly, no admin review.
+    if (data.amount_fcfa >= AUTO_PAYOUT_LIMIT) {
+      return { id: req.id, status: req.status as string, auto: false, message: "Demande envoyée pour validation" };
+    }
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const phone = data.phone.replace(/\s+/g, "");
+    const result = await sendNotchpayTransfer({
+      amount: data.amount_fcfa, channel: data.channel, phone, reference: `payout_${req.id}`,
+      description: `Retrait AgroConnect ${req.id.slice(0, 8)}`,
+    });
+
+    if (!result.ok) {
+      // Refund the hold immediately
+      await supabaseAdmin.from("wallet_transactions")
+        .update({ status: "failed", metadata: { channel: data.channel, phone, error: result.error } })
+        .eq("id", holdTx.id);
+      await supabaseAdmin.from("payout_requests")
+        .update({ status: "failed", admin_note: `Auto: ${result.error}`.slice(0, 500), provider: "notchpay" })
+        .eq("id", req.id);
+      throw new Error(`Retrait refusé par l'opérateur : ${result.error}. Votre solde n'a pas été débité.`);
+    }
+
+    await supabaseAdmin.from("wallet_transactions")
+      .update({ status: "completed", metadata: { channel: data.channel, phone, provider_ref: result.ref, auto: true } })
+      .eq("id", holdTx.id);
+    const paid = ["complete", "completed", "success", "sent"].includes(result.status);
+    await supabaseAdmin.from("payout_requests").update({
+      status: paid ? "paid" : "processing", provider: "notchpay", provider_ref: result.ref,
+      admin_note: "Retrait automatique (< 5 000 FCFA)", reviewed_at: new Date().toISOString(),
+    }).eq("id", req.id);
+
+    return {
+      id: req.id, status: paid ? "paid" : "processing", auto: true,
+      message: paid ? "Argent envoyé sur votre Mobile Money" : "Transfert en cours vers votre Mobile Money",
+    };
   });
+
+const AUTO_PAYOUT_LIMIT = 5000;
+
+async function sendNotchpayTransfer(p: {
+  amount: number; channel: string; phone: string; reference: string; description: string;
+}): Promise<{ ok: true; ref: string | null; status: string } | { ok: false; error: string }> {
+  const publicKey = process.env.NOTCHPAY_PUBLIC_KEY;
+  const secretKey = process.env.NOTCHPAY_SECRET_KEY;
+  if (!publicKey || !secretKey) return { ok: false, error: "NotchPay non configuré" };
+  try {
+    const res = await fetch(`${NOTCHPAY_BASE}/transfers`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: publicKey, "X-Grant": secretKey },
+      body: JSON.stringify({
+        amount: p.amount, currency: "XAF", channel: p.channel, description: p.description,
+        beneficiary: { phone: p.phone, name: "AgroConnect user" }, reference: p.reference,
+      }),
+    });
+    const j: any = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: String(j?.message || `HTTP ${res.status}`) };
+    return {
+      ok: true,
+      ref: j?.transfer?.reference ?? j?.reference ?? null,
+      status: String(j?.transfer?.status ?? j?.status ?? "processing").toLowerCase(),
+    };
+  } catch (e: any) {
+    return { ok: false, error: e?.message || "Erreur réseau" };
+  }
+}
 
 const decideSchema = z.object({
   payout_id: z.string().uuid(),

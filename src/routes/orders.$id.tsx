@@ -1,3 +1,4 @@
+import { sanitizeColorsForCanvas } from "@/lib/pdf-colors";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -195,7 +196,7 @@ function OrderDetail() {
           margin: 10,
           filename: `recu-${id.slice(0, 8).toUpperCase()}.pdf`,
           image: { type: "jpeg", quality: 0.95 },
-          html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", onclone: (d: Document) => sanitizeColorsForCanvas(d) },
           jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
         })
         .from(receiptRef.current)

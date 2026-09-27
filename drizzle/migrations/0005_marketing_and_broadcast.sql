@@ -77,7 +77,7 @@ BEGIN
   IF TG_TABLE_NAME = 'listings' THEN
     IF NOT NEW.is_active THEN RETURN NEW; END IF;
     _title := 'Nouveau produit : ' || NEW.title; _body := coalesce(NEW.region,'') || ' · ' || NEW.price_cfa || ' FCFA / ' || NEW.unit;
-    _link := '/listings/' || NEW.id; _creator := NEW.seller_id;
+    _link := '/marketplace/' || NEW.id; _creator := NEW.seller_id;
   ELSIF TG_TABLE_NAME = 'jobs' THEN
     _title := 'Nouvelle offre d''emploi : ' || NEW.title; _body := coalesce(NEW.location,''); _link := '/jobs'; _creator := NEW.poster_id;
   ELSIF TG_TABLE_NAME = 'training_modules' THEN

@@ -43,6 +43,13 @@
       "when": 1790507990875,
       "tag": "0005_marketing_and_broadcast",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1790508039746,
+      "tag": "0006_fix_new_item_notify_link",
+      "breakpoints": true
     }
   ]
 }

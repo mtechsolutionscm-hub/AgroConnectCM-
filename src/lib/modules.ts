@@ -69,7 +69,7 @@ export const MODULES: ModuleDef[] = [
   },
   {
     id: "agribot", path: "/agribot", label: "AgriBot", icon: Sparkles,
-    auth: true, roles: ["farmer", "transformer", "cooperative"], showInNav: true,
+    showInNav: true,
   },
   {
     id: "alerts", path: "/alerts", label: "Climat", icon: CloudRain,

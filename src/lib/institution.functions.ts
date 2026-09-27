@@ -1,3 +1,4 @@
+import { userHasRole } from "./role-check";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -8,8 +9,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
  */
 
 async function assertInstitution(ctx: any) {
-  const { data: isInstitution } = await ctx.supabase
-    .rpc("has_role", { _user_id: ctx.userId, _role: "institution" });
+  const isInstitution = await userHasRole(ctx.supabase, ctx.userId, "institution");
   if (isInstitution) {
     const { data: membership } = await ctx.supabase
       .from("institution_members")
@@ -21,8 +21,7 @@ async function assertInstitution(ctx: any) {
     if (membership) return;
     throw new Error("Votre accès institutionnel est suspendu ou non rattaché");
   }
-  const { data: isAdmin } = await ctx.supabase
-    .rpc("has_role", { _user_id: ctx.userId, _role: "admin" });
+  const isAdmin = await userHasRole(ctx.supabase, ctx.userId, "admin");
   if (!isAdmin) throw new Error("Accès réservé aux institutions (MINADER)");
 }
 

@@ -1,3 +1,4 @@
+import { userHasRole } from "./role-check";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -79,7 +80,7 @@ const inputSchema = z.object({ filename: z.string().min(1), data_url: z.string()
 
 async function assertAdmin(context: unknown) {
   const { supabase, userId } = context as { supabase: any; userId: string };
-  const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
+  const isAdmin = await userHasRole(supabase, userId, "admin");
   if (!isAdmin) throw new Error("Accès réservé aux administrateurs");
 }
 

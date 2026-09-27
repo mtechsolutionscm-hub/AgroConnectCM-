@@ -41,11 +41,15 @@ import { Route as AgribotRouteImport } from './routes/agribot'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OrdersIndexRouteImport } from './routes/orders.index'
+import { Route as JobsIndexRouteImport } from './routes/jobs.index'
 import { Route as AgribotIndexRouteImport } from './routes/agribot.index'
 import { Route as WalletTransactionsRouteImport } from './routes/wallet.transactions'
 import { Route as VerifyIdRouteImport } from './routes/verify.$id'
 import { Route as OrdersIdRouteImport } from './routes/orders.$id'
 import { Route as ListingsIdRouteImport } from './routes/listings.$id'
+import { Route as JobsRecruiterRouteImport } from './routes/jobs.recruiter'
+import { Route as JobsMeRouteImport } from './routes/jobs.me'
+import { Route as JobsJobIdRouteImport } from './routes/jobs.$jobId'
 import { Route as CooperativesIdRouteImport } from './routes/cooperatives.$id'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
@@ -218,6 +222,11 @@ const OrdersIndexRoute = OrdersIndexRouteImport.update({
   path: '/',
   getParentRoute: () => OrdersRoute,
 } as any)
+const JobsIndexRoute = JobsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => JobsRoute,
+} as any)
 const AgribotIndexRoute = AgribotIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -242,6 +251,21 @@ const ListingsIdRoute = ListingsIdRouteImport.update({
   id: '/listings/$id',
   path: '/listings/$id',
   getParentRoute: () => rootRouteImport,
+} as any)
+const JobsRecruiterRoute = JobsRecruiterRouteImport.update({
+  id: '/recruiter',
+  path: '/recruiter',
+  getParentRoute: () => JobsRoute,
+} as any)
+const JobsMeRoute = JobsMeRouteImport.update({
+  id: '/me',
+  path: '/me',
+  getParentRoute: () => JobsRoute,
+} as any)
+const JobsJobIdRoute = JobsJobIdRouteImport.update({
+  id: '/$jobId',
+  path: '/$jobId',
+  getParentRoute: () => JobsRoute,
 } as any)
 const CooperativesIdRoute = CooperativesIdRouteImport.update({
   id: '/$id',
@@ -320,7 +344,7 @@ export interface FileRoutesByFullPath {
   '/gic-dashboard': typeof GicDashboardRoute
   '/institution': typeof InstitutionRoute
   '/institution-login': typeof InstitutionLoginRoute
-  '/jobs': typeof JobsRoute
+  '/jobs': typeof JobsRouteWithChildren
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRouteWithChildren
   '/points-focaux': typeof PointsFocauxRoute
@@ -338,11 +362,15 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
+  '/jobs/$jobId': typeof JobsJobIdRoute
+  '/jobs/me': typeof JobsMeRoute
+  '/jobs/recruiter': typeof JobsRecruiterRoute
   '/listings/$id': typeof ListingsIdRoute
   '/orders/$id': typeof OrdersIdRouteWithChildren
   '/verify/$id': typeof VerifyIdRoute
   '/wallet/transactions': typeof WalletTransactionsRoute
   '/agribot/': typeof AgribotIndexRoute
+  '/jobs/': typeof JobsIndexRoute
   '/orders/': typeof OrdersIndexRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
@@ -369,7 +397,6 @@ export interface FileRoutesByTo {
   '/gic-dashboard': typeof GicDashboardRoute
   '/institution': typeof InstitutionRoute
   '/institution-login': typeof InstitutionLoginRoute
-  '/jobs': typeof JobsRoute
   '/notifications': typeof NotificationsRoute
   '/points-focaux': typeof PointsFocauxRoute
   '/privacy': typeof PrivacyRoute
@@ -386,11 +413,15 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
+  '/jobs/$jobId': typeof JobsJobIdRoute
+  '/jobs/me': typeof JobsMeRoute
+  '/jobs/recruiter': typeof JobsRecruiterRoute
   '/listings/$id': typeof ListingsIdRoute
   '/orders/$id': typeof OrdersIdRouteWithChildren
   '/verify/$id': typeof VerifyIdRoute
   '/wallet/transactions': typeof WalletTransactionsRoute
   '/agribot': typeof AgribotIndexRoute
+  '/jobs': typeof JobsIndexRoute
   '/orders': typeof OrdersIndexRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
@@ -419,7 +450,7 @@ export interface FileRoutesById {
   '/gic-dashboard': typeof GicDashboardRoute
   '/institution': typeof InstitutionRoute
   '/institution-login': typeof InstitutionLoginRoute
-  '/jobs': typeof JobsRoute
+  '/jobs': typeof JobsRouteWithChildren
   '/notifications': typeof NotificationsRoute
   '/orders': typeof OrdersRouteWithChildren
   '/points-focaux': typeof PointsFocauxRoute
@@ -437,11 +468,15 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
+  '/jobs/$jobId': typeof JobsJobIdRoute
+  '/jobs/me': typeof JobsMeRoute
+  '/jobs/recruiter': typeof JobsRecruiterRoute
   '/listings/$id': typeof ListingsIdRoute
   '/orders/$id': typeof OrdersIdRouteWithChildren
   '/verify/$id': typeof VerifyIdRoute
   '/wallet/transactions': typeof WalletTransactionsRoute
   '/agribot/': typeof AgribotIndexRoute
+  '/jobs/': typeof JobsIndexRoute
   '/orders/': typeof OrdersIndexRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
@@ -489,11 +524,15 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/transcribe'
     | '/cooperatives/$id'
+    | '/jobs/$jobId'
+    | '/jobs/me'
+    | '/jobs/recruiter'
     | '/listings/$id'
     | '/orders/$id'
     | '/verify/$id'
     | '/wallet/transactions'
     | '/agribot/'
+    | '/jobs/'
     | '/orders/'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
@@ -520,7 +559,6 @@ export interface FileRouteTypes {
     | '/gic-dashboard'
     | '/institution'
     | '/institution-login'
-    | '/jobs'
     | '/notifications'
     | '/points-focaux'
     | '/privacy'
@@ -537,11 +575,15 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/transcribe'
     | '/cooperatives/$id'
+    | '/jobs/$jobId'
+    | '/jobs/me'
+    | '/jobs/recruiter'
     | '/listings/$id'
     | '/orders/$id'
     | '/verify/$id'
     | '/wallet/transactions'
     | '/agribot'
+    | '/jobs'
     | '/orders'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
@@ -587,11 +629,15 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/transcribe'
     | '/cooperatives/$id'
+    | '/jobs/$jobId'
+    | '/jobs/me'
+    | '/jobs/recruiter'
     | '/listings/$id'
     | '/orders/$id'
     | '/verify/$id'
     | '/wallet/transactions'
     | '/agribot/'
+    | '/jobs/'
     | '/orders/'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
@@ -620,7 +666,7 @@ export interface RootRouteChildren {
   GicDashboardRoute: typeof GicDashboardRoute
   InstitutionRoute: typeof InstitutionRoute
   InstitutionLoginRoute: typeof InstitutionLoginRoute
-  JobsRoute: typeof JobsRoute
+  JobsRoute: typeof JobsRouteWithChildren
   NotificationsRoute: typeof NotificationsRoute
   OrdersRoute: typeof OrdersRouteWithChildren
   PointsFocauxRoute: typeof PointsFocauxRoute
@@ -870,6 +916,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrdersIndexRouteImport
       parentRoute: typeof OrdersRoute
     }
+    '/jobs/': {
+      id: '/jobs/'
+      path: '/'
+      fullPath: '/jobs/'
+      preLoaderRoute: typeof JobsIndexRouteImport
+      parentRoute: typeof JobsRoute
+    }
     '/agribot/': {
       id: '/agribot/'
       path: '/'
@@ -904,6 +957,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/listings/$id'
       preLoaderRoute: typeof ListingsIdRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/jobs/recruiter': {
+      id: '/jobs/recruiter'
+      path: '/recruiter'
+      fullPath: '/jobs/recruiter'
+      preLoaderRoute: typeof JobsRecruiterRouteImport
+      parentRoute: typeof JobsRoute
+    }
+    '/jobs/me': {
+      id: '/jobs/me'
+      path: '/me'
+      fullPath: '/jobs/me'
+      preLoaderRoute: typeof JobsMeRouteImport
+      parentRoute: typeof JobsRoute
+    }
+    '/jobs/$jobId': {
+      id: '/jobs/$jobId'
+      path: '/$jobId'
+      fullPath: '/jobs/$jobId'
+      preLoaderRoute: typeof JobsJobIdRouteImport
+      parentRoute: typeof JobsRoute
     }
     '/cooperatives/$id': {
       id: '/cooperatives/$id'
@@ -1020,6 +1094,22 @@ const CooperativesRouteWithChildren = CooperativesRoute._addFileChildren(
   CooperativesRouteChildren,
 )
 
+interface JobsRouteChildren {
+  JobsJobIdRoute: typeof JobsJobIdRoute
+  JobsMeRoute: typeof JobsMeRoute
+  JobsRecruiterRoute: typeof JobsRecruiterRoute
+  JobsIndexRoute: typeof JobsIndexRoute
+}
+
+const JobsRouteChildren: JobsRouteChildren = {
+  JobsJobIdRoute: JobsJobIdRoute,
+  JobsMeRoute: JobsMeRoute,
+  JobsRecruiterRoute: JobsRecruiterRoute,
+  JobsIndexRoute: JobsIndexRoute,
+}
+
+const JobsRouteWithChildren = JobsRoute._addFileChildren(JobsRouteChildren)
+
 interface OrdersIdRouteChildren {
   OrdersIdTicketRoute: typeof OrdersIdTicketRoute
 }
@@ -1075,7 +1165,7 @@ const rootRouteChildren: RootRouteChildren = {
   GicDashboardRoute: GicDashboardRoute,
   InstitutionRoute: InstitutionRoute,
   InstitutionLoginRoute: InstitutionLoginRoute,
-  JobsRoute: JobsRoute,
+  JobsRoute: JobsRouteWithChildren,
   NotificationsRoute: NotificationsRoute,
   OrdersRoute: OrdersRouteWithChildren,
   PointsFocauxRoute: PointsFocauxRoute,

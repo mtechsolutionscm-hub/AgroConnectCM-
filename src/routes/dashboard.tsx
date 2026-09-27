@@ -67,6 +67,7 @@ function Dashboard() {
             </Button>
           )}
           <Button asChild variant="outline" size="sm"><Link to="/cms">Gérer mon contenu →</Link></Button>
+          <Button asChild variant="outline" size="sm"><Link to="/agribot">AgriBot — conseiller IA →</Link></Button>
         </div>
       </div>
 

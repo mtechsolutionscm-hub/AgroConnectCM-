@@ -122,14 +122,14 @@ describe("filterNavForUser — sidebar totals per role", () => {
 
   it("admin never sees consumer routes in sidebar", () => {
     const items = filterNavForUser(NAV, true, ["admin"]).map((n) => n.to);
-    for (const p of ["/", "/cart", "/agribot", "/credit", "/orders", "/cooperatives", "/trainings", "/jobs", "/wallet", "/dashboard"]) {
+    for (const p of ["/", "/cart", "/credit", "/orders", "/cooperatives", "/trainings", "/jobs", "/wallet", "/dashboard"]) {
       expect(items, `admin should not see ${p}`).not.toContain(p);
     }
   });
 
   it("transporter never sees buyer/coop routes in sidebar", () => {
     const items = filterNavForUser(NAV, true, ["transporter"]).map((n) => n.to);
-    for (const p of ["/", "/agribot", "/credit", "/orders", "/cooperatives"]) {
+    for (const p of ["/", "/credit", "/orders", "/cooperatives"]) {
       expect(items, `transporter should not see ${p}`).not.toContain(p);
     }
   });

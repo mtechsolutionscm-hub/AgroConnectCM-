@@ -115,6 +115,13 @@ export const Route = createFileRoute("/api/chat")({
           return result.toUIMessageStreamResponse({
             originalMessages: msgs,
             headers: { "X-AgriBot-Remaining": remaining },
+            onError: (err) => {
+              const status = (err as { statusCode?: number })?.statusCode;
+              if (status === 402) return "AgriBot est momentanément indisponible : crédits IA épuisés. / AgriBot is temporarily unavailable (AI credits exhausted).";
+              if (status === 429) return "Trop de demandes, réessayez dans un instant. / Too many requests, please retry shortly.";
+              if (status === 403) return "Accès IA refusé pour cet espace. / AI access denied for this workspace.";
+              return "Erreur AgriBot, réessayez. / AgriBot error, please retry.";
+            },
             onFinish: async ({ responseMessage }) => {
               if (!threadId) return;
               const text = responseMessage.parts.filter((p) => p.type === "text").map((p) => (p as { text: string }).text).join("\n");

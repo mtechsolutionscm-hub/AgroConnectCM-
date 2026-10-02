@@ -35,7 +35,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     <div className="grid min-h-screen place-items-center bg-cream px-4">
       <div className="max-w-md text-center">
         <h1 className="font-display text-2xl font-bold">Une erreur est survenue</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
         <button
           onClick={() => { router.invalidate(); reset(); }}
           className="mt-6 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"

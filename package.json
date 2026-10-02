@@ -111,6 +111,6 @@
     "vitest": "^4.1.9"
   },
   "overrides": {
-    "@tanstack/router-core": "1.171.15"
+    "@tanstack/router-core": "1.171.34"
   }
 }

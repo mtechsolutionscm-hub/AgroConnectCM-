@@ -15,7 +15,7 @@ import {
   Leaf, ShoppingBasket, LayoutDashboard, Users, Sparkles,
   TrendingUp, GraduationCap, Briefcase, CloudRain, Wallet, Pencil,
   Truck, Package, Bell, ShieldCheck, PiggyBank, User, LifeBuoy, MapPin,
-  Landmark,
+  Landmark, Tractor,
 } from "lucide-react";
 import type { QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -107,6 +107,10 @@ export const MODULES: ModuleDef[] = [
       queryFn: async () => (await supabase.from("cooperatives").select("*")
         .order("created_at", { ascending: false })).data ?? [],
     }),
+  },
+  {
+    id: "equipements", path: "/equipements", label: "Équipements", icon: Tractor,
+    hideForRoles: ["institution"], showInNav: true,
   },
   {
     id: "credit", path: "/credit", label: "Crédit", icon: Wallet,

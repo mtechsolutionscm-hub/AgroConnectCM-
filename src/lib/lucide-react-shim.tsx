@@ -153,3 +153,6 @@ export const Building = makeIcon("fa-solid fa-building-columns");
 export const Power = makeIcon("fa-solid fa-power-off");
 export const UserIcon = makeIcon("fa-solid fa-user");
 
+export const Tractor = makeIcon("fa-solid fa-tractor");
+export const Wrench = makeIcon("fa-solid fa-screwdriver-wrench");
+export const Heart = makeIcon("fa-solid fa-heart");

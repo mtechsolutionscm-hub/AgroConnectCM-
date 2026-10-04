@@ -71,6 +71,13 @@
       "when": 1790531080299,
       "tag": "0009_settle_on_buyer_or_agent",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1791076503142,
+      "tag": "0010_equipment_module",
+      "breakpoints": true
     }
   ]
 }

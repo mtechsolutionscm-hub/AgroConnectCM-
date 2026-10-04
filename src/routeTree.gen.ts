@@ -26,6 +26,7 @@ import { Route as InstitutionLoginRouteImport } from './routes/institution-login
 import { Route as InstitutionRouteImport } from './routes/institution'
 import { Route as GicDashboardRouteImport } from './routes/gic-dashboard'
 import { Route as FormRouteImport } from './routes/form'
+import { Route as EquipementsRouteImport } from './routes/equipements'
 import { Route as DeliveriesRouteImport } from './routes/deliveries'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as CreditRouteImport } from './routes/credit'
@@ -42,6 +43,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OrdersIndexRouteImport } from './routes/orders.index'
 import { Route as JobsIndexRouteImport } from './routes/jobs.index'
+import { Route as EquipementsIndexRouteImport } from './routes/equipements.index'
 import { Route as AgribotIndexRouteImport } from './routes/agribot.index'
 import { Route as WalletTransactionsRouteImport } from './routes/wallet.transactions'
 import { Route as VerifyIdRouteImport } from './routes/verify.$id'
@@ -50,6 +52,9 @@ import { Route as ListingsIdRouteImport } from './routes/listings.$id'
 import { Route as JobsRecruiterRouteImport } from './routes/jobs.recruiter'
 import { Route as JobsMeRouteImport } from './routes/jobs.me'
 import { Route as JobsJobIdRouteImport } from './routes/jobs.$jobId'
+import { Route as EquipementsMesDevisRouteImport } from './routes/equipements.mes-devis'
+import { Route as EquipementsAdminRouteImport } from './routes/equipements.admin'
+import { Route as EquipementsIdRouteImport } from './routes/equipements.$id'
 import { Route as CooperativesIdRouteImport } from './routes/cooperatives.$id'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
@@ -147,6 +152,11 @@ const FormRoute = FormRouteImport.update({
   path: '/form',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EquipementsRoute = EquipementsRouteImport.update({
+  id: '/equipements',
+  path: '/equipements',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DeliveriesRoute = DeliveriesRouteImport.update({
   id: '/deliveries',
   path: '/deliveries',
@@ -227,6 +237,11 @@ const JobsIndexRoute = JobsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => JobsRoute,
 } as any)
+const EquipementsIndexRoute = EquipementsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => EquipementsRoute,
+} as any)
 const AgribotIndexRoute = AgribotIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -266,6 +281,21 @@ const JobsJobIdRoute = JobsJobIdRouteImport.update({
   id: '/$jobId',
   path: '/$jobId',
   getParentRoute: () => JobsRoute,
+} as any)
+const EquipementsMesDevisRoute = EquipementsMesDevisRouteImport.update({
+  id: '/mes-devis',
+  path: '/mes-devis',
+  getParentRoute: () => EquipementsRoute,
+} as any)
+const EquipementsAdminRoute = EquipementsAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => EquipementsRoute,
+} as any)
+const EquipementsIdRoute = EquipementsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => EquipementsRoute,
 } as any)
 const CooperativesIdRoute = CooperativesIdRouteImport.update({
   id: '/$id',
@@ -340,6 +370,7 @@ export interface FileRoutesByFullPath {
   '/credit': typeof CreditRoute
   '/dashboard': typeof DashboardRoute
   '/deliveries': typeof DeliveriesRoute
+  '/equipements': typeof EquipementsRouteWithChildren
   '/form': typeof FormRoute
   '/gic-dashboard': typeof GicDashboardRoute
   '/institution': typeof InstitutionRoute
@@ -362,6 +393,9 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
+  '/equipements/$id': typeof EquipementsIdRoute
+  '/equipements/admin': typeof EquipementsAdminRoute
+  '/equipements/mes-devis': typeof EquipementsMesDevisRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/jobs/me': typeof JobsMeRoute
   '/jobs/recruiter': typeof JobsRecruiterRoute
@@ -370,6 +404,7 @@ export interface FileRoutesByFullPath {
   '/verify/$id': typeof VerifyIdRoute
   '/wallet/transactions': typeof WalletTransactionsRoute
   '/agribot/': typeof AgribotIndexRoute
+  '/equipements/': typeof EquipementsIndexRoute
   '/jobs/': typeof JobsIndexRoute
   '/orders/': typeof OrdersIndexRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
@@ -413,6 +448,9 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
+  '/equipements/$id': typeof EquipementsIdRoute
+  '/equipements/admin': typeof EquipementsAdminRoute
+  '/equipements/mes-devis': typeof EquipementsMesDevisRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/jobs/me': typeof JobsMeRoute
   '/jobs/recruiter': typeof JobsRecruiterRoute
@@ -421,6 +459,7 @@ export interface FileRoutesByTo {
   '/verify/$id': typeof VerifyIdRoute
   '/wallet/transactions': typeof WalletTransactionsRoute
   '/agribot': typeof AgribotIndexRoute
+  '/equipements': typeof EquipementsIndexRoute
   '/jobs': typeof JobsIndexRoute
   '/orders': typeof OrdersIndexRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
@@ -446,6 +485,7 @@ export interface FileRoutesById {
   '/credit': typeof CreditRoute
   '/dashboard': typeof DashboardRoute
   '/deliveries': typeof DeliveriesRoute
+  '/equipements': typeof EquipementsRouteWithChildren
   '/form': typeof FormRoute
   '/gic-dashboard': typeof GicDashboardRoute
   '/institution': typeof InstitutionRoute
@@ -468,6 +508,9 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
+  '/equipements/$id': typeof EquipementsIdRoute
+  '/equipements/admin': typeof EquipementsAdminRoute
+  '/equipements/mes-devis': typeof EquipementsMesDevisRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/jobs/me': typeof JobsMeRoute
   '/jobs/recruiter': typeof JobsRecruiterRoute
@@ -476,6 +519,7 @@ export interface FileRoutesById {
   '/verify/$id': typeof VerifyIdRoute
   '/wallet/transactions': typeof WalletTransactionsRoute
   '/agribot/': typeof AgribotIndexRoute
+  '/equipements/': typeof EquipementsIndexRoute
   '/jobs/': typeof JobsIndexRoute
   '/orders/': typeof OrdersIndexRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
@@ -502,6 +546,7 @@ export interface FileRouteTypes {
     | '/credit'
     | '/dashboard'
     | '/deliveries'
+    | '/equipements'
     | '/form'
     | '/gic-dashboard'
     | '/institution'
@@ -524,6 +569,9 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/transcribe'
     | '/cooperatives/$id'
+    | '/equipements/$id'
+    | '/equipements/admin'
+    | '/equipements/mes-devis'
     | '/jobs/$jobId'
     | '/jobs/me'
     | '/jobs/recruiter'
@@ -532,6 +580,7 @@ export interface FileRouteTypes {
     | '/verify/$id'
     | '/wallet/transactions'
     | '/agribot/'
+    | '/equipements/'
     | '/jobs/'
     | '/orders/'
     | '/api/public/notchpay-reconcile'
@@ -575,6 +624,9 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/transcribe'
     | '/cooperatives/$id'
+    | '/equipements/$id'
+    | '/equipements/admin'
+    | '/equipements/mes-devis'
     | '/jobs/$jobId'
     | '/jobs/me'
     | '/jobs/recruiter'
@@ -583,6 +635,7 @@ export interface FileRouteTypes {
     | '/verify/$id'
     | '/wallet/transactions'
     | '/agribot'
+    | '/equipements'
     | '/jobs'
     | '/orders'
     | '/api/public/notchpay-reconcile'
@@ -607,6 +660,7 @@ export interface FileRouteTypes {
     | '/credit'
     | '/dashboard'
     | '/deliveries'
+    | '/equipements'
     | '/form'
     | '/gic-dashboard'
     | '/institution'
@@ -629,6 +683,9 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/transcribe'
     | '/cooperatives/$id'
+    | '/equipements/$id'
+    | '/equipements/admin'
+    | '/equipements/mes-devis'
     | '/jobs/$jobId'
     | '/jobs/me'
     | '/jobs/recruiter'
@@ -637,6 +694,7 @@ export interface FileRouteTypes {
     | '/verify/$id'
     | '/wallet/transactions'
     | '/agribot/'
+    | '/equipements/'
     | '/jobs/'
     | '/orders/'
     | '/api/public/notchpay-reconcile'
@@ -662,6 +720,7 @@ export interface RootRouteChildren {
   CreditRoute: typeof CreditRoute
   DashboardRoute: typeof DashboardRoute
   DeliveriesRoute: typeof DeliveriesRoute
+  EquipementsRoute: typeof EquipementsRouteWithChildren
   FormRoute: typeof FormRoute
   GicDashboardRoute: typeof GicDashboardRoute
   InstitutionRoute: typeof InstitutionRoute
@@ -811,6 +870,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FormRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/equipements': {
+      id: '/equipements'
+      path: '/equipements'
+      fullPath: '/equipements'
+      preLoaderRoute: typeof EquipementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/deliveries': {
       id: '/deliveries'
       path: '/deliveries'
@@ -923,6 +989,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JobsIndexRouteImport
       parentRoute: typeof JobsRoute
     }
+    '/equipements/': {
+      id: '/equipements/'
+      path: '/'
+      fullPath: '/equipements/'
+      preLoaderRoute: typeof EquipementsIndexRouteImport
+      parentRoute: typeof EquipementsRoute
+    }
     '/agribot/': {
       id: '/agribot/'
       path: '/'
@@ -978,6 +1051,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/jobs/$jobId'
       preLoaderRoute: typeof JobsJobIdRouteImport
       parentRoute: typeof JobsRoute
+    }
+    '/equipements/mes-devis': {
+      id: '/equipements/mes-devis'
+      path: '/mes-devis'
+      fullPath: '/equipements/mes-devis'
+      preLoaderRoute: typeof EquipementsMesDevisRouteImport
+      parentRoute: typeof EquipementsRoute
+    }
+    '/equipements/admin': {
+      id: '/equipements/admin'
+      path: '/admin'
+      fullPath: '/equipements/admin'
+      preLoaderRoute: typeof EquipementsAdminRouteImport
+      parentRoute: typeof EquipementsRoute
+    }
+    '/equipements/$id': {
+      id: '/equipements/$id'
+      path: '/$id'
+      fullPath: '/equipements/$id'
+      preLoaderRoute: typeof EquipementsIdRouteImport
+      parentRoute: typeof EquipementsRoute
     }
     '/cooperatives/$id': {
       id: '/cooperatives/$id'
@@ -1094,6 +1188,24 @@ const CooperativesRouteWithChildren = CooperativesRoute._addFileChildren(
   CooperativesRouteChildren,
 )
 
+interface EquipementsRouteChildren {
+  EquipementsIdRoute: typeof EquipementsIdRoute
+  EquipementsAdminRoute: typeof EquipementsAdminRoute
+  EquipementsMesDevisRoute: typeof EquipementsMesDevisRoute
+  EquipementsIndexRoute: typeof EquipementsIndexRoute
+}
+
+const EquipementsRouteChildren: EquipementsRouteChildren = {
+  EquipementsIdRoute: EquipementsIdRoute,
+  EquipementsAdminRoute: EquipementsAdminRoute,
+  EquipementsMesDevisRoute: EquipementsMesDevisRoute,
+  EquipementsIndexRoute: EquipementsIndexRoute,
+}
+
+const EquipementsRouteWithChildren = EquipementsRoute._addFileChildren(
+  EquipementsRouteChildren,
+)
+
 interface JobsRouteChildren {
   JobsJobIdRoute: typeof JobsJobIdRoute
   JobsMeRoute: typeof JobsMeRoute
@@ -1161,6 +1273,7 @@ const rootRouteChildren: RootRouteChildren = {
   CreditRoute: CreditRoute,
   DashboardRoute: DashboardRoute,
   DeliveriesRoute: DeliveriesRoute,
+  EquipementsRoute: EquipementsRouteWithChildren,
   FormRoute: FormRoute,
   GicDashboardRoute: GicDashboardRoute,
   InstitutionRoute: InstitutionRoute,

@@ -820,6 +820,276 @@ export type Database = {
           },
         ]
       }
+      equipment: {
+        Row: {
+          availability: string | null
+          capacity: string | null
+          category: string
+          created_at: string
+          delivery_info: string | null
+          description: string | null
+          dimensions: string | null
+          featured: boolean
+          filiere: string | null
+          generic_name: string | null
+          id: string
+          images: string[]
+          lead_time: string | null
+          name: string
+          need_type: string | null
+          origin: string | null
+          power: string | null
+          power_source: string | null
+          price_cfa: number | null
+          products: string[]
+          spare_parts: string | null
+          status: string
+          supplier_id: string | null
+          updated_at: string
+          usage: string | null
+          voltage: string | null
+          warranty: string | null
+          weight: string | null
+        }
+        Insert: {
+          availability?: string | null
+          capacity?: string | null
+          category: string
+          created_at?: string
+          delivery_info?: string | null
+          description?: string | null
+          dimensions?: string | null
+          featured?: boolean
+          filiere?: string | null
+          generic_name?: string | null
+          id?: string
+          images?: string[]
+          lead_time?: string | null
+          name: string
+          need_type?: string | null
+          origin?: string | null
+          power?: string | null
+          power_source?: string | null
+          price_cfa?: number | null
+          products?: string[]
+          spare_parts?: string | null
+          status?: string
+          supplier_id?: string | null
+          updated_at?: string
+          usage?: string | null
+          voltage?: string | null
+          warranty?: string | null
+          weight?: string | null
+        }
+        Update: {
+          availability?: string | null
+          capacity?: string | null
+          category?: string
+          created_at?: string
+          delivery_info?: string | null
+          description?: string | null
+          dimensions?: string | null
+          featured?: boolean
+          filiere?: string | null
+          generic_name?: string | null
+          id?: string
+          images?: string[]
+          lead_time?: string | null
+          name?: string
+          need_type?: string | null
+          origin?: string | null
+          power?: string | null
+          power_source?: string | null
+          price_cfa?: number | null
+          products?: string[]
+          spare_parts?: string | null
+          status?: string
+          supplier_id?: string | null
+          updated_at?: string
+          usage?: string | null
+          voltage?: string | null
+          warranty?: string | null
+          weight?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipment_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "equipment_suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      equipment_favorites: {
+        Row: {
+          created_at: string
+          equipment_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          equipment_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          equipment_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipment_favorites_equipment_id_fkey"
+            columns: ["equipment_id"]
+            isOneToOne: false
+            referencedRelation: "equipment"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      equipment_quote_requests: {
+        Row: {
+          admin_response: string | null
+          budget_cfa: number | null
+          capacity: string | null
+          city: string | null
+          contact_email: string | null
+          contact_name: string
+          contact_phone: string
+          created_at: string
+          equipment_id: string | null
+          equipment_name: string
+          filiere: string | null
+          id: string
+          needs_delivery: boolean
+          needs_installation: boolean
+          needs_training: boolean
+          notes: string | null
+          org_name: string | null
+          quantity: number
+          quoted_price_cfa: number | null
+          region: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_response?: string | null
+          budget_cfa?: number | null
+          capacity?: string | null
+          city?: string | null
+          contact_email?: string | null
+          contact_name: string
+          contact_phone: string
+          created_at?: string
+          equipment_id?: string | null
+          equipment_name: string
+          filiere?: string | null
+          id?: string
+          needs_delivery?: boolean
+          needs_installation?: boolean
+          needs_training?: boolean
+          notes?: string | null
+          org_name?: string | null
+          quantity?: number
+          quoted_price_cfa?: number | null
+          region?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_response?: string | null
+          budget_cfa?: number | null
+          capacity?: string | null
+          city?: string | null
+          contact_email?: string | null
+          contact_name?: string
+          contact_phone?: string
+          created_at?: string
+          equipment_id?: string | null
+          equipment_name?: string
+          filiere?: string | null
+          id?: string
+          needs_delivery?: boolean
+          needs_installation?: boolean
+          needs_training?: boolean
+          notes?: string | null
+          org_name?: string | null
+          quantity?: number
+          quoted_price_cfa?: number | null
+          region?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipment_quote_requests_equipment_id_fkey"
+            columns: ["equipment_id"]
+            isOneToOne: false
+            referencedRelation: "equipment"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      equipment_suppliers: {
+        Row: {
+          categories: string[]
+          city: string | null
+          commercial_info: string | null
+          contact_email: string | null
+          country: string | null
+          created_at: string
+          id: string
+          lead_time: string | null
+          logo_url: string | null
+          name: string
+          phone: string | null
+          sale_conditions: string | null
+          spare_parts: string | null
+          status: string
+          warranty: string | null
+          website: string | null
+        }
+        Insert: {
+          categories?: string[]
+          city?: string | null
+          commercial_info?: string | null
+          contact_email?: string | null
+          country?: string | null
+          created_at?: string
+          id?: string
+          lead_time?: string | null
+          logo_url?: string | null
+          name: string
+          phone?: string | null
+          sale_conditions?: string | null
+          spare_parts?: string | null
+          status?: string
+          warranty?: string | null
+          website?: string | null
+        }
+        Update: {
+          categories?: string[]
+          city?: string | null
+          commercial_info?: string | null
+          contact_email?: string | null
+          country?: string | null
+          created_at?: string
+          id?: string
+          lead_time?: string | null
+          logo_url?: string | null
+          name?: string
+          phone?: string | null
+          sale_conditions?: string | null
+          spare_parts?: string | null
+          status?: string
+          warranty?: string | null
+          website?: string | null
+        }
+        Relationships: []
+      }
       focal_points: {
         Row: {
           active: boolean
@@ -2843,6 +3113,7 @@ export type Database = {
         }
         Returns: string
       }
+      equip_is_admin: { Args: never; Returns: boolean }
       increment_job_view: { Args: { _job: string }; Returns: undefined }
       institution_applications: {
         Args: never

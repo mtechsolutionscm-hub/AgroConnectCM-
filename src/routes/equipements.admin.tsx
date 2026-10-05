@@ -267,3 +267,15 @@ function Suppliers() {
     </div>
   );
 }
+
+/** Upload to the private equipment-images bucket; returns a long-lived signed URL (public buckets are blocked). */
+async function uploadEquipImage(file: File): Promise<string | null> {
+  if (!file.type.startsWith("image/")) { toast.error(`${file.name} n'est pas une image`); return null; }
+  if (file.size > 5 * 1024 * 1024) { toast.error(`${file.name} dépasse 5 Mo`); return null; }
+  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${file.name.replace(/[^a-zA-Z0-9.]/g, "_")}`;
+  const { error } = await supabase.storage.from("equipment-images").upload(path, file, { contentType: file.type });
+  if (error) { toast.error("Téléversement impossible : " + error.message); return null; }
+  const { data, error: e2 } = await supabase.storage.from("equipment-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+  if (e2 || !data) { toast.error("Lien de la photo indisponible"); return null; }
+  return data.signedUrl;
+}

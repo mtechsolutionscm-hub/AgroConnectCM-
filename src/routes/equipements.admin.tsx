@@ -121,12 +121,15 @@ function Equipments() {
   };
   const quick = async (id: string, patch: any) => { const { error } = await sb.from("equipment").update(patch).eq("id", id); if (error) toast.error(error.message); refresh(); };
 
-  const upload = async (file: File) => {
-    const path = `equipment/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.]/g, "_")}`;
-    const { error } = await supabase.storage.from("listings").upload(path, file);
-    if (error) return toast.error("Téléversement impossible : " + error.message);
-    const url = supabase.storage.from("listings").getPublicUrl(path).data.publicUrl;
-    setEdit((p: any) => ({ ...p, images: [p.images, url].filter(Boolean).join("\n") }));
+  const [uploading, setUploading] = useState(false);
+  const [noPhoto, setNoPhoto] = useState(false);
+  const uploadMany = async (files: FileList | null) => {
+    setUploading(true);
+    for (const f of Array.from(files ?? [])) {
+      const url = await uploadEquipImage(f);
+      if (url) setEdit((p: any) => ({ ...p, images: [p.images, url].filter(Boolean).join("\n") }));
+    }
+    setUploading(false);
   };
 
   if (edit) {
@@ -162,24 +165,46 @@ function Equipments() {
           <select className={sel} value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}>
             {Object.entries(EQUIP_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!edit.featured} onChange={(e) => setEdit({ ...edit, featured: e.target.checked })} />Mis en avant</label>
-        <label className="text-sm sm:col-span-3"><span className="mb-1 block font-medium">Photos (une URL par ligne)</span>
-          <Textarea rows={3} value={edit.images ?? ""} onChange={(e) => setEdit({ ...edit, images: e.target.value })} />
-          <input type="file" accept="image/*" multiple className="mt-2 text-sm" onChange={(e) => Array.from(e.target.files ?? []).forEach(upload)} /></label>
+        <div className="text-sm sm:col-span-3"><span className="mb-1 block font-medium">Photos</span>
+          <div className="flex flex-wrap gap-2">
+            {String(edit.images || "").split("\n").filter(Boolean).map((u: string, i: number) => (
+              <div key={u + i} className="relative h-24 w-24 rounded border bg-muted">
+                <img src={u} alt="" className="h-full w-full object-contain" />
+                {i === 0 && <span className="absolute left-1 top-1 rounded bg-primary px-1 text-[10px] text-primary-foreground">Principale</span>}
+                <button type="button" className="absolute right-1 top-1 rounded bg-destructive px-1 text-xs text-destructive-foreground"
+                  onClick={() => setEdit((p: any) => ({ ...p, images: String(p.images).split("\n").filter((x: string, j: number) => x && j !== i).join("\n") }))}>✕</button>
+                {i > 0 && <button type="button" className="absolute bottom-1 left-1 rounded bg-background px-1 text-[10px]"
+                  onClick={() => setEdit((p: any) => { const a = String(p.images).split("\n").filter(Boolean); const [x] = a.splice(i, 1); return { ...p, images: [x, ...a].join("\n") }; })}>★ Principale</button>}
+              </div>))}
+            <label className="grid h-24 w-24 cursor-pointer place-items-center rounded border border-dashed text-xs text-muted-foreground hover:bg-muted">
+              {uploading ? "Envoi…" : "+ Ajouter"}
+              <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => uploadMany(e.target.files)} /></label>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">JPG/PNG, 5 Mo max par photo. La première photo est la photo principale.</p></div>
         <div className="flex justify-end gap-2 sm:col-span-3">
           <Button variant="outline" onClick={() => setEdit(null)}>Annuler</Button><Button onClick={save}>Enregistrer</Button>
         </div>
       </Card>
     );
   }
-  const list = data.filter((e: any) => !q || e.name.toLowerCase().includes(q.toLowerCase()));
+  const missing = data.filter((e: any) => !e.images?.length).length;
+  const list = data.filter((e: any) => (!q || e.name.toLowerCase().includes(q.toLowerCase())) && (!noPhoto || !e.images?.length));
+  const quickPhoto = async (e: any, files: FileList | null) => {
+    const urls: string[] = [];
+    for (const f of Array.from(files ?? [])) { const u = await uploadEquipImage(f); if (u) urls.push(u); }
+    if (urls.length) { await quick(e.id, { images: [...(e.images ?? []), ...urls] }); toast.success("Photo ajoutée"); }
+  };
   return (
     <div className="space-y-3">
-      <div className="flex gap-2"><Input placeholder="Rechercher…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="flex flex-wrap gap-2"><Input className="max-w-sm" placeholder="Rechercher…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Button variant={noPhoto ? "default" : "outline"} onClick={() => setNoPhoto(!noPhoto)}>Sans photo ({missing})</Button>
         <Button onClick={() => setEdit({ ...emptyEquip })}>+ Ajouter un équipement</Button></div>
       <Card className="divide-y">
         {list.map((e: any) => (
           <div key={e.id} className="flex flex-wrap items-center gap-2 p-3 text-sm">
-            {e.images?.[0] ? <img src={e.images[0]} alt="" className="h-10 w-10 rounded object-contain" /> : <div className="h-10 w-10 rounded bg-muted" />}
+            {e.images?.[0] ? <img src={e.images[0]} alt="" className="h-10 w-10 rounded object-contain" /> : <div className="grid h-10 w-10 place-items-center rounded bg-muted text-xs">⚙️</div>}
+            <label className="cursor-pointer rounded border px-2 py-1 text-xs hover:bg-muted">📷 Photo
+              <input type="file" accept="image/*" multiple className="hidden" onChange={(ev) => quickPhoto(e, ev.target.files)} /></label>
             <div className="min-w-0 flex-1"><p className="font-medium">{e.name} {e.featured && "★"}</p>
               <p className="text-xs text-muted-foreground">{catLabel(e.category)} · {e.price_cfa ? fcfa(e.price_cfa) : "Prix sur devis"}</p></div>
             <select className="h-8 rounded border px-2 text-xs" value={e.status} onChange={(ev) => quick(e.id, { status: ev.target.value })}>

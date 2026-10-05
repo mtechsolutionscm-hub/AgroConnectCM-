@@ -130,7 +130,7 @@ export function Grid({ items }: { items: Equip[] }) {
           <Card className="h-full overflow-hidden transition hover:shadow-md">
             <div className="flex aspect-[4/3] items-center justify-center bg-muted">
               {equipImg(e) ? <img src={equipImg(e)} alt={e.name} loading="lazy" className="h-full w-full object-contain p-2" />
-                : <span className="text-4xl opacity-40">⚙️</span>}
+                : <div className="text-center text-muted-foreground"><div className="text-4xl opacity-50">{EQUIP_CATEGORIES.find((c) => c.id === e.category)?.icon ?? "⚙️"}</div><div className="mt-1 text-[10px]">Photo à venir</div></div>}
             </div>
             <div className="p-3">
               <Badge variant="outline" className="mb-1 text-[10px]">{catLabel(e.category)}</Badge>

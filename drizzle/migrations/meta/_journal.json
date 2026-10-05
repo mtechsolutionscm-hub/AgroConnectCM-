@@ -78,6 +78,13 @@
       "when": 1791076503142,
       "tag": "0010_equipment_module",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1791205789798,
+      "tag": "0011_equipment_images_policies",
+      "breakpoints": true
     }
   ]
 }

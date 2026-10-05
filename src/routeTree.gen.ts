@@ -15,6 +15,7 @@ import { Route as TrackRouteImport } from './routes/track'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as SellRouteImport } from './routes/sell'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as PrixRouteImport } from './routes/prix'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -95,6 +96,11 @@ const SupportRoute = SupportRouteImport.update({
 const SellRoute = SellRouteImport.update({
   id: '/sell',
   path: '/sell',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfilRoute = ProfilRouteImport.update({
@@ -382,6 +388,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sell': typeof SellRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
@@ -437,6 +444,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sell': typeof SellRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
@@ -497,6 +505,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/sell': typeof SellRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
@@ -558,6 +567,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/prix'
     | '/profil'
+    | '/reset-password'
     | '/sell'
     | '/support'
     | '/terms'
@@ -613,6 +623,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/prix'
     | '/profil'
+    | '/reset-password'
     | '/sell'
     | '/support'
     | '/terms'
@@ -672,6 +683,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/prix'
     | '/profil'
+    | '/reset-password'
     | '/sell'
     | '/support'
     | '/terms'
@@ -732,6 +744,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   PrixRoute: typeof PrixRoute
   ProfilRoute: typeof ProfilRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SellRoute: typeof SellRoute
   SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
@@ -791,6 +804,13 @@ declare module '@tanstack/react-router' {
       path: '/sell'
       fullPath: '/sell'
       preLoaderRoute: typeof SellRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profil': {
@@ -1285,6 +1305,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   PrixRoute: PrixRoute,
   ProfilRoute: ProfilRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SellRoute: SellRoute,
   SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,

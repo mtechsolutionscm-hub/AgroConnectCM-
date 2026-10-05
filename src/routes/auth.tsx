@@ -150,6 +150,18 @@ function AuthPage() {
           <Button type="submit" className="w-full" disabled={busy}>
             {busy ? "..." : mode === "signin" ? "Se connecter" : "Créer mon compte"}
           </Button>
+          {mode === "signin" && (
+            <button type="button" className="block w-full text-right text-xs font-semibold text-primary hover:underline" disabled={busy}
+              onClick={async () => {
+                if (!email) { setAuthError("Saisissez votre email ci-dessus, puis cliquez sur « Mot de passe oublié ? »."); return; }
+                setBusy(true);
+                const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+                setBusy(false);
+                if (error) { setAuthError(error.message); toast.error(error.message); return; }
+                setAuthError(null);
+                toast.success("Email de réinitialisation envoyé. Vérifiez votre boîte mail.");
+              }}>Mot de passe oublié ?</button>
+          )}
           {needsConfirmation && (
             <Button type="button" variant="outline" className="w-full" disabled={busy || !email} onClick={resendConfirmation}>
               Renvoyer l'email de confirmation

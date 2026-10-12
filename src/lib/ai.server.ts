@@ -16,7 +16,7 @@ export const OPENROUTER_FREE_MODELS = [
   "google/gemma-3-27b-it:free",
 ];
 
-const LOVABLE_FALLBACK_MODEL = "google/gemini-2.5-flash";
+const LOVABLE_FALLBACK_MODEL = "openai/gpt-6-astra";
 
 async function callOpenRouter(body: Record<string, unknown>): Promise<Response | null> {
   const key = process.env.OPENROUTER_API_KEY;

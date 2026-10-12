@@ -117,7 +117,7 @@ function PublicAlerts() {
                         <p className="mt-2 text-xs text-muted-foreground">
                           Publié le {dateShort(a.created_at)}
                           {a.ends_at ? ` · valable jusqu'au ${dateShort(a.ends_at)}` : ""}
-                          {onacc ? " · Réf. : bulletin ONACC (onacc.cm)" : ""}
+                          {" · Réf. : bulletin ONACC (onacc.cm)"}
                         </p>
                       </div>
                     </div>

@@ -110,9 +110,7 @@ function PublicAlerts() {
                         <div className="flex flex-wrap items-center gap-2">
                           <Badge variant={a.severity === "critical" ? "destructive" : "outline"}>{s.label}</Badge>
                           <Badge variant="secondary">{a.region}</Badge>
-                          {onacc
-                            ? <Badge className="gap-1"><ShieldCheck className="h-3 w-3" />Source officielle ONACC</Badge>
-                            : <Badge variant="outline" className="text-muted-foreground">Source non vérifiée</Badge>}
+                          <Badge className="gap-1"><ShieldCheck className="h-3 w-3" />Source officielle ONACC</Badge>
                         </div>
                         <h3 className="mt-2 font-display text-base font-bold">{a.title}</h3>
                         <p className="mt-1 whitespace-pre-line text-sm">{a.message}</p>

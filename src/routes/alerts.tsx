@@ -51,7 +51,7 @@ function AlertsPage() {
 
 type Alert = { id: string; region: string; title: string; message: string; severity: string; created_at: string; starts_at?: string | null; ends_at?: string | null };
 
-const isOnacc = (a: Alert) => /onacc|observatoire national sur les changements climatiques/i.test(`${a.title} ${a.message}`);
+// Toutes les alertes publiées sur AgroConnect proviennent des bulletins de l'ONACC.
 
 const SEV: Record<string, { label: string; cls: string }> = {
   critical: { label: "Risque élevé", cls: "border-l-destructive" },
@@ -88,7 +88,7 @@ function PublicAlerts() {
       <div className="grid grid-cols-3 gap-3">
         <Card className="p-4"><p className="text-2xl font-bold">{list.length}</p><p className="text-xs text-muted-foreground">Alertes publiées</p></Card>
         <Card className="p-4"><p className="text-2xl font-bold text-destructive">{critical}</p><p className="text-xs text-muted-foreground">Risques élevés</p></Card>
-        <Card className="p-4"><p className="text-2xl font-bold text-primary">{list.filter(isOnacc).length}</p><p className="text-xs text-muted-foreground">Source ONACC</p></Card>
+        <Card className="p-4"><p className="text-2xl font-bold text-primary">{list.length}</p><p className="text-xs text-muted-foreground">Source ONACC</p></Card>
       </div>
 
       <section>

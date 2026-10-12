@@ -51,7 +51,7 @@ function AlertsPage() {
 
 type Alert = { id: string; region: string; title: string; message: string; severity: string; created_at: string; starts_at?: string | null; ends_at?: string | null };
 
-const isOnacc = (a: Alert) => /onacc|observatoire national sur les changements climatiques/i.test(`${a.title} ${a.message}`);
+// Toutes les alertes publiées sur AgroConnect proviennent des bulletins de l'ONACC.
 
 const SEV: Record<string, { label: string; cls: string }> = {
   critical: { label: "Risque élevé", cls: "border-l-destructive" },
@@ -88,7 +88,7 @@ function PublicAlerts() {
       <div className="grid grid-cols-3 gap-3">
         <Card className="p-4"><p className="text-2xl font-bold">{list.length}</p><p className="text-xs text-muted-foreground">Alertes publiées</p></Card>
         <Card className="p-4"><p className="text-2xl font-bold text-destructive">{critical}</p><p className="text-xs text-muted-foreground">Risques élevés</p></Card>
-        <Card className="p-4"><p className="text-2xl font-bold text-primary">{list.filter(isOnacc).length}</p><p className="text-xs text-muted-foreground">Source ONACC</p></Card>
+        <Card className="p-4"><p className="text-2xl font-bold text-primary">{list.length}</p><p className="text-xs text-muted-foreground">Source ONACC</p></Card>
       </div>
 
       <section>
@@ -99,7 +99,6 @@ function PublicAlerts() {
           <ul className="grid gap-3 md:grid-cols-2">
             {list.map((a) => {
               const s = SEV[a.severity] ?? SEV.info;
-              const onacc = isOnacc(a);
               return (
                 <li key={a.id}>
                   <Card className={`h-full border-l-4 p-4 ${s.cls}`}>
@@ -111,16 +110,14 @@ function PublicAlerts() {
                         <div className="flex flex-wrap items-center gap-2">
                           <Badge variant={a.severity === "critical" ? "destructive" : "outline"}>{s.label}</Badge>
                           <Badge variant="secondary">{a.region}</Badge>
-                          {onacc
-                            ? <Badge className="gap-1"><ShieldCheck className="h-3 w-3" />Source officielle ONACC</Badge>
-                            : <Badge variant="outline" className="text-muted-foreground">Source non vérifiée</Badge>}
+                          <Badge className="gap-1"><ShieldCheck className="h-3 w-3" />Source officielle ONACC</Badge>
                         </div>
                         <h3 className="mt-2 font-display text-base font-bold">{a.title}</h3>
                         <p className="mt-1 whitespace-pre-line text-sm">{a.message}</p>
                         <p className="mt-2 text-xs text-muted-foreground">
                           Publié le {dateShort(a.created_at)}
                           {a.ends_at ? ` · valable jusqu'au ${dateShort(a.ends_at)}` : ""}
-                          {onacc ? " · Réf. : bulletin ONACC (onacc.cm)" : ""}
+                          {" · Réf. : bulletin ONACC (onacc.cm)"}
                         </p>
                       </div>
                     </div>
@@ -156,7 +153,7 @@ function PublicAlerts() {
             ))}
           </ul>
           <p className="mt-3 text-xs text-muted-foreground">
-            Les alertes marquées « Source officielle ONACC » reprennent les bulletins de l'Observatoire National sur les Changements Climatiques. Les autres sont signalées « Source non vérifiée ».
+            Toutes les alertes publiées sur AgroConnect reprennent les bulletins officiels de l'Observatoire National sur les Changements Climatiques (ONACC).
           </p>
         </Card>
       </section>

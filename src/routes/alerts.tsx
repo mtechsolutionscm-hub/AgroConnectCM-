@@ -153,7 +153,7 @@ function PublicAlerts() {
             ))}
           </ul>
           <p className="mt-3 text-xs text-muted-foreground">
-            Les alertes marquées « Source officielle ONACC » reprennent les bulletins de l'Observatoire National sur les Changements Climatiques. Les autres sont signalées « Source non vérifiée ».
+            Toutes les alertes publiées sur AgroConnect reprennent les bulletins officiels de l'Observatoire National sur les Changements Climatiques (ONACC).
           </p>
         </Card>
       </section>

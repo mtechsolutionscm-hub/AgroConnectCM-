@@ -73,7 +73,6 @@ export const MODULES: ModuleDef[] = [
   },
   {
     id: "alerts", path: "/alerts", label: "Climat", icon: CloudRain,
-    roles: ["admin", "farmer", "transformer", "transporter", "cooperative"],
     showInNav: true,
     prefetch: ({ qc }) => qc.prefetchQuery({
       queryKey: ["alerts"], staleTime: STALE,

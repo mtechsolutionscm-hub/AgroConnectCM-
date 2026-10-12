@@ -99,7 +99,6 @@ function PublicAlerts() {
           <ul className="grid gap-3 md:grid-cols-2">
             {list.map((a) => {
               const s = SEV[a.severity] ?? SEV.info;
-              const onacc = isOnacc(a);
               return (
                 <li key={a.id}>
                   <Card className={`h-full border-l-4 p-4 ${s.cls}`}>

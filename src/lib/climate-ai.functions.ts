@@ -50,8 +50,7 @@ export const analyzeClimateBulletin = createServerFn({ method: "POST" })
     const isAdmin = await userHasRole(supabase, userId, "admin");
     if (!isAdmin) throw new Error("Accès réservé aux administrateurs");
 
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("LOVABLE_API_KEY manquant");
+    if (!process.env.OPENROUTER_API_KEY && !process.env.LOVABLE_API_KEY) throw new Error("Aucune clé IA configurée");
 
     const today = new Date().toISOString().slice(0, 10);
     const prompt = `Tu es un analyste agro-climatique expert pour le Cameroun (ONACC, MINADER, Météo Cameroun). Date du jour : ${today}.
@@ -86,24 +85,11 @@ Retourne UNIQUEMENT du JSON strict :
       throw new Error("Format non pris en charge (PDF, image ou texte)");
     }
 
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "fetch" },
-      body: JSON.stringify({
-        model: "google/gemini-3.1-pro-preview",
-        messages: [{ role: "user", content }],
-        response_format: { type: "json_object" },
-      }),
+    const { aiChatCompletion } = await import("./ai.server");
+    const { json } = await aiChatCompletion({
+      messages: [{ role: "user", content }],
+      response_format: { type: "json_object" },
     });
-
-    if (!res.ok) {
-      const txt = await res.text();
-      if (res.status === 429) throw new Error("Trop de requêtes IA, réessayez dans un instant.");
-      if (res.status === 402) throw new Error("Crédits IA épuisés — rechargez l'espace de travail.");
-      throw new Error(`Analyse impossible (${res.status}): ${txt.slice(0, 200)}`);
-    }
-
-    const json = await res.json();
     const parsed = parseJson(json.choices?.[0]?.message?.content ?? "{}");
 
     const allowed = ["info", "warning", "critical"];

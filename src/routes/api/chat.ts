@@ -31,6 +31,7 @@ Règles :
 - Utilise le markdown pour les listes.`;
 
 export const Route = createFileRoute("/api/chat")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

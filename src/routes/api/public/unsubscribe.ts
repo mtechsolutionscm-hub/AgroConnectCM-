@@ -18,6 +18,7 @@ async function unsubscribe(token: string | null) {
 }
 
 export const Route = createFileRoute("/api/public/unsubscribe")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ request }) => unsubscribe(new URL(request.url).searchParams.get("token")),

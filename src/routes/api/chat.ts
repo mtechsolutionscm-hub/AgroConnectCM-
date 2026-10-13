@@ -35,7 +35,17 @@ export const Route = createFileRoute("/api/chat")({
     handlers: {
       POST: async ({ request }) => {
         const body = (await request.json()) as ChatBody;
-        if (!Array.isArray(body.messages)) return new Response("messages required", { status: 400 });
+        if (!Array.isArray(body.messages) || body.messages.length > 100) return new Response("messages required", { status: 400 });
+        // Only user/assistant turns from the caller; system instructions stay server-owned.
+        body.messages = (body.messages as Array<{ role?: unknown }>).filter(
+          (m) => m && (m.role === "user" || m.role === "assistant"),
+        );
+        const clean = (v: unknown, fallback: string) =>
+          typeof v === "string" && /^[\p{L}\p{N} '’\-]{1,40}$/u.test(v.trim()) ? v.trim() : fallback;
+        const ALLOWED_ROLES = ["Producteur", "Transformateur", "Transporteur", "Coopérative", "Acheteur", "Visiteur", "Administrateur", "farmer", "transformer", "transporter", "cooperative", "buyer", "admin", "visitor"];
+        body.role = ALLOWED_ROLES.includes(String(body.role)) ? String(body.role) : "Producteur";
+        body.region = clean(body.region, "Adamaoua");
+        body.country = clean(body.country, "Cameroun");
 
         const key = process.env.LOVABLE_API_KEY;
         if (!key) return new Response("Missing LOVABLE_API_KEY", { status: 500 });

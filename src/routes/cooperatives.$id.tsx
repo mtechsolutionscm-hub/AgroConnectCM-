@@ -18,6 +18,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { updateCoopCommission } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/cooperatives/$id")({
+  staticData: { sitemap: false },
   component: CoopDetail,
 });
 

@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { MediaEmbed } from "@/components/media-embed";
 
 export const Route = createFileRoute("/trainings")({
+  staticData: { sitemap: true },
   head: () => ({ meta: [{ title: "Formations — AgroConnect" }] }),
   component: TrainingsPage,
 });

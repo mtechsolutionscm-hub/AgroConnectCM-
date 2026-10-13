@@ -27,6 +27,7 @@ import { QRCodeSVG } from "qrcode.react";
 
 
 export const Route = createFileRoute("/orders/$id")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [{ title: "Commande — AgroConnect" }] }),
   component: OrderDetail,
 });

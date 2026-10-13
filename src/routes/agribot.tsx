@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { createThread, deleteThread, listThreads, type ThreadMeta } from "@/lib/agribot-store";
 
 export const Route = createFileRoute("/agribot")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "AgriBot — Conseiller agricole IA gratuit | AgroConnect" },

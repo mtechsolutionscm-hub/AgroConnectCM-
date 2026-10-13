@@ -16,6 +16,7 @@ import { OrdersLiveWidget } from "@/components/orders-live-widget";
 
 
 export const Route = createFileRoute("/profil")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [{ title: "Mon profil — AgroConnect" }] }),
   component: Profil,
 });

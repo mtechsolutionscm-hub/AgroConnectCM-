@@ -9,7 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { fcfa } from "@/lib/format";
 import { EQUIP_CATEGORIES, NEED_TYPES, NEED_JOURNEYS, AVAILABILITY, catLabel, equipImg } from "@/lib/equipment";
 
-export const Route = createFileRoute("/equipements/")({ component: Catalogue });
+export const Route = createFileRoute("/equipements/")({
+  staticData: { sitemap: true }, component: Catalogue });
 
 export type Equip = {
   id: string; name: string; category: string; need_type: string | null; description: string | null;

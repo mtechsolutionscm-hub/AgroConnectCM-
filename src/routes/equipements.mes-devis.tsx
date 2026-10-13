@@ -8,7 +8,8 @@ import { fcfa, dateShort } from "@/lib/format";
 import { QUOTE_STATUS } from "@/lib/equipment";
 import { Grid } from "./equipements.index";
 
-export const Route = createFileRoute("/equipements/mes-devis")({ component: Mine });
+export const Route = createFileRoute("/equipements/mes-devis")({
+  staticData: { sitemap: false }, component: Mine });
 const sb = supabase as any;
 
 function Mine() {

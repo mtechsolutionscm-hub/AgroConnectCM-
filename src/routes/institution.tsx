@@ -31,6 +31,7 @@ import {
 import { fcfa } from "@/lib/format";
 
 export const Route = createFileRoute("/institution")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Tableau de bord institutionnel — MINADER" },

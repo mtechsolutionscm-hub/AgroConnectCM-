@@ -12,7 +12,8 @@ import { toast } from "sonner";
 import { fcfa } from "@/lib/format";
 import { AVAILABILITY, catLabel, EQUIP_CATEGORIES } from "@/lib/equipment";
 
-export const Route = createFileRoute("/equipements/$id")({ component: Detail });
+export const Route = createFileRoute("/equipements/$id")({
+  staticData: { sitemap: false }, component: Detail });
 
 const REGIONS = ["Adamaoua", "Centre", "Est", "Extrême-Nord", "Littoral", "Nord", "Nord-Ouest", "Ouest", "Sud", "Sud-Ouest"];
 const sb = supabase as any;

@@ -9,6 +9,7 @@ import { dateShort } from "@/lib/format";
 import { AdminAlerts } from "@/components/admin-climate-cms";
 
 export const Route = createFileRoute("/alerts")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Alertes climatiques — AgroConnect" },

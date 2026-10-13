@@ -30,6 +30,7 @@ import { requestPayout } from "@/lib/wallet-payout.functions";
 import { RedirectRoles } from "@/components/redirect-roles";
 
 export const Route = createFileRoute("/wallet")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [{ title: "Portefeuille — AgroConnect" }] }),
   component: () => <RedirectRoles roles={["admin"]} to="/admin"><WalletPage /></RedirectRoles>,
 });

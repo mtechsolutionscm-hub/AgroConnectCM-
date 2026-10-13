@@ -18,6 +18,7 @@ import {
 } from "@/lib/agrojobs";
 
 export const Route = createFileRoute("/jobs/recruiter")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Espace recruteur — AgroJobs" },

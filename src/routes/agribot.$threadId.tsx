@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { loadMessages, saveLocalMessages, type LoadedMessage } from "@/lib/agribot-store";
 
 export const Route = createFileRoute("/agribot/$threadId")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [{ title: "Discussion — AgriBot" }, { name: "description", content: "Discussion avec AgriBot, le conseiller agricole IA d'AgroConnect." }] }),
   component: ThreadPage,
 });

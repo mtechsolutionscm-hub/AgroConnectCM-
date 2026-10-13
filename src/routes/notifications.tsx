@@ -10,6 +10,7 @@ import { Bell, Check, Trash2 } from "lucide-react";
 import { dateShort } from "@/lib/format";
 
 export const Route = createFileRoute("/notifications")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [{ title: "Notifications — AgroConnect" }] }),
   component: NotifPage,
 });

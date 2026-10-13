@@ -19,6 +19,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 
 export const Route = createFileRoute("/form")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Enregistrer une coopérative — AgroConnect" },

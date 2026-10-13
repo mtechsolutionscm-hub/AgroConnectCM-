@@ -24,6 +24,7 @@ import { analyzeJobDocument, analyzeTrainingDocument, type ParsedJob, type Parse
 
 
 export const Route = createFileRoute("/cms")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "CMS — Gérer mon contenu | AgroConnect" },
     { name: "description", content: "Espace de gestion des alertes climat, formations, emplois et contenus AgroConnect." },

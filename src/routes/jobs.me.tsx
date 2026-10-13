@@ -13,6 +13,7 @@ import { dateShort } from "@/lib/format";
 import { REGIONS, SECTORS, CONTRACTS, stageLabel, selectCls, openDoc } from "@/lib/agrojobs";
 
 export const Route = createFileRoute("/jobs/me")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Mon espace candidat — AgroJobs" },

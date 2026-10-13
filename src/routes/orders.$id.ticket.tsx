@@ -11,6 +11,7 @@ import { Printer, ArrowLeft, Download, Share2 } from "lucide-react";
 import Barcode from "react-barcode";
 
 export const Route = createFileRoute("/orders/$id/ticket")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [{ title: "Reçu de commande — AgroConnect" }] }),
   component: TicketPage,
 });

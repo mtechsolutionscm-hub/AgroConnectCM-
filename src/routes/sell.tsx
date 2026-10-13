@@ -19,6 +19,7 @@ import { ArrowLeft, Check, Plus, Sprout, Store } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/sell")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Vendre un produit — AgroConnect" },

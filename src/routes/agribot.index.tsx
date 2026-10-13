@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { createThread, listThreads } from "@/lib/agribot-store";
 
 export const Route = createFileRoute("/agribot/")({
+  staticData: { sitemap: false },
   component: AgriBotIndex,
 });
 

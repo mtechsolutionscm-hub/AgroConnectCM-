@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 const searchSchema = z.object({ order: z.string().optional() });
 
 export const Route = createFileRoute("/track")({
+  staticData: { sitemap: true },
   validateSearch: (s) => searchSchema.parse(s),
   head: () => ({
     meta: [

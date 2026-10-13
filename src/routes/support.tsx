@@ -11,6 +11,7 @@ const SUPPORT_EMAIL = "support@agroconnectcm.com";
 const SUPPORT_WHATSAPP = "237670704770"; // +237 6 70 70 47 70
 
 export const Route = createFileRoute("/support")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Support — AgroConnect" },

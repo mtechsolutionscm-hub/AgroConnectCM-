@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/coop-dashboard")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [{ title: "Tableau de bord coopérative — AgroConnect" }],
   }),

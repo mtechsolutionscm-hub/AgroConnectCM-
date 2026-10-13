@@ -10,6 +10,7 @@ import { dateShort } from "@/lib/format";
 import { REGIONS, SECTORS, CONTRACTS, OPPORTUNITY_TYPES, oppLabel, selectCls, isExpired, type Job, type Recruiter } from "@/lib/agrojobs";
 
 export const Route = createFileRoute("/jobs/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "AgroJobs — Offres d'emploi agricoles | AgroConnect" },

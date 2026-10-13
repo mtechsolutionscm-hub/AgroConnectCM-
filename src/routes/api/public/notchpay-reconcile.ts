@@ -7,6 +7,7 @@ import { createFileRoute } from "@tanstack/react-router";
  * `/api/public/*` skips edge auth; the anon key is verified here explicitly).
  */
 export const Route = createFileRoute("/api/public/notchpay-reconcile")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

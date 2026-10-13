@@ -12,7 +12,8 @@ import { toast } from "sonner";
 import { fcfa, dateShort } from "@/lib/format";
 import { EQUIP_CATEGORIES, NEED_TYPES, EQUIP_STATUS, QUOTE_STATUS, SUPPLIER_STATUS, AVAILABILITY, catLabel } from "@/lib/equipment";
 
-export const Route = createFileRoute("/equipements/admin")({ component: Admin });
+export const Route = createFileRoute("/equipements/admin")({
+  staticData: { sitemap: false }, component: Admin });
 const sb = supabase as any;
 const sel = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 

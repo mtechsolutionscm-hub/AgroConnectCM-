@@ -17,6 +17,7 @@ import { canShop, type Role } from "@/components/app-nav";
 import { ProductCarousel, productImages } from "@/components/product-carousel";
 
 export const Route = createFileRoute("/listings/$id")({
+  staticData: { sitemap: false },
   component: () => <RedirectRoles roles={["admin", "transporter"]} to="/"><ListingDetail /></RedirectRoles>,
 });
 

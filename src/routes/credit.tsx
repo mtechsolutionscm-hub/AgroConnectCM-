@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { RoleGuard } from "@/components/role-guard";
 
 export const Route = createFileRoute("/credit")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Crédit agricole — AgroConnect" },

@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { AlertCircle, Landmark, Leaf } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Connexion — AgroConnect" },
     { name: "description", content: "Connectez-vous à AgroConnect pour vendre, acheter et gérer vos activités agricoles." },

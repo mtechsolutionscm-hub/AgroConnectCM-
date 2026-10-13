@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { RedirectRoles } from "@/components/redirect-roles";
 
 export const Route = createFileRoute("/cooperatives")({
+  staticData: { sitemap: true },
   head: () => ({ meta: [{ title: "Coopératives — AgroConnect" }, { name: "description", content: "Découvrez et rejoignez les coopératives agricoles africaines partenaires d'AgroConnect." }] }),
   component: () => <RedirectRoles roles={["admin"]} to="/admin"><CoopsPage /></RedirectRoles>,
 });

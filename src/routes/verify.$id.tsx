@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/verify/$id")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Vérification de commande — AgroConnect" },

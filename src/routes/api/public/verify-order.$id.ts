@@ -2,6 +2,7 @@ import "@tanstack/react-start";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/public/verify-order/$id")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ params }) => {

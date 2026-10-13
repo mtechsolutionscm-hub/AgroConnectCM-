@@ -20,6 +20,7 @@ import { Smartphone, Wallet, HandCoins, Truck, ShieldCheck, Scale, Store } from 
 import { RoleGuard } from "@/components/role-guard";
 
 export const Route = createFileRoute("/checkout")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [{ title: "Paiement — AgroConnect" }] }),
   component: () => <RoleGuard allow="buyers"><CheckoutPage /></RoleGuard>,
 });

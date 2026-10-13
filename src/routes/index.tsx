@@ -14,6 +14,7 @@ import { pickPrimaryImage } from "@/components/product-carousel";
 import { PlatformLiveStats } from "@/components/platform-live-stats";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({ meta: [{ title: "AgroConnect — Marché agricole équitable" }] }),
   component: Marketplace,
 });

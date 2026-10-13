@@ -38,6 +38,7 @@ import { AdminListings } from "@/components/admin-listings";
 
 
 export const Route = createFileRoute("/admin")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Administration — AgroConnect" },
     { name: "description", content: "Gestion des contenus, institutions, utilisateurs, commandes et finances AgroConnect." },

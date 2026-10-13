@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { MapPin, Phone, MessageCircle, Search, Users } from "lucide-react";
 
 export const Route = createFileRoute("/points-focaux")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Points focaux — AgroConnect" },

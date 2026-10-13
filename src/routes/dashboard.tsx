@@ -21,6 +21,7 @@ import { ListingImageUploader } from "@/components/listing-image-uploader";
 
 
 export const Route = createFileRoute("/dashboard")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [{ title: "Tableau de bord — AgroConnect" }] }),
   component: () => <RedirectRoles roles={["admin"]} to="/admin"><Dashboard /></RedirectRoles>,
 });

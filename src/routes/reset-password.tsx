@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/reset-password")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Nouveau mot de passe — AgroConnect" },
     { name: "description", content: "Choisissez un nouveau mot de passe pour votre compte AgroConnect." },

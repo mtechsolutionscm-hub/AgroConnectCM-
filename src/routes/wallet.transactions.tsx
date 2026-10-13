@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/wallet/transactions")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Suivi des transactions — AgroConnect" },

@@ -17,6 +17,7 @@ import { Plus, Search, Pencil, Trash2, History, ShieldAlert, Phone, MessageCircl
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/admin/focal-points")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [{ title: "Points focaux — Admin AgroConnect" }] }),
   component: FocalPointsAdmin,
 });

@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { useCommissionPct } from "@/hooks/use-commission-pct";
 
 export const Route = createFileRoute("/terms")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Conditions d'utilisation — AgroConnect" },

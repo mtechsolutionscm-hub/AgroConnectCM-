@@ -12,6 +12,7 @@ import { toast } from "sonner";
 const STORAGE_KEY = "agroconnect.coop_creds";
 
 export const Route = createFileRoute("/coop-login")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Espace coopérative — AgroConnect" },

@@ -13,6 +13,7 @@ import { Search, TrendingUp, TrendingDown, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/prix")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Prix du marché — AgroConnect" },

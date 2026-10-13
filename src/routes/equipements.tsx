@@ -2,6 +2,7 @@ import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/equipements")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Équipements agricoles — AgroConnect" },

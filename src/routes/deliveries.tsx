@@ -21,6 +21,7 @@ import { LiveDeliveryMap } from "@/components/live-delivery-map";
 import { RoleGuard } from "@/components/role-guard";
 
 export const Route = createFileRoute("/deliveries")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [{ title: "Livraisons — AgroConnect" }] }),
   component: () => <RoleGuard allow={["transporter", "admin"]}><DeliveriesPage /></RoleGuard>,
 });

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 
 export const Route = createFileRoute("/api/public/webpush-send")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

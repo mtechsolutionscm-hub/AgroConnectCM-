@@ -18,6 +18,7 @@ import { RedirectRoles } from "@/components/redirect-roles";
 import { LiveDeliveryMap } from "@/components/live-delivery-map";
 
 export const Route = createFileRoute("/orders/")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [{ title: "Mes commandes — AgroConnect" }] }),
   component: () => <RedirectRoles roles={["admin"]} to="/admin"><OrdersPage /></RedirectRoles>,
 });

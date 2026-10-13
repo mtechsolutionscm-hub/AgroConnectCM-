@@ -92,36 +92,60 @@ export const Route = createFileRoute("/api/chat")({
           }
         }
 
+        // Choix du fournisseur : OpenRouter (gratuit) d'abord, Lovable en repli.
+        // Préflight minimal pour vérifier qu'OpenRouter répond avant de streamer.
+        const orKey = process.env.OPENROUTER_API_KEY;
+        let useOpenRouter = false;
+        if (orKey) {
+          const { aiChatCompletion } = await import("@/lib/ai.server");
+          try {
+            const probe = await aiChatCompletion({ messages: [{ role: "user", content: "ping" }] });
+            useOpenRouter = probe.provider === "openrouter";
+          } catch {
+            useOpenRouter = false;
+          }
+        }
+
         let runId = request.headers.get(RUN_ID)?.trim() || undefined;
-        const provider = createOpenAI({
-          baseURL: "https://ai.gateway.lovable.dev/v1",
-          apiKey: key,
-          headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
-          fetch: async (input, init) => {
-            const headers = new Headers(init?.headers);
-            if (runId && !headers.has(RUN_ID)) headers.set(RUN_ID, runId);
-            const res = await fetch(input, { ...init, headers });
-            runId ??= res.headers.get(RUN_ID)?.trim() || undefined;
-            return res;
-          },
-        });
+        const provider = useOpenRouter
+          ? createOpenAI({
+              baseURL: "https://openrouter.ai/api/v1",
+              apiKey: orKey!,
+              headers: { "HTTP-Referer": "https://www.agroconnectcm.com", "X-Title": "AgroConnect" },
+            })
+          : createOpenAI({
+              baseURL: "https://ai.gateway.lovable.dev/v1",
+              apiKey: key,
+              headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
+              fetch: async (input, init) => {
+                const headers = new Headers(init?.headers);
+                if (runId && !headers.has(RUN_ID)) headers.set(RUN_ID, runId);
+                const res = await fetch(input, { ...init, headers });
+                runId ??= res.headers.get(RUN_ID)?.trim() || undefined;
+                return res;
+              },
+            });
 
         try {
           const result = streamText({
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            model: provider.responses("openai/gpt-6-astra") as any,
+            model: (useOpenRouter
+              ? provider.chat("meta-llama/llama-3.3-70b-instruct:free")
+              : provider.responses("openai/gpt-6-astra")) as any,
             system: systemPrompt(body.role ?? "Producteur", body.region ?? "Adamaoua", body.country ?? "Cameroun"),
             messages: await convertToModelMessages(body.messages as UIMessage[]),
             abortSignal: request.signal,
-            providerOptions: {
-              openai: {
-                forceReasoning: true,
-                reasoningEffort: "low",
-                reasoningSummary: "auto",
-                store: false,
-                include: ["reasoning.encrypted_content"],
-              },
-            },
+            providerOptions: useOpenRouter
+              ? undefined
+              : {
+                  openai: {
+                    forceReasoning: true,
+                    reasoningEffort: "low",
+                    reasoningSummary: "auto",
+                    store: false,
+                    include: ["reasoning.encrypted_content"],
+                  },
+                },
           });
           return result.toUIMessageStreamResponse({
             originalMessages: msgs,

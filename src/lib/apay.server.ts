@@ -90,7 +90,7 @@ export const APAY_FAIL = ["failed", "reversed", "canceled", "cancelled", "expire
 
 /** Constant-time verification of x-apay-signature-v1 (t=..,v1=..) or legacy x-apay-signature. */
 export async function verifyApayWebhook(raw: string, headers: Headers) {
-  const secret = process.env.APAY_WEBHOOK_SECRET;
+  const secret = (process.env.APAY_WEBHOOK_SECRET || process.env.STRIPE_WEBHOOK_SECRET || "").trim();
   if (!secret) return false;
   const eq = (a: string, b: string) => {
     if (a.length !== b.length) return false;

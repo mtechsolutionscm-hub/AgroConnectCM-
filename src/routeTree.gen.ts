@@ -36,6 +36,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PrixRouteImport } from './routes/prix'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as RfqRouteImport } from './routes/rfq'
 import { Route as SellRouteImport } from './routes/sell'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SupportRouteImport } from './routes/support'
@@ -48,6 +49,7 @@ import { Route as AgribotIndexRouteImport } from './routes/agribot.index'
 import { Route as AgribotThreadIdRouteImport } from './routes/agribot.$threadId'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
+import { Route as BoutiqueSellerIdRouteImport } from './routes/boutique.$sellerId'
 import { Route as CooperativesIdRouteImport } from './routes/cooperatives.$id'
 import { Route as EquipementsIndexRouteImport } from './routes/equipements.index'
 import { Route as EquipementsIdRouteImport } from './routes/equipements.$id'
@@ -204,6 +206,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RfqRoute = RfqRouteImport.update({
+  id: '/rfq',
+  path: '/rfq',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SellRoute = SellRouteImport.update({
   id: '/sell',
   path: '/sell',
@@ -262,6 +269,11 @@ const ApiChatRoute = ApiChatRouteImport.update({
 const ApiTranscribeRoute = ApiTranscribeRouteImport.update({
   id: '/api/transcribe',
   path: '/api/transcribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BoutiqueSellerIdRoute = BoutiqueSellerIdRouteImport.update({
+  id: '/boutique/$sellerId',
+  path: '/boutique/$sellerId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CooperativesIdRoute = CooperativesIdRouteImport.update({
@@ -395,6 +407,7 @@ export interface FileRoutesByFullPath {
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rfq': typeof RfqRoute
   '/sell': typeof SellRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
@@ -406,6 +419,7 @@ export interface FileRoutesByFullPath {
   '/agribot/$threadId': typeof AgribotThreadIdRoute
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
+  '/boutique/$sellerId': typeof BoutiqueSellerIdRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/equipements/$id': typeof EquipementsIdRoute
   '/equipements/admin': typeof EquipementsAdminRoute
@@ -452,6 +466,7 @@ export interface FileRoutesByTo {
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rfq': typeof RfqRoute
   '/sell': typeof SellRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
@@ -463,6 +478,7 @@ export interface FileRoutesByTo {
   '/agribot/$threadId': typeof AgribotThreadIdRoute
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
+  '/boutique/$sellerId': typeof BoutiqueSellerIdRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/equipements/$id': typeof EquipementsIdRoute
   '/equipements/admin': typeof EquipementsAdminRoute
@@ -514,6 +530,7 @@ export interface FileRoutesById {
   '/prix': typeof PrixRoute
   '/profil': typeof ProfilRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/rfq': typeof RfqRoute
   '/sell': typeof SellRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
@@ -525,6 +542,7 @@ export interface FileRoutesById {
   '/agribot/$threadId': typeof AgribotThreadIdRoute
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
+  '/boutique/$sellerId': typeof BoutiqueSellerIdRoute
   '/cooperatives/$id': typeof CooperativesIdRoute
   '/equipements/$id': typeof EquipementsIdRoute
   '/equipements/admin': typeof EquipementsAdminRoute
@@ -577,6 +595,7 @@ export interface FileRouteTypes {
     | '/prix'
     | '/profil'
     | '/reset-password'
+    | '/rfq'
     | '/sell'
     | '/sitemap.xml'
     | '/support'
@@ -588,6 +607,7 @@ export interface FileRouteTypes {
     | '/agribot/$threadId'
     | '/api/chat'
     | '/api/transcribe'
+    | '/boutique/$sellerId'
     | '/cooperatives/$id'
     | '/equipements/$id'
     | '/equipements/admin'
@@ -634,6 +654,7 @@ export interface FileRouteTypes {
     | '/prix'
     | '/profil'
     | '/reset-password'
+    | '/rfq'
     | '/sell'
     | '/sitemap.xml'
     | '/support'
@@ -645,6 +666,7 @@ export interface FileRouteTypes {
     | '/agribot/$threadId'
     | '/api/chat'
     | '/api/transcribe'
+    | '/boutique/$sellerId'
     | '/cooperatives/$id'
     | '/equipements/$id'
     | '/equipements/admin'
@@ -695,6 +717,7 @@ export interface FileRouteTypes {
     | '/prix'
     | '/profil'
     | '/reset-password'
+    | '/rfq'
     | '/sell'
     | '/sitemap.xml'
     | '/support'
@@ -706,6 +729,7 @@ export interface FileRouteTypes {
     | '/agribot/$threadId'
     | '/api/chat'
     | '/api/transcribe'
+    | '/boutique/$sellerId'
     | '/cooperatives/$id'
     | '/equipements/$id'
     | '/equipements/admin'
@@ -757,6 +781,7 @@ export interface RootRouteChildren {
   PrixRoute: typeof PrixRoute
   ProfilRoute: typeof ProfilRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  RfqRoute: typeof RfqRoute
   SellRoute: typeof SellRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SupportRoute: typeof SupportRoute
@@ -766,6 +791,7 @@ export interface RootRouteChildren {
   WalletRoute: typeof WalletRouteWithChildren
   ApiChatRoute: typeof ApiChatRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
+  BoutiqueSellerIdRoute: typeof BoutiqueSellerIdRoute
   ListingsIdRoute: typeof ListingsIdRoute
   VerifyIdRoute: typeof VerifyIdRoute
   ApiPublicNotchpayReconcileRoute: typeof ApiPublicNotchpayReconcileRoute
@@ -966,6 +992,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rfq': {
+      id: '/rfq'
+      path: '/rfq'
+      fullPath: '/rfq'
+      preLoaderRoute: typeof RfqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sell': {
       id: '/sell'
       path: '/sell'
@@ -1048,6 +1081,13 @@ declare module '@tanstack/react-router' {
       path: '/api/transcribe'
       fullPath: '/api/transcribe'
       preLoaderRoute: typeof ApiTranscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/boutique/$sellerId': {
+      id: '/boutique/$sellerId'
+      path: '/boutique/$sellerId'
+      fullPath: '/boutique/$sellerId'
+      preLoaderRoute: typeof BoutiqueSellerIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cooperatives/$id': {
@@ -1326,6 +1366,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrixRoute: PrixRoute,
   ProfilRoute: ProfilRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  RfqRoute: RfqRoute,
   SellRoute: SellRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SupportRoute: SupportRoute,
@@ -1335,6 +1376,7 @@ const rootRouteChildren: RootRouteChildren = {
   WalletRoute: WalletRouteWithChildren,
   ApiChatRoute: ApiChatRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
+  BoutiqueSellerIdRoute: BoutiqueSellerIdRoute,
   ListingsIdRoute: ListingsIdRoute,
   VerifyIdRoute: VerifyIdRoute,
   ApiPublicNotchpayReconcileRoute: ApiPublicNotchpayReconcileRoute,

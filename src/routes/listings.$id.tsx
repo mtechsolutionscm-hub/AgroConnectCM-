@@ -15,6 +15,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { RedirectRoles } from "@/components/redirect-roles";
 import { canShop, type Role } from "@/components/app-nav";
 import { ProductCarousel, productImages } from "@/components/product-carousel";
+import { parseTiers, unitPriceFor } from "@/lib/pricing";
+import { useEffect } from "react";
 
 export const Route = createFileRoute("/listings/$id")({
   staticData: { sitemap: false },
@@ -62,7 +64,9 @@ function ListingDetail() {
   const avg = reviews.length ? reviews.reduce((s: number, r: { rating: number }) => s + r.rating, 0) / reviews.length : 0;
   const max = l?.stock ?? 0;
   const inc = () => setQty((q) => Math.min(max || 999, q + 1));
-  const dec = () => setQty((q) => Math.max(1, q - 1));
+  const moq = (l as any)?.min_order_qty ?? 1;
+  useEffect(() => { setQty((q) => Math.max(q, moq)); }, [moq]);
+  const dec = () => setQty((q) => Math.max(moq, q - 1));
 
   const addToCart = async (): Promise<boolean> => {
     if (!user) { toast.info("Connectez-vous pour commander"); nav({ to: "/auth" }); return false; }
@@ -108,7 +112,9 @@ function ListingDetail() {
 
   if (!l) return <div className="container-app py-16 text-center text-muted-foreground">Chargement…</div>;
 
-  const total = qty * l.price_cfa;
+  const tiers = parseTiers((l as any).price_tiers);
+  const unitPrice = unitPriceFor(l as any, qty);
+  const total = qty * unitPrice;
   const outOfStock = l.stock === 0;
 
   return (
@@ -126,7 +132,7 @@ function ListingDetail() {
           {l.region && (
             <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
               <MapPin className="h-4 w-4" /> {l.region}
-              {seller?.full_name && <span className="ml-2">· Vendeur : {seller.full_name}</span>}
+              {seller?.full_name && <span className="ml-2">· Vendeur : <Link to="/boutique/$sellerId" params={{ sellerId: l.seller_id }} className="text-primary underline">{seller.full_name}</Link></span>}
             </p>
           )}
 
@@ -140,7 +146,18 @@ function ListingDetail() {
           <p className="mt-5 font-display text-4xl font-black text-primary">
             {fcfa(l.price_cfa)} <span className="text-lg text-muted-foreground">/ {l.unit}</span>
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">{l.stock} {l.unit} disponibles</p>
+          <p className="mt-1 text-sm text-muted-foreground">{l.stock} {l.unit} disponibles · Commande minimum : <b>{moq} {l.unit}</b></p>
+          {tiers.length > 0 && (
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[{ min_qty: moq, price_cfa: l.price_cfa }, ...tiers].map((t, k, arr) => (
+                <div key={k} className={`rounded-lg border p-2 text-center ${unitPrice === t.price_cfa && qty >= t.min_qty ? "border-primary bg-primary/5" : "border-border"}`}>
+                  <p className="font-display text-lg font-bold text-primary">{fcfa(t.price_cfa)}</p>
+                  <p className="text-[11px] text-muted-foreground">{arr[k + 1] ? `${t.min_qty}–${arr[k + 1].min_qty - 1}` : `≥ ${t.min_qty}`} {l.unit}</p>
+                </div>
+              ))}
+            </div>
+          )}
+          <Link to="/boutique/$sellerId" params={{ sellerId: l.seller_id }} className="mt-3 inline-flex text-sm font-semibold text-primary hover:underline">🏪 Voir tous les produits de ce vendeur →</Link>
           <p className="mt-4 whitespace-pre-line text-foreground/80">{l.description ?? "Pas de description."}</p>
 
           {/* Quantity + actions */}
@@ -149,7 +166,7 @@ function ListingDetail() {
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium">Quantité</span>
                 <div className="flex items-center gap-2">
-                  <Button variant="outline" size="icon" onClick={dec} disabled={qty <= 1 || outOfStock}>
+                  <Button variant="outline" size="icon" onClick={dec} disabled={qty <= moq || outOfStock}>
                     <Minus className="h-4 w-4" />
                   </Button>
                   <span className="w-10 text-center font-semibold">{qty}</span>

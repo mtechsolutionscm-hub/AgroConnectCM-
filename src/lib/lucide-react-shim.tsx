@@ -79,6 +79,7 @@ export const KeyRound = makeIcon("fa-solid fa-key");
 export const CreditCard = makeIcon("fa-solid fa-credit-card");
 export const Banknote = makeIcon("fa-solid fa-money-bill-wave");
 export const CalendarClock = makeIcon("fa-solid fa-calendar-days");
+export const CalendarDays = makeIcon("fa-solid fa-calendar-days");
 export const Download = makeIcon("fa-solid fa-download");
 export const Share2 = makeIcon("fa-solid fa-share-nodes");
 export const LayoutDashboard = makeIcon("fa-solid fa-table-columns");

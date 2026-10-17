@@ -1,4 +1,4 @@
-import { Leaf, ShoppingBasket, User, Plus, ShoppingCart, Landmark, Bell } from "lucide-react";
+import { Leaf, ShoppingBasket, User, Landmark, Bell, CloudSun, Bot, Package, Wallet } from "lucide-react";
 import {
   MODULES, isModuleAllowed as isAllowedModule,
   BUYER_ROLES, type Role, type ModuleDef,
@@ -56,9 +56,10 @@ export function filterNavForUser(
 
 export const MOBILE_BOTTOM: NavItem[] = [
   { to: "/", label: "Marché", icon: ShoppingBasket },
-  { to: "/sell", label: "Vendre", icon: Plus },
-  { to: "/profil", label: "Profil", icon: User },
-  { to: "/cart", label: "Panier", icon: ShoppingCart },
+  { to: "/alerts", label: "Climat", icon: CloudSun },
+  { to: "/agribot", label: "AgriBot", icon: Bot },
+  { to: "/orders", label: "Commandes", icon: Package },
+  { to: "/wallet", label: "Portefeuille", icon: Wallet },
 ];
 
 export function bottomNavForUser(

@@ -20,12 +20,30 @@ export async function hmacHex(key: string, msg: string) {
   return hex(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg)));
 }
 
+function apayDomain() {
+  return (process.env.APAY_DOMAIN || "agroconnectcm.com").trim().toLowerCase().replace(/\.$/, "");
+}
+async function signHeaders(method: string, path: string, body: string) {
+  const ts = String(Math.floor(Date.now() / 1000));
+  const nonce = crypto.randomUUID().replace(/-/g, "");
+  const domain = apayDomain();
+  const canonical = `${ts}\n${nonce}\n${method}\n/api/public/v1${path}\n${await sha256(body)}\n${domain}`;
+  return {
+    "x-apay-key": process.env.APAY_PUBLIC_KEY ?? "",
+    "x-apay-domain": domain,
+    "x-apay-timestamp": ts,
+    "x-apay-nonce": nonce,
+    "x-apay-signature": await hmacHex(process.env.APAY_HMAC_KEY ?? "", canonical),
+  } as Record<string, string>;
+}
+
 async function token() {
   if (cached && Date.now() < cached.exp - 30_000) return cached.token;
+  const body = JSON.stringify({ key: privateKey() });
   const r = await fetch(`${BASE}/auth/token`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ key: privateKey() }),
+    headers: { "Content-Type": "application/json", ...(await signHeaders("POST", "/auth/token", body)) },
+    body,
   });
   const j: any = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`APAY auth ${r.status}: ${j?.error?.code ?? "error"}`);

@@ -51,7 +51,7 @@ export const requestPayout = createServerFn({ method: "POST" })
         category: "payout",
         status: "pending",
         description: "Demande de retrait Mobile Money",
-        provider: "notchpay_payout",
+        provider: (await import("@/lib/apay.server")).apayConfigured() ? "apay" : "notchpay_payout",
         provider_ref: `payout_${data.wallet_id}_${Date.now()}`,
         metadata: { channel: data.channel, phone: data.phone },
         created_by: userId,
@@ -98,11 +98,11 @@ export const requestPayout = createServerFn({ method: "POST" })
     }
 
     await supabaseAdmin.from("wallet_transactions")
-      .update({ status: "completed", metadata: { channel: data.channel, phone, provider_ref: result.ref, auto: true } })
+      .update({ status: "completed", metadata: { channel: data.channel, phone, provider_ref: result.ref, apay_ref: result.ref, auto: true } })
       .eq("id", holdTx.id);
     const paid = ["complete", "completed", "success", "sent"].includes(result.status);
     await supabaseAdmin.from("payout_requests").update({
-      status: paid ? "paid" : "processing", provider: "notchpay", provider_ref: result.ref,
+      status: paid ? "paid" : "processing", provider: "apay", provider_ref: result.ref,
       admin_note: "Retrait automatique (< 5 000 FCFA)", reviewed_at: new Date().toISOString(),
     }).eq("id", req.id);
 
@@ -117,6 +117,15 @@ const AUTO_PAYOUT_LIMIT = 5000;
 async function sendNotchpayTransfer(p: {
   amount: number; channel: string; phone: string; reference: string; description: string;
 }): Promise<{ ok: true; ref: string | null; status: string } | { ok: false; error: string }> {
+  const apay = await import("@/lib/apay.server");
+  if (apay.apayConfigured()) {
+    try {
+      const phone = p.phone.startsWith("+") ? p.phone : `+237${p.phone.replace(/^237/, "")}`;
+      const r = await apay.apayDisburse({ amount: p.amount, account: phone, channel: apay.apayChannel(p.channel), reference: p.reference, note: p.description });
+      if (!r.ok) return { ok: false, error: String(r.data?.error?.message ?? r.data?.error?.code ?? `APAY ${r.status}`) };
+      return { ok: true, ref: r.data?.reference ?? p.reference, status: String(r.data?.status ?? "pending").toLowerCase() };
+    } catch (e: any) { return { ok: false, error: e?.message || "Erreur APAY" }; }
+  }
   const publicKey = process.env.NOTCHPAY_PUBLIC_KEY;
   const secretKey = process.env.NOTCHPAY_SECRET_KEY;
   if (!publicKey || !secretKey) return { ok: false, error: "NotchPay non configuré" };
@@ -207,37 +216,15 @@ export const decidePayout = createServerFn({ method: "POST" })
       throw new Error("Solde du portefeuille insuffisant pour ce retrait — refusez la demande");
     }
 
-    // Approve → try NotchPay payout, then mark tx completed on success
-    const publicKey = process.env.NOTCHPAY_PUBLIC_KEY;
-    const secretKey = process.env.NOTCHPAY_SECRET_KEY;
+    // Approve → APAY (or NotchPay fallback) payout
     let providerRef: string | null = null;
     let providerStatus: string = "processing";
-
-    if (publicKey && secretKey) {
-      try {
-        const res = await notchpayFetch(`/transfers`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: publicKey,
-            "X-Grant": secretKey,
-          },
-          body: JSON.stringify({
-            amount: req.amount_fcfa,
-            currency: "XAF",
-            channel: req.channel,
-            description: `Retrait AgroConnect ${req.id.slice(0,8)}`,
-            beneficiary: { phone: req.phone },
-            reference: `payout_${req.id}`,
-          }),
-        });
-        const j: any = await res.json().catch(() => ({}));
-        if (res.ok) {
-          providerRef = j?.transfer?.reference ?? j?.reference ?? null;
-          providerStatus = String(j?.transfer?.status ?? j?.status ?? "processing");
-        }
-      } catch { /* leave manual */ }
-    }
+    const sent = await sendNotchpayTransfer({
+      amount: Number(req.amount_fcfa), channel: req.channel, phone: req.phone,
+      reference: `payout_${req.id}`, description: `Retrait AgroConnect ${req.id.slice(0, 8)}`,
+    });
+    if (!sent.ok) throw new Error(`Transfert refusé : ${sent.error}. Rien n'a été débité.`);
+    providerRef = sent.ref; providerStatus = sent.status;
 
     // Mark hold as completed (funds officially leave wallet)
     await supabase.from("wallet_transactions")
@@ -245,7 +232,7 @@ export const decidePayout = createServerFn({ method: "POST" })
         status: "completed",
         metadata: {
           channel: req.channel, phone: req.phone,
-          approved_by: userId, provider_ref: providerRef,
+          approved_by: userId, provider_ref: providerRef, apay_ref: providerRef,
         },
       })
       .eq("id", req.hold_tx_id!);
@@ -253,7 +240,7 @@ export const decidePayout = createServerFn({ method: "POST" })
     await supabase.from("payout_requests")
       .update({
         status: providerStatus === "complete" || providerStatus === "completed" ? "paid" : "processing",
-        provider: "notchpay",
+        provider: "apay",
         provider_ref: providerRef,
         admin_note: data.note ?? null,
         reviewed_by: userId,

@@ -18,7 +18,12 @@ export const Route = createFileRoute("/api/public/notchpay-reconcile")({
         }
         const { sweepPendingNotchpay } = await import("@/lib/notchpay.server");
         const summary = await sweepPendingNotchpay(7);
-        return Response.json({ ok: true, ...summary });
+        // APAY: catch up on missed webhooks, then align every wallet balance with its ledger.
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const apay = await import("@/lib/apay.server");
+        const apaySummary = apay.apayConfigured() ? await apay.reconcileApayPending(supabaseAdmin).catch(() => null) : null;
+        const { data: harmonized } = await supabaseAdmin.rpc("wallet_harmonize");
+        return Response.json({ ok: true, ...summary, apay: apaySummary, wallets_harmonized: harmonized ?? 0 });
       },
     },
   },

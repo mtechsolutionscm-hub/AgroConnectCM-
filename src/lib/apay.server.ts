@@ -78,3 +78,81 @@ export const apayCollect = (p: { amount: number; phone: string; channel: "mtn" |
 export const apayDisburse = (p: { amount: number; account: string; channel: "mtn" | "orange" | "wallet"; reference: string; note?: string }) =>
   apayRequest("POST", "/disbursements", { ...p, currency: "XAF" }, p.reference);
 export const apayStatus = (ref: string) => apayRequest("GET", `/transactions/${encodeURIComponent(ref)}`);
+
+export const apayConfigured = () =>
+  !!((process.env.APAY_PRIVATE_KEY || process.env.STRIPE_LIVE_API_KEY) && process.env.APAY_PUBLIC_KEY && process.env.APAY_HMAC_KEY);
+
+/** "cm.mtn" | "cm.orange" → "mtn" | "orange" */
+export const apayChannel = (c: string): "mtn" | "orange" => (c.includes("orange") ? "orange" : "mtn");
+
+export const APAY_DONE = ["completed", "complete", "success"];
+export const APAY_FAIL = ["failed", "reversed", "canceled", "cancelled", "expired"];
+
+/** Constant-time verification of x-apay-signature-v1 (t=..,v1=..) or legacy x-apay-signature. */
+export async function verifyApayWebhook(raw: string, headers: Headers) {
+  const secret = process.env.APAY_WEBHOOK_SECRET;
+  if (!secret) return false;
+  const eq = (a: string, b: string) => {
+    if (a.length !== b.length) return false;
+    let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return d === 0;
+  };
+  const v1 = headers.get("x-apay-signature-v1");
+  if (v1) {
+    const parts = Object.fromEntries(v1.split(",").map((p) => p.trim().split("=") as [string, string]));
+    const t = Number(parts.t);
+    if (!t || Math.abs(Date.now() / 1000 - t) > 300 || !parts.v1) return false;
+    return eq(await hmacHex(secret, `${parts.t}.${raw}`), parts.v1.toLowerCase());
+  }
+  const legacy = headers.get("x-apay-signature");
+  return !!legacy && eq(await hmacHex(secret, raw), legacy.toLowerCase());
+}
+
+/**
+ * Apply a final APAY status to our wallet ledger (idempotent).
+ * Balance changes happen only through the apply_wallet_tx trigger on status flips.
+ */
+export async function applyApayStatus(admin: any, ref: string, statusRaw: string) {
+  const status = String(statusRaw || "").toLowerCase();
+  const done = APAY_DONE.includes(status), fail = APAY_FAIL.includes(status);
+  if (!done && !fail) return { changed: false };
+  const { data: tx } = await admin.from("wallet_transactions")
+    .select("id, status, direction, category, metadata")
+    .eq("provider", "apay").or(`provider_ref.eq.${ref},metadata->>apay_ref.eq.${ref}`).maybeSingle();
+  if (!tx) return { changed: false };
+  const meta = { ...(tx.metadata ?? {}), apay_status: status };
+  if (tx.direction === "credit") {
+    // top-up: pending → completed / failed
+    if (tx.status !== "pending") return { changed: false };
+    await admin.from("wallet_transactions").update({ status: done ? "completed" : "failed", metadata: meta }).eq("id", tx.id);
+  } else {
+    // payout hold: success keeps the debit; failure refunds (completed/pending → failed)
+    const { data: pr } = await admin.from("payout_requests").select("id,status").eq("hold_tx_id", tx.id).maybeSingle();
+    if (done) {
+      if (tx.status === "pending") await admin.from("wallet_transactions").update({ status: "completed", metadata: meta }).eq("id", tx.id);
+      if (pr && pr.status !== "paid") await admin.from("payout_requests").update({ status: "paid" }).eq("id", pr.id);
+    } else {
+      if (tx.status !== "failed") await admin.from("wallet_transactions").update({ status: "failed", metadata: meta }).eq("id", tx.id);
+      if (pr && pr.status !== "failed") await admin.from("payout_requests").update({ status: "failed", admin_note: `APAY: ${status}` }).eq("id", pr.id);
+    }
+  }
+  return { changed: true };
+}
+
+/** Poll APAY for every non-final APAY transaction (missed webhooks). */
+export async function reconcileApayPending(admin: any) {
+  const since = new Date(Date.now() - 7 * 864e5).toISOString();
+  const { data: rows } = await admin.from("wallet_transactions")
+    .select("provider_ref, metadata, status, direction")
+    .eq("provider", "apay").gte("created_at", since).limit(200);
+  let checked = 0, changed = 0;
+  for (const r of rows ?? []) {
+    const ref = r.metadata?.apay_ref || r.provider_ref;
+    const final = r.metadata?.apay_status && (APAY_DONE.includes(r.metadata.apay_status) || APAY_FAIL.includes(r.metadata.apay_status));
+    if (!ref || final) continue;
+    checked++;
+    const s = await apayStatus(ref).catch(() => null);
+    if (s?.ok && s.data?.status) { const x = await applyApayStatus(admin, ref, s.data.status); if (x.changed) changed++; }
+  }
+  return { checked, changed };
+}

@@ -34,6 +34,35 @@ export const chargeNotchpayTopup = createServerFn({ method: "POST" })
     if (rpcErr) throw new Error(rpcErr.message);
     if (!allowed) throw new Error("Portefeuille inaccessible");
 
+    // APAY first (wallet top-ups); NotchPay direct stays as fallback.
+    const apay = await import("@/lib/apay.server");
+    if (apay.apayConfigured()) {
+      const reference = `wal_${data.wallet_id.slice(0, 8)}_${Date.now()}`;
+      const phone = data.phone.replace(/\s+/g, "");
+      const { error: insErr } = await supabase.from("wallet_transactions").insert({
+        wallet_id: data.wallet_id, direction: "credit", amount_fcfa: data.amount_fcfa,
+        category: "topup", status: "pending", description: data.description ?? "Recharge Mobile Money",
+        provider: "apay", provider_ref: reference, metadata: { channel: data.channel, phone }, created_by: userId,
+      });
+      if (insErr) throw new Error(insErr.message);
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const r = await apay.apayCollect({
+        amount: data.amount_fcfa, phone: phone.startsWith("+") ? phone : `+237${phone.replace(/^237/, "")}`,
+        channel: apay.apayChannel(data.channel), reference, description: "Recharge portefeuille AgroConnect",
+      });
+      if (!r.ok) {
+        await supabaseAdmin.from("wallet_transactions")
+          .update({ status: "failed", metadata: { channel: data.channel, phone, error: r.data?.error ?? r.status } })
+          .eq("provider", "apay").eq("provider_ref", reference);
+        throw new Error(`Recharge refusée (${r.data?.error?.code ?? r.status}). Aucun montant débité.`);
+      }
+      await supabaseAdmin.from("wallet_transactions")
+        .update({ metadata: { channel: data.channel, phone, apay_ref: r.data?.reference ?? reference } })
+        .eq("provider", "apay").eq("provider_ref", reference);
+      return { reference, trx_ref: r.data?.reference ?? reference, status: "pending",
+        message: r.data?.customer_instruction ?? "Confirmez la demande sur votre téléphone." };
+    }
+
     const publicKey = process.env.NOTCHPAY_PUBLIC_KEY;
     const secretKey = process.env.NOTCHPAY_SECRET_KEY;
     if (!publicKey || !secretKey) throw new Error("NotchPay non configuré");

@@ -92,6 +92,13 @@
       "when": 1792201034063,
       "tag": "0012_alibaba_marketplace",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1792202546999,
+      "tag": "0013_wallet_harmonize",
+      "breakpoints": true
     }
   ]
 }

@@ -64,6 +64,7 @@ import { Route as OrdersIndexRouteImport } from './routes/orders.index'
 import { Route as OrdersIdRouteImport } from './routes/orders.$id'
 import { Route as VerifyIdRouteImport } from './routes/verify.$id'
 import { Route as WalletTransactionsRouteImport } from './routes/wallet.transactions'
+import { Route as ApiPublicApayWebhookRouteImport } from './routes/api/public/apay-webhook'
 import { Route as ApiPublicNotchpayReconcileRouteImport } from './routes/api/public/notchpay-reconcile'
 import { Route as ApiPublicNotchpayWebhookRouteImport } from './routes/api/public/notchpay-webhook'
 import { Route as ApiPublicUnsubscribeRouteImport } from './routes/api/public/unsubscribe'
@@ -346,6 +347,11 @@ const WalletTransactionsRoute = WalletTransactionsRouteImport.update({
   path: '/transactions',
   getParentRoute: () => WalletRoute,
 } as any)
+const ApiPublicApayWebhookRoute = ApiPublicApayWebhookRouteImport.update({
+  id: '/api/public/apay-webhook',
+  path: '/api/public/apay-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicNotchpayReconcileRoute =
   ApiPublicNotchpayReconcileRouteImport.update({
     id: '/api/public/notchpay-reconcile',
@@ -435,6 +441,7 @@ export interface FileRoutesByFullPath {
   '/equipements/': typeof EquipementsIndexRoute
   '/jobs/': typeof JobsIndexRoute
   '/orders/': typeof OrdersIndexRoute
+  '/api/public/apay-webhook': typeof ApiPublicApayWebhookRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
@@ -494,6 +501,7 @@ export interface FileRoutesByTo {
   '/equipements': typeof EquipementsIndexRoute
   '/jobs': typeof JobsIndexRoute
   '/orders': typeof OrdersIndexRoute
+  '/api/public/apay-webhook': typeof ApiPublicApayWebhookRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
@@ -558,6 +566,7 @@ export interface FileRoutesById {
   '/equipements/': typeof EquipementsIndexRoute
   '/jobs/': typeof JobsIndexRoute
   '/orders/': typeof OrdersIndexRoute
+  '/api/public/apay-webhook': typeof ApiPublicApayWebhookRoute
   '/api/public/notchpay-reconcile': typeof ApiPublicNotchpayReconcileRoute
   '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
@@ -623,6 +632,7 @@ export interface FileRouteTypes {
     | '/equipements/'
     | '/jobs/'
     | '/orders/'
+    | '/api/public/apay-webhook'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
     | '/api/public/unsubscribe'
@@ -682,6 +692,7 @@ export interface FileRouteTypes {
     | '/equipements'
     | '/jobs'
     | '/orders'
+    | '/api/public/apay-webhook'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
     | '/api/public/unsubscribe'
@@ -745,6 +756,7 @@ export interface FileRouteTypes {
     | '/equipements/'
     | '/jobs/'
     | '/orders/'
+    | '/api/public/apay-webhook'
     | '/api/public/notchpay-reconcile'
     | '/api/public/notchpay-webhook'
     | '/api/public/unsubscribe'
@@ -794,6 +806,7 @@ export interface RootRouteChildren {
   BoutiqueSellerIdRoute: typeof BoutiqueSellerIdRoute
   ListingsIdRoute: typeof ListingsIdRoute
   VerifyIdRoute: typeof VerifyIdRoute
+  ApiPublicApayWebhookRoute: typeof ApiPublicApayWebhookRoute
   ApiPublicNotchpayReconcileRoute: typeof ApiPublicNotchpayReconcileRoute
   ApiPublicNotchpayWebhookRoute: typeof ApiPublicNotchpayWebhookRoute
   ApiPublicUnsubscribeRoute: typeof ApiPublicUnsubscribeRoute
@@ -1188,6 +1201,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WalletTransactionsRouteImport
       parentRoute: typeof WalletRoute
     }
+    '/api/public/apay-webhook': {
+      id: '/api/public/apay-webhook'
+      path: '/api/public/apay-webhook'
+      fullPath: '/api/public/apay-webhook'
+      preLoaderRoute: typeof ApiPublicApayWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/notchpay-reconcile': {
       id: '/api/public/notchpay-reconcile'
       path: '/api/public/notchpay-reconcile'
@@ -1379,6 +1399,7 @@ const rootRouteChildren: RootRouteChildren = {
   BoutiqueSellerIdRoute: BoutiqueSellerIdRoute,
   ListingsIdRoute: ListingsIdRoute,
   VerifyIdRoute: VerifyIdRoute,
+  ApiPublicApayWebhookRoute: ApiPublicApayWebhookRoute,
   ApiPublicNotchpayReconcileRoute: ApiPublicNotchpayReconcileRoute,
   ApiPublicNotchpayWebhookRoute: ApiPublicNotchpayWebhookRoute,
   ApiPublicUnsubscribeRoute: ApiPublicUnsubscribeRoute,

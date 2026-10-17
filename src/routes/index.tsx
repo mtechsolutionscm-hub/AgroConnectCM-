@@ -1,31 +1,31 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { EcoImage } from "@/components/eco-image";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { CATEGORIES, fcfa } from "@/lib/format";
-import { Search, ShoppingBasket, MapPin, Leaf } from "lucide-react";
+import { CATEGORIES } from "@/lib/format";
+import { parseTiers } from "@/lib/pricing";
+import { Search, Leaf, FileText, Tractor, Users, ShieldCheck, Truck, CloudSun } from "lucide-react";
 import { toast } from "sonner";
-import { pickPrimaryImage } from "@/components/product-carousel";
 import { PlatformLiveStats } from "@/components/platform-live-stats";
+import { MarketCard, CATEGORY_ICONS, type MarketListing } from "@/components/market-card";
+
+const TITLE = "AgroConnect — Marché agricole B2B du Cameroun";
+const DESC = "Achetez en gros ou au détail auprès des producteurs et coopératives du Cameroun : prix dégressifs, demandes de devis, paiement sécurisé Mobile Money.";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
-  head: () => ({ meta: [{ title: "AgroConnect — Marché agricole équitable" }] }),
+  head: () => ({
+    meta: [
+      { title: TITLE }, { name: "description", content: DESC },
+      { property: "og:title", content: TITLE }, { property: "og:description", content: DESC },
+      { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Marketplace,
 });
-
-type Listing = {
-  id: string; title: string; description: string | null;
-  category: string; unit: string; price_cfa: number; stock: number;
-  region: string | null; image_url: string | null; image_urls: string[] | null; seller_id: string;
-  cooperative_id: string | null; is_active: boolean;
-};
 
 function Marketplace() {
   const { user, roles } = useAuth();
@@ -42,144 +42,141 @@ function Marketplace() {
       if (q.trim()) query = query.ilike("title", `%${q.trim()}%`);
       const { data, error } = await query;
       if (error) throw error;
-      return (data ?? []) as Listing[];
+      return (data ?? []) as MarketListing[];
     },
   });
 
-  const addToCart = async (l: Listing) => {
+  const { data: rfqCount = 0 } = useQuery({
+    queryKey: ["rfq-open-count"],
+    queryFn: async () => (await supabase.from("rfqs").select("id", { count: "exact", head: true }).eq("status", "open")).count ?? 0,
+  });
+
+  const addToCart = async (l: MarketListing) => {
     if (!user) { toast.info("Connectez-vous pour commander"); return; }
+    const moq = l.min_order_qty ?? 1;
     const { data: existing } = await supabase.from("cart_items").select("id,quantity")
       .eq("user_id", user.id).eq("listing_id", l.id).maybeSingle();
-    if (existing) {
-      await supabase.from("cart_items").update({ quantity: existing.quantity + 1 }).eq("id", existing.id);
-    } else {
-      await supabase.from("cart_items").insert({ user_id: user.id, listing_id: l.id, quantity: 1 });
-    }
-    toast.success("Ajouté au panier");
+    if (existing) await supabase.from("cart_items").update({ quantity: existing.quantity + 1 }).eq("id", existing.id);
+    else await supabase.from("cart_items").insert({ user_id: user.id, listing_id: l.id, quantity: moq });
+    toast.success(moq > 1 && !existing ? `Ajouté au panier (minimum ${moq} ${l.unit})` : "Ajouté au panier");
   };
+
+  const wholesale = listings.filter((l) => parseTiers(l.price_tiers).length > 0);
+  const filtering = !!q.trim() || !!cat;
 
   return (
     <div>
-      {/* Hero — condensé */}
-      <section className="relative overflow-hidden bg-forest text-cream">
-        <div className="absolute inset-0 opacity-20" style={{
-          backgroundImage: "radial-gradient(circle at 20% 20%, oklch(0.72 0.12 155) 0%, transparent 50%), radial-gradient(circle at 80% 60%, oklch(0.72 0.13 80) 0%, transparent 45%)",
-        }} />
-        <div className="container-app relative py-8 md:py-12">
-          <Badge className="bg-leaf/20 text-leaf hover:bg-leaf/25">🌱 Marché agricole</Badge>
-          <h1 className="mt-3 max-w-2xl font-display text-2xl font-black leading-tight md:text-4xl">
-            Producteurs & <span className="text-gold">acheteurs</span>, en direct.
+      {/* Bandeau recherche façon place de marché B2B */}
+      <section className="bg-forest text-cream">
+        <div className="container-app py-6 md:py-10">
+          <h1 className="font-display text-2xl font-black leading-tight md:text-4xl">
+            Le marché agricole <span className="text-gold">en gros</span> du Cameroun
           </h1>
-          <p className="mt-2 max-w-xl text-sm text-cream/80 md:text-base">
-            Prix justes, traçabilité, livraison sécurisée.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button asChild variant="secondary" size="sm" className="bg-cream text-forest hover:bg-cream/90">
-              <Link to="/cooperatives">Coopératives</Link>
-            </Button>
-            <Button asChild size="sm" className="bg-gold text-gold-foreground hover:bg-gold/90">
-              <Link to="/dashboard">Vendre</Link>
-            </Button>
+          <p className="mt-1 text-sm text-cream/80 md:text-base">Producteurs et coopératives vérifiés · prix dégressifs · paiement sécurisé</p>
+          <form onSubmit={(e) => e.preventDefault()} className="mt-4 flex overflow-hidden rounded-xl border-2 border-gold bg-background">
+            <select value={cat ?? ""} onChange={(e) => setCat(e.target.value || null)} aria-label="Catégorie"
+              className="hidden max-w-44 border-r border-border bg-muted px-3 text-sm text-foreground sm:block">
+              <option value="">Toutes catégories</option>
+              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Maïs, cacao, tomate, engrais…"
+              className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm text-foreground outline-none" aria-label="Rechercher un produit" />
+            <button type="submit" className="flex items-center gap-1.5 bg-gold px-4 text-sm font-bold text-gold-foreground">
+              <Search className="h-4 w-4" /><span className="hidden sm:inline">Rechercher</span>
+            </button>
+          </form>
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-cream/80">
+            <span className="flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5" />Paiement sous séquestre</span>
+            <span className="flex items-center gap-1"><Truck className="h-3.5 w-3.5" />Livraison suivie</span>
+            <span className="flex items-center gap-1"><CloudSun className="h-3.5 w-3.5" />Alertes climat ONACC</span>
           </div>
         </div>
       </section>
 
-      {/* Barre de recherche */}
-      <section className="container-app -mt-4 relative z-10">
-        <Card className="p-3 shadow-lift">
-          <div className="flex items-center gap-2">
-            <Search className="ml-1 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Rechercher (maïs, tomate, arachide…)"
-              value={q} onChange={(e) => setQ(e.target.value)} className="border-0 shadow-none focus-visible:ring-0" />
-          </div>
-        </Card>
-      </section>
-
-      {/* Statistiques réelles temps réel */}
-      <section className="container-app mt-4">
-        <PlatformLiveStats showCommissions={isAdmin} />
-      </section>
-
-      {/* Catégories — scroll horizontal (mobile) / wrap (desktop) */}
-      <section className="container-app mt-4">
-        <div className="-mx-4 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
-          <div className="flex gap-2 md:flex-wrap">
-            <button onClick={() => setCat(null)}
-              className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition ${!cat ? "bg-primary text-primary-foreground shadow" : "bg-muted text-muted-foreground hover:bg-accent"}`}>
-              Tout
-            </button>
+      <div className="container-app mt-4 grid gap-4 lg:grid-cols-[220px_1fr]">
+        {/* Catégories : colonne (bureau) */}
+        <aside className="hidden lg:block">
+          <Card className="sticky top-20 p-2">
+            <p className="px-2 py-1.5 text-xs font-bold uppercase text-muted-foreground">Catégories</p>
+            <button onClick={() => setCat(null)} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${!cat ? "bg-primary/10 font-semibold text-primary" : "hover:bg-muted"}`}>🛒 Tout</button>
             {CATEGORIES.map((c) => (
               <button key={c} onClick={() => setCat(c === cat ? null : c)}
-                className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition ${cat === c ? "bg-primary text-primary-foreground shadow" : "bg-muted text-muted-foreground hover:bg-accent"}`}>
-                {c}
+                className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${cat === c ? "bg-primary/10 font-semibold text-primary" : "hover:bg-muted"}`}>
+                <span aria-hidden="true">{CATEGORY_ICONS[c]}</span>{c}
+              </button>
+            ))}
+          </Card>
+        </aside>
+
+        <div className="min-w-0 space-y-5">
+          {/* Catégories : grille d'icônes (mobile/tablette) */}
+          <div className="grid grid-cols-5 gap-2 sm:grid-cols-8 lg:hidden">
+            {CATEGORIES.slice(0, 10).map((c) => (
+              <button key={c} onClick={() => setCat(c === cat ? null : c)}
+                className={`flex flex-col items-center gap-1 rounded-xl p-1.5 text-center ${cat === c ? "bg-primary/10 text-primary" : ""}`}>
+                <span className="grid h-11 w-11 place-items-center rounded-full bg-card text-xl shadow-sm" aria-hidden="true">{CATEGORY_ICONS[c]}</span>
+                <span className="line-clamp-2 text-[10px] font-medium leading-tight">{c}</span>
               </button>
             ))}
           </div>
-        </div>
-      </section>
 
-      {/* Grille produits — 2 col mobile, 3-4 desktop, style marketplace */}
-      <section className="container-app py-6">
-        <h2 className="mb-3 font-display text-xl font-bold md:text-2xl">
-          {cat ? `${cat}` : "Nouvellement ajoutés"}
-        </h2>
-        {isLoading ? (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <Card key={i} className="h-56 animate-pulse bg-muted/50" />
-            ))}
-          </div>
-        ) : listings.length === 0 ? (
-          <Card className="grid place-items-center gap-3 p-10 text-center">
-            <div className="grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary">
-              <Leaf className="h-7 w-7" />
+          {/* Bannières d'action */}
+          {!filtering && (
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Link to="/rfq" className="rounded-2xl bg-gold p-4 text-gold-foreground shadow-sm transition hover:shadow-lift sm:col-span-1">
+                <FileText className="h-6 w-6" />
+                <p className="mt-2 font-display text-lg font-black leading-tight">Demande de devis</p>
+                <p className="text-xs opacity-90">Décrivez votre besoin, les vendeurs vous font une offre. {rfqCount > 0 && `${rfqCount} demande(s) ouverte(s).`}</p>
+              </Link>
+              <Link to="/equipements" className="rounded-2xl bg-primary p-4 text-primary-foreground shadow-sm transition hover:shadow-lift">
+                <Tractor className="h-6 w-6" />
+                <p className="mt-2 font-display text-lg font-black leading-tight">Équipements</p>
+                <p className="text-xs opacity-90">Machines agricoles pour coopératives.</p>
+              </Link>
+              <Link to="/cooperatives" className="rounded-2xl border border-border bg-card p-4 shadow-sm transition hover:shadow-lift">
+                <Users className="h-6 w-6 text-primary" />
+                <p className="mt-2 font-display text-lg font-black leading-tight">Coopératives</p>
+                <p className="text-xs text-muted-foreground">Achetez directement aux groupements.</p>
+              </Link>
             </div>
-            <div>
-              <p className="font-display text-lg font-semibold">Aucune annonce pour l'instant</p>
-              <p className="text-sm text-muted-foreground">Soyez le premier à publier vos produits.</p>
-            </div>
-            <Button asChild><Link to="/dashboard">Publier un produit</Link></Button>
-          </Card>
-        ) : (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-            {listings.map((l) => (
-              <Card key={l.id} className="group overflow-hidden p-0 transition-all hover:-translate-y-0.5 hover:shadow-lift">
-                <Link to="/listings/$id" params={{ id: l.id }} className="block">
-                  <div className="aspect-square overflow-hidden bg-accent">
-                    <EcoImage
-                      src={pickPrimaryImage(l as any)}
-                      alt={l.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                    />
-                  </div>
-                </Link>
-                <div className="p-2.5 md:p-3">
-                  <Link to="/listings/$id" params={{ id: l.id }}
-                    className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold hover:text-primary md:text-base">
-                    {l.title}
-                  </Link>
-                  {l.region && (
-                    <p className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground md:text-xs">
-                      <MapPin className="h-3 w-3" /> {l.region}
-                    </p>
-                  )}
-                  <div className="mt-1.5 flex items-end justify-between gap-1">
-                    <div className="min-w-0">
-                      <p className="truncate font-display text-base font-bold text-primary md:text-lg">{fcfa(l.price_cfa)}</p>
-                      <p className="text-[10px] text-muted-foreground md:text-xs">/ {l.unit}</p>
-                    </div>
-                    <Button size="icon" className="h-8 w-8 shrink-0" onClick={() => addToCart(l)} disabled={l.stock === 0}
-                      aria-label="Ajouter au panier">
-                      <ShoppingBasket className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
+          )}
+
+          {!filtering && <PlatformLiveStats showCommissions={isAdmin} />}
+
+          {!filtering && wholesale.length > 0 && (
+            <section>
+              <h2 className="mb-2 font-display text-lg font-bold md:text-xl">🏷️ Prix de gros</h2>
+              <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
+                {wholesale.slice(0, 10).map((l) => (
+                  <div key={l.id} className="w-40 shrink-0 md:w-48"><MarketCard l={l} onAdd={addToCart} /></div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="pb-6">
+            <h2 className="mb-2 font-display text-lg font-bold md:text-xl">
+              {cat ?? (q.trim() ? `Résultats pour « ${q.trim()} »` : "Nouveautés")}
+            </h2>
+            {isLoading ? (
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+                {Array.from({ length: 8 }).map((_, i) => <Card key={i} className="h-60 animate-pulse bg-muted/50" />)}
+              </div>
+            ) : listings.length === 0 ? (
+              <Card className="grid place-items-center gap-3 p-10 text-center">
+                <div className="grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary"><Leaf className="h-7 w-7" /></div>
+                <p className="font-display text-lg font-semibold">Aucun produit trouvé</p>
+                <p className="text-sm text-muted-foreground">Publiez une demande de devis : les vendeurs vous répondront.</p>
+                <Button asChild><Link to="/rfq">Publier une demande</Link></Button>
               </Card>
-            ))}
-          </div>
-        )}
-      </section>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+                {listings.map((l) => <MarketCard key={l.id} l={l} onAdd={addToCart} />)}
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
     </div>
   );
 }

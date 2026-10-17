@@ -1639,7 +1639,9 @@ export type Database = {
           image_urls: string[]
           is_active: boolean
           livestock_details: Json | null
+          min_order_qty: number
           price_cfa: number
+          price_tiers: Json
           product_catalog_id: string | null
           region: string | null
           region_code: string | null
@@ -1662,7 +1664,9 @@ export type Database = {
           image_urls?: string[]
           is_active?: boolean
           livestock_details?: Json | null
+          min_order_qty?: number
           price_cfa: number
+          price_tiers?: Json
           product_catalog_id?: string | null
           region?: string | null
           region_code?: string | null
@@ -1685,7 +1689,9 @@ export type Database = {
           image_urls?: string[]
           is_active?: boolean
           livestock_details?: Json | null
+          min_order_qty?: number
           price_cfa?: number
+          price_tiers?: Json
           product_catalog_id?: string | null
           region?: string | null
           region_code?: string | null
@@ -2756,6 +2762,86 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      rfq_quotes: {
+        Row: {
+          created_at: string
+          id: string
+          message: string | null
+          price_cfa: number
+          rfq_id: string
+          seller_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message?: string | null
+          price_cfa: number
+          rfq_id: string
+          seller_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string | null
+          price_cfa?: number
+          rfq_id?: string
+          seller_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rfq_quotes_rfq_id_fkey"
+            columns: ["rfq_id"]
+            isOneToOne: false
+            referencedRelation: "rfqs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rfqs: {
+        Row: {
+          buyer_id: string
+          category: string | null
+          created_at: string
+          deadline: string | null
+          details: string | null
+          id: string
+          quantity: number
+          region: string | null
+          status: string
+          target_price_cfa: number | null
+          title: string
+          unit: string
+        }
+        Insert: {
+          buyer_id: string
+          category?: string | null
+          created_at?: string
+          deadline?: string | null
+          details?: string | null
+          id?: string
+          quantity?: number
+          region?: string | null
+          status?: string
+          target_price_cfa?: number | null
+          title: string
+          unit?: string
+        }
+        Update: {
+          buyer_id?: string
+          category?: string | null
+          created_at?: string
+          deadline?: string | null
+          details?: string | null
+          id?: string
+          quantity?: number
+          region?: string | null
+          status?: string
+          target_price_cfa?: number | null
+          title?: string
+          unit?: string
+        }
+        Relationships: []
       }
       role_requests: {
         Row: {

@@ -46,6 +46,8 @@ type ListingForm = {
   is_active: boolean;
   cooperative_id: string;
   livestock_details: LivestockDetails | null;
+  min_order_qty: number;
+  price_tiers: { min_qty: number; price_cfa: number }[];
 };
 
 const emptyForm: ListingForm = {
@@ -54,6 +56,8 @@ const emptyForm: ListingForm = {
   category: CATEGORIES[0],
   unit: "kg",
   price_cfa: 1000,
+  min_order_qty: 1,
+  price_tiers: [],
   stock: 10,
   weight_kg: 1,
   region: "",
@@ -138,6 +142,8 @@ function SellPage() {
       is_active: form.is_active,
       cooperative_id: form.cooperative_id || null,
       livestock_details: isLivestock ? ls : null,
+      min_order_qty: Math.max(1, Number(form.min_order_qty) || 1),
+      price_tiers: form.price_tiers.filter((t) => t.min_qty > 1 && t.price_cfa > 0),
     };
     const { data, error } = await supabase.from("listings").insert(payload).select("id,title,price_cfa").single();
     setSubmitting(false);
@@ -247,6 +253,36 @@ function SellPage() {
                     value={form.price_cfa}
                     onChange={(e) => setForm((f) => ({ ...f, price_cfa: +e.target.value }))}
                   />
+                </div>
+                <div>
+                  <Label htmlFor="moq">Commande minimum</Label>
+                  <Input
+                    id="moq" type="number" min={1}
+                    value={form.min_order_qty}
+                    onChange={(e) => setForm((f) => ({ ...f, min_order_qty: +e.target.value }))}
+                  />
+                </div>
+                <div className="sm:col-span-2 space-y-2">
+                  <Label>Prix dégressifs (gros volumes)</Label>
+                  {form.price_tiers.map((t, k) => (
+                    <div key={k} className="flex items-center gap-2 text-sm">
+                      <span className="shrink-0">Dès</span>
+                      <Input type="number" min={2} value={t.min_qty} aria-label="Quantité minimum du palier"
+                        onChange={(e) => setForm((f) => ({ ...f, price_tiers: f.price_tiers.map((x, j) => j === k ? { ...x, min_qty: +e.target.value } : x) }))} />
+                      <span className="shrink-0">unités :</span>
+                      <Input type="number" min={1} value={t.price_cfa} aria-label="Prix du palier"
+                        onChange={(e) => setForm((f) => ({ ...f, price_tiers: f.price_tiers.map((x, j) => j === k ? { ...x, price_cfa: +e.target.value } : x) }))} />
+                      <span className="shrink-0">FCFA</span>
+                      <Button type="button" variant="ghost" size="sm"
+                        onClick={() => setForm((f) => ({ ...f, price_tiers: f.price_tiers.filter((_, j) => j !== k) }))}>✕</Button>
+                    </div>
+                  ))}
+                  {form.price_tiers.length < 3 && (
+                    <Button type="button" variant="outline" size="sm"
+                      onClick={() => setForm((f) => ({ ...f, price_tiers: [...f.price_tiers, { min_qty: 10, price_cfa: Math.round(f.price_cfa * 0.95) }] }))}>
+                      + Ajouter un palier
+                    </Button>
+                  )}
                 </div>
                 <div>
                   <Label htmlFor="stock">Quantité disponible *</Label>

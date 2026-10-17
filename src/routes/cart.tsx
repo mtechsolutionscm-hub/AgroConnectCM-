@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { unitPriceFor } from "@/lib/pricing";
 import { EcoImage } from "@/components/eco-image";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/cart")({
 
 type CartRow = {
   id: string; quantity: number; listing_id: string;
-  listings: { id: string; title: string; price_cfa: number; unit: string; image_url: string | null; stock: number; weight_kg: number | null } | null;
+  listings: { id: string; title: string; price_cfa: number; price_tiers?: unknown; min_order_qty?: number; unit: string; image_url: string | null; stock: number; weight_kg: number | null } | null;
 };
 
 function CartPage() {
@@ -35,7 +36,7 @@ function CartPage() {
     enabled: !!user,
     queryFn: async () => {
       const { data, error } = await supabase.from("cart_items")
-        .select("id, quantity, listing_id, listings(id, title, price_cfa, unit, image_url, stock, weight_kg)")
+        .select("id, quantity, listing_id, listings(id, title, price_cfa, price_tiers, min_order_qty, unit, image_url, stock, weight_kg)")
         .eq("user_id", user!.id);
       if (error) throw error;
       return (data ?? []) as unknown as CartRow[];
@@ -51,7 +52,7 @@ function CartPage() {
     },
   });
 
-  const total = items.reduce((s, i) => s + i.quantity * (i.listings?.price_cfa ?? 0), 0);
+  const total = items.reduce((s, i) => s + i.quantity * unitPriceFor(i.listings, i.quantity), 0);
   const totalWeight = items.reduce((s, i) => s + i.quantity * Number(i.listings?.weight_kg ?? 1), 0);
   const deliveryQuote = agencies.length
     ? Math.min(...agencies.map((a) => pickTierFee(a.fee_tiers, totalWeight) ?? Number(a.base_fee_fcfa ?? 0)))
@@ -104,7 +105,7 @@ function CartPage() {
                     <div className="flex-1">
                       <p className="font-medium">{i.listings?.title ?? "—"}</p>
                       <p className="text-xs text-muted-foreground">
-                        {fcfa(i.listings?.price_cfa ?? 0)}/{i.listings?.unit} · {fmtWeight(w)}/unité
+                        {fcfa(unitPriceFor(i.listings, i.quantity))}/{i.listings?.unit} · {fmtWeight(w)}/unité
                       </p>
                       <div className="mt-2 flex items-center gap-2">
                         <Button variant="outline" size="sm" onClick={() => setQty(i.id, i.quantity - 1)}>−</Button>
@@ -113,7 +114,7 @@ function CartPage() {
                         <Button variant="ghost" size="icon" onClick={() => remove(i.id)}><Trash2 className="h-4 w-4" /></Button>
                       </div>
                     </div>
-                    <p className="font-display text-lg font-bold">{fcfa(i.quantity * (i.listings?.price_cfa ?? 0))}</p>
+                    <p className="font-display text-lg font-bold">{fcfa(i.quantity * unitPriceFor(i.listings, i.quantity))}</p>
                   </li>
                 );
               })}

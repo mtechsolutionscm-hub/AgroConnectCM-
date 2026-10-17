@@ -3036,6 +3036,30 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_reconciliation_log: {
+        Row: {
+          balance_after: number
+          balance_before: number
+          created_at: string
+          id: string
+          wallet_id: string
+        }
+        Insert: {
+          balance_after: number
+          balance_before: number
+          created_at?: string
+          id?: string
+          wallet_id: string
+        }
+        Update: {
+          balance_after?: number
+          balance_before?: number
+          created_at?: string
+          id?: string
+          wallet_id?: string
+        }
+        Relationships: []
+      }
       wallet_transactions: {
         Row: {
           amount_fcfa: number
@@ -3269,6 +3293,7 @@ export type Database = {
         Returns: undefined
       }
       tontine_payout: { Args: { _tontine: string }; Returns: string }
+      wallet_harmonize: { Args: never; Returns: number }
     }
     Enums: {
       agency_approval_status: "pending" | "approved" | "rejected"

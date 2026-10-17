@@ -37,11 +37,13 @@ export async function apayRequest(method: "GET" | "POST", path: string, payload?
   const body = payload === undefined ? "" : JSON.stringify(payload);
   const ts = String(Math.floor(Date.now() / 1000));
   const nonce = crypto.randomUUID().replace(/-/g, "");
-  const canonical = `${ts}\n${nonce}\n${method}\n/api/public/v1${path}\n${await sha256(body)}`;
+  const domain = (process.env.APAY_DOMAIN || "agroconnectcm.com").trim().toLowerCase().replace(/\.$/, "");
+  const canonical = `${ts}\n${nonce}\n${method}\n/api/public/v1${path}\n${await sha256(body)}\n${domain}`;
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     Authorization: `Bearer ${await token()}`,
     "x-apay-key": process.env.APAY_PUBLIC_KEY ?? "",
+    "x-apay-domain": domain,
     "x-apay-timestamp": ts,
     "x-apay-nonce": nonce,
     "x-apay-signature": await hmacHex(process.env.APAY_HMAC_KEY ?? "", canonical),

@@ -294,7 +294,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {/* Mobile bottom nav — Marché, Vendre, Profil, Panier, Plus */}
         <nav
-          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border/60 bg-forest text-cream shadow-[0_-4px_20px_rgba(0,0,0,0.15)] lg:hidden"
+          className={`fixed inset-x-0 bottom-0 z-30 grid ${bottomItems.length >= 5 ? "grid-cols-6" : "grid-cols-4"} border-t border-border/60 bg-forest text-cream shadow-lift lg:hidden`}
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
           aria-label="Navigation principale"
         >

@@ -13,6 +13,8 @@ import {
   type Role, type NavItem,
 } from "@/components/app-nav";
 import { ModuleGate } from "@/components/module-gate";
+import { useEcoMode } from "@/hooks/use-eco-mode";
+import { Leaf } from "lucide-react";
 
 function isActive(pathname: string, to: string) {
   if (to === "/") return pathname === "/";
@@ -21,6 +23,7 @@ function isActive(pathname: string, to: string) {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const commissionPct = useCommissionPct();
+  const { eco, toggle: toggleEco } = useEcoMode();
   const { user, roles: authRoles, signOut } = useAuth();
   const { location } = useRouterState();
   const router = useRouter();
@@ -176,6 +179,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
 
           <div className="ml-auto flex items-center gap-1">
+            <button
+              type="button"
+              onClick={toggleEco}
+              aria-pressed={eco}
+              title={eco ? "Mode éco-données activé : photos chargées à la demande" : "Activer le mode éco-données"}
+              className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold ${eco ? "bg-leaf text-forest" : "hover:bg-white/10"}`}
+            >
+              <Leaf className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Éco</span>
+            </button>
             {user ? (
               <>
                 <Link to="/notifications" className="relative rounded-lg p-2 hover:bg-white/10" aria-label="Notifications">

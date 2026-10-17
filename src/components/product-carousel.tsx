@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EcoImage } from "@/components/eco-image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import placeholder from "@/assets/placeholder-produce.jpg";
 
@@ -22,7 +23,7 @@ export function ProductCarousel({ images, alt }: { images: string[]; alt: string
   return (
     <div className="space-y-2">
       <div className="relative aspect-square overflow-hidden rounded-2xl bg-accent shadow-lg">
-        <img src={list[i]} alt={alt} className="h-full w-full object-cover" />
+        <EcoImage src={list[i]} alt={alt} className="h-full w-full object-cover" />
         {list.length > 1 && (
           <>
             <button
@@ -51,7 +52,7 @@ export function ProductCarousel({ images, alt }: { images: string[]; alt: string
               }`}
               aria-label={`Voir photo ${k + 1}`}
             >
-              <img src={src} alt="" className="h-full w-full object-cover" />
+              <EcoImage icon="" src={src} alt="" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

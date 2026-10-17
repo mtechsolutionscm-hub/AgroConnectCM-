@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { EcoImage } from "@/components/eco-image";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -130,7 +131,7 @@ export function Grid({ items }: { items: Equip[] }) {
         <Link key={e.id} to="/equipements/$id" params={{ id: e.id }}>
           <Card className="h-full overflow-hidden transition hover:shadow-md">
             <div className="flex aspect-[4/3] items-center justify-center bg-muted">
-              {equipImg(e) ? <img src={equipImg(e)} alt={e.name} loading="lazy" className="h-full w-full object-contain p-2" />
+              {equipImg(e) ? <EcoImage icon="⚙️" src={equipImg(e)} alt={e.name} loading="lazy" className="h-full w-full object-contain p-2" />
                 : <div className="text-center text-muted-foreground"><div className="text-4xl opacity-50">{EQUIP_CATEGORIES.find((c) => c.id === e.category)?.icon ?? "⚙️"}</div><div className="mt-1 text-[10px]">Photo à venir</div></div>}
             </div>
             <div className="p-3">

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { EcoImage } from "@/components/eco-image";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -145,7 +146,7 @@ function Marketplace() {
               <Card key={l.id} className="group overflow-hidden p-0 transition-all hover:-translate-y-0.5 hover:shadow-lift">
                 <Link to="/listings/$id" params={{ id: l.id }} className="block">
                   <div className="aspect-square overflow-hidden bg-accent">
-                    <img
+                    <EcoImage
                       src={pickPrimaryImage(l as any)}
                       alt={l.title}
                       loading="lazy"

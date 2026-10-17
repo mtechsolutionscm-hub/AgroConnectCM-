@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { EcoImage } from "@/components/eco-image";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -98,7 +99,7 @@ function CartPage() {
                 return (
                   <li key={i.id} className="flex gap-3 py-4">
                     <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg bg-accent">
-                      {i.listings?.image_url ? <img src={i.listings.image_url} className="h-full w-full object-cover" alt="" /> : "🌾"}
+                      {i.listings?.image_url ? <EcoImage src={i.listings.image_url} className="h-full w-full object-cover" alt="" /> : "🌾"}
                     </div>
                     <div className="flex-1">
                       <p className="font-medium">{i.listings?.title ?? "—"}</p>

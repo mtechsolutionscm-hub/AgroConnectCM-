@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { EcoImage } from "@/components/eco-image";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -64,11 +65,11 @@ function Detail() {
       <div className="mt-4 grid gap-8 md:grid-cols-2">
         <div>
           <div className="flex aspect-square items-center justify-center rounded-lg border bg-muted">
-            {images[img] ? <img src={images[img]} alt={e.name} className="h-full w-full object-contain p-4" /> : <span className="text-7xl opacity-30">⚙️</span>}
+            {images[img] ? <EcoImage icon="⚙️" src={images[img]} alt={e.name} className="h-full w-full object-contain p-4" /> : <span className="text-7xl opacity-30">⚙️</span>}
           </div>
           {images.length > 1 && <div className="mt-2 flex gap-2">{images.map((u, i) => (
             <button key={u} onClick={() => setImg(i)} className={`h-16 w-16 rounded border ${i === img ? "border-primary" : ""}`}>
-              <img src={u} alt="" className="h-full w-full object-contain" /></button>))}</div>}
+              <EcoImage icon="" src={u} alt="" className="h-full w-full object-contain" /></button>))}</div>}
         </div>
         <div>
           <Badge variant="outline" className="border-primary/30 text-primary">{catLabel(e.category)}</Badge>

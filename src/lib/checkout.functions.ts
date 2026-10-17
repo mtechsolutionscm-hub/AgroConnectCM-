@@ -1,4 +1,5 @@
 import { notchpayFetch } from "@/lib/notchpay-fetch";
+import { unitPriceFor } from "@/lib/pricing";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -98,7 +99,7 @@ export const checkoutOrder = createServerFn({ method: "POST" })
     // 1. Load cart
     const { data: cart, error: cartErr } = await supabase
       .from("cart_items")
-      .select("id, quantity, listing_id, listings(id, title, price_cfa, seller_id, cooperative_id, stock, weight_kg)")
+      .select("id, quantity, listing_id, listings(id, title, price_cfa, price_tiers, min_order_qty, seller_id, cooperative_id, stock, weight_kg)")
       .eq("user_id", userId);
     if (cartErr) throw new Error(cartErr.message);
     if (!cart || cart.length === 0) throw new Error("Panier vide");
@@ -136,8 +137,12 @@ export const checkoutOrder = createServerFn({ method: "POST" })
     const sellerRegime: "cooperative" | "individuel" = coopId ? "cooperative" : "individuel";
 
 
+    for (const c of cart as any[]) {
+      const moq = c.listings?.min_order_qty ?? 1;
+      if (c.quantity < moq) throw new Error(`Commande minimum pour « ${c.listings?.title} » : ${moq}`);
+    }
     const subtotal = cart.reduce(
-      (s: number, c: any) => s + c.quantity * (c.listings?.price_cfa ?? 0),
+      (s: number, c: any) => s + c.quantity * unitPriceFor(c.listings, c.quantity),
       0,
     );
     if (subtotal <= 0) throw new Error("Sous-total invalide");
@@ -229,7 +234,7 @@ export const checkoutOrder = createServerFn({ method: "POST" })
       order_id: order.id,
       listing_id: c.listing_id,
       quantity: c.quantity,
-      unit_price_cfa: c.listings.price_cfa,
+      unit_price_cfa: unitPriceFor(c.listings, c.quantity),
       title_snapshot: c.listings.title,
     }));
     await supabase.from("order_items").insert(items);

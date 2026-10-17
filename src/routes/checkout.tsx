@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { unitPriceFor } from "@/lib/pricing";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -47,13 +48,13 @@ function CheckoutPage() {
     enabled: !!user,
     queryFn: async () => {
       const { data } = await supabase.from("cart_items")
-        .select("id, quantity, listing_id, listings(id, title, price_cfa, region, seller_id, cooperative_id, weight_kg)")
+        .select("id, quantity, listing_id, listings(id, title, price_cfa, price_tiers, region, seller_id, cooperative_id, weight_kg)")
         .eq("user_id", user!.id);
       return (data ?? []) as any[];
     },
   });
   const subtotal = useMemo(
-    () => cart.reduce((s, c) => s + c.quantity * (c.listings?.price_cfa ?? 0), 0),
+    () => cart.reduce((s, c) => s + c.quantity * unitPriceFor(c.listings, c.quantity), 0),
     [cart],
   );
   const totalWeight = useMemo(
@@ -328,7 +329,7 @@ function CheckoutPage() {
             {cart.map((c) => (
               <li key={c.id} className="flex justify-between gap-2 py-2">
                 <span className="truncate">{c.listings?.title} × {c.quantity}</span>
-                <span className="shrink-0 font-medium">{fcfa(c.quantity * c.listings.price_cfa)}</span>
+                <span className="shrink-0 font-medium">{fcfa(c.quantity * unitPriceFor(c.listings, c.quantity))}</span>
               </li>
             ))}
           </ul>

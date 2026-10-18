@@ -12,8 +12,8 @@ import { toast } from "sonner";
 import { PlatformLiveStats } from "@/components/platform-live-stats";
 import { MarketCard, CATEGORY_ICONS, type MarketListing } from "@/components/market-card";
 
-const TITLE = "AgroConnect — Marché agricole B2B du Cameroun";
-const DESC = "Achetez en gros ou au détail auprès des producteurs et coopératives du Cameroun : prix dégressifs, demandes de devis, paiement sécurisé Mobile Money.";
+const TITLE = "AgroConnect — Marché agricole du Cameroun et de la CEMAC";
+const DESC = "Achetez et vendez des produits agricoles au Cameroun et en zone CEMAC : producteurs, coopératives, prix de gros, devis, paiement Mobile Money MTN et Orange, emplois agricoles.";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -22,7 +22,23 @@ export const Route = createFileRoute("/")({
       { title: TITLE }, { name: "description", content: DESC },
       { property: "og:title", content: TITLE }, { property: "og:description", content: DESC },
       { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:url", content: "https://agroconnectcm.com/" },
+      { property: "og:locale", content: "fr_CM" },
+      { name: "geo.region", content: "CM" },
     ],
+    links: [{ rel: "canonical", href: "https://agroconnectcm.com/" }],
+    scripts: [{
+      type: "application/ld+json",
+      children: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        name: "AgroConnect",
+        url: "https://agroconnectcm.com",
+        description: DESC,
+        areaServed: ["Cameroun", "Gabon", "Congo", "Tchad", "République centrafricaine", "Guinée équatoriale"].map((n) => ({ "@type": "Country", name: n })),
+        address: { "@type": "PostalAddress", addressCountry: "CM" },
+      }),
+    }],
   }),
   component: Marketplace,
 });

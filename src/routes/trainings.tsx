@@ -43,7 +43,8 @@ function TrainingsPage() {
     },
   });
 
-  const enrolledIds = new Set((myEnrollments as { module_id: string }[]).map((e) => e.module_id));
+  const enrollStatus = new Map((myEnrollments as { module_id: string; status: string }[]).map((e) => [e.module_id, e.status]));
+  const enrolledIds = new Set(enrollStatus.keys());
 
   const create = async () => {
     if (!user) return;
@@ -112,7 +113,7 @@ function TrainingsPage() {
                 {m.content_url && <TrainingPlayer url={m.content_url} title={m.title} />}
                 <div className="mt-3 flex gap-2">
                   {user && (enrolledIds.has(m.id) ? (
-                    <Button size="sm" variant="secondary" disabled><CheckCircle2 className="mr-1 h-4 w-4" />Inscrit</Button>
+                    <Button size="sm" variant="secondary" disabled><CheckCircle2 className="mr-1 h-4 w-4" />{enrollStatus.get(m.id) === "approved" ? "Inscription validée" : enrollStatus.get(m.id) === "rejected" ? "Inscription refusée" : "En attente de validation"}</Button>
                   ) : (
                     <Button size="sm" onClick={() => enroll(m.id)}>S'inscrire</Button>
                   ))}

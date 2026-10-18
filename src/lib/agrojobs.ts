@@ -43,6 +43,7 @@ export type Job = {
   deadline: string | null; how_to_apply: string | null; require_cv: boolean; require_cover_letter: boolean;
   salary_cfa: number | null; status: "open" | "closed"; moderation_status: string; views: number;
   category: string; created_at: string;
+  custom_questions?: JobQuestion[]; scoring_criteria?: Criterion[]; positions?: number | null;
 };
 export type Recruiter = {
   user_id: string; org_name: string; org_type: string; description: string | null; website: string | null;

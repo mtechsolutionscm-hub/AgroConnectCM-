@@ -56,3 +56,45 @@ export async function openDoc(path: string) {
   if (error || !data) throw new Error(error?.message ?? "Document introuvable");
   window.open(data.signedUrl, "_blank");
 }
+
+export type JobQuestion = { id: string; label: string };
+export type Criterion = { id: string; label: string; weight: number };
+
+/** Questions spécifiques du recrutement des points focaux (cahier §7.1). */
+export const FOCAL_QUESTIONS: JobQuestion[] = [
+  { id: "zone", label: "Région de candidature, département et commune de résidence" },
+  { id: "reseau_local", label: "Connaissance des producteurs, coopératives et GIC de la région" },
+  { id: "experience", label: "Expérience dans le développement agricole, la vente ou la mobilisation communautaire" },
+  { id: "numerique", label: "Maîtrise d'un smartphone et des outils numériques" },
+  { id: "disponibilite", label: "Disponibilité et capacité à se déplacer dans la zone concernée" },
+  { id: "reseau_pro", label: "Réseau professionnel et expérience pertinente" },
+];
+/** Grille d'évaluation indicative (cahier §7.2) — total 100 %. */
+export const FOCAL_CRITERIA: Criterion[] = [
+  { id: "mobilisation", label: "Capacité à mobiliser les acteurs", weight: 25 },
+  { id: "agri_regionale", label: "Connaissance de l'agriculture régionale", weight: 20 },
+  { id: "commercial", label: "Compétences commerciales et de négociation", weight: 20 },
+  { id: "numerique", label: "Maîtrise des outils numériques", weight: 15 },
+  { id: "reporting", label: "Organisation et capacité de reporting", weight: 10 },
+  { id: "motivation", label: "Motivation et disponibilité", weight: 10 },
+];
+
+/** Score pondéré sur 100 : chaque critère est noté de 0 à 10. */
+export function weightedScore(criteria: Criterion[], scores: Record<string, number>): number | null {
+  const rated = criteria.filter((c) => typeof scores[c.id] === "number");
+  if (!rated.length) return null;
+  const total = criteria.reduce((s, c) => s + c.weight, 0) || 100;
+  const pts = criteria.reduce((s, c) => s + (Math.min(10, Math.max(0, scores[c.id] ?? 0)) / 10) * c.weight, 0);
+  return Math.round((pts / total) * 1000) / 10;
+}
+
+export const toLines = (items: { label: string }[]) => items.map((i) => i.label).join("\n");
+export const parseQuestions = (txt: string): JobQuestion[] =>
+  txt.split("\n").map((l) => l.trim()).filter(Boolean).map((label, i) => ({ id: `q${i + 1}`, label }));
+/** Format « Libellé | 25 » par ligne. */
+export const parseCriteria = (txt: string): Criterion[] =>
+  txt.split("\n").map((l) => l.trim()).filter(Boolean).map((l, i) => {
+    const [label, w] = l.split("|").map((x) => x.trim());
+    return { id: `c${i + 1}`, label, weight: Number(w) || 0 };
+  });
+export const criteriaLines = (c: Criterion[]) => c.map((x) => `${x.label} | ${x.weight}`).join("\n");

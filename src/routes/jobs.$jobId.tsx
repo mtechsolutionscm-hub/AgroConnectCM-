@@ -115,6 +115,8 @@ function ApplyForm({ job, onDone }: { job: Job; onDone: () => void }) {
   const [cv, setCv] = useState<File | null>(null);
   const [letter, setLetter] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const questions = job.custom_questions ?? [];
+  const [answers, setAnswers] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!user) return;
@@ -135,11 +137,12 @@ function ApplyForm({ job, onDone }: { job: Job; onDone: () => void }) {
     if (!f.full_name || !f.email) return toast.error("Nom et e-mail requis");
     if (job.require_cv && !cv) return toast.error("Le CV est requis pour cette offre");
     if (job.require_cover_letter && !letter) return toast.error("La lettre de motivation est requise");
+    if (questions.some((q) => !answers[q.id]?.trim())) return toast.error("Répondez à toutes les questions de l'offre");
     setBusy(true);
     try {
       const cv_path = cv ? await upload(cv, "cv") : null;
       const cover_letter_path = letter ? await upload(letter, "lettre") : null;
-      const { error } = await supabase.from("job_applications").insert({ job_id: job.id, applicant_id: user!.id, ...f, cv_path, cover_letter_path });
+      const { error } = await supabase.from("job_applications").insert({ job_id: job.id, applicant_id: user!.id, ...f, cv_path, cover_letter_path, answers });
       if (error) throw error;
       toast.success("Candidature envoyée");
       onDone();
@@ -158,6 +161,10 @@ function ApplyForm({ job, onDone }: { job: Job; onDone: () => void }) {
       <div><Label>Téléphone</Label><Input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
       <div><Label>CV (PDF, Word){job.require_cv ? " *" : ""}</Label><Input type="file" accept=".pdf,.doc,.docx,image/*" onChange={(e) => setCv(e.target.files?.[0] ?? null)} /></div>
       <div><Label>Lettre de motivation{job.require_cover_letter ? " *" : ""}</Label><Input type="file" accept=".pdf,.doc,.docx,image/*" onChange={(e) => setLetter(e.target.files?.[0] ?? null)} /></div>
+      {questions.map((q) => (
+        <div key={q.id}><Label>{q.label} *</Label><Textarea rows={2} value={answers[q.id] ?? ""} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} /></div>
+      ))}
+      <p className="text-xs text-muted-foreground">Aucun frais de candidature n'est demandé. Vos documents restent privés : seuls le recruteur et AgroConnect y ont accès.</p>
       <div><Label>Message au recruteur</Label><Textarea value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} /></div>
       <Button className="w-full" disabled={busy} onClick={submit}>{busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Envoyer ma candidature</Button>
     </Card>

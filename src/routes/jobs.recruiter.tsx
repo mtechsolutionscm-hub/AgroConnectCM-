@@ -11,10 +11,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Pencil, FileText, Users, Building2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { exportXlsx } from "@/lib/spreadsheet";
 import { dateShort } from "@/lib/format";
 import {
   REGIONS, SECTORS, CONTRACTS, OPPORTUNITY_TYPES, EXPERIENCE, ORG_TYPES, STAGES, selectCls, openDoc, orgLabel, isExpired,
-  type Job, type Recruiter,
+  FOCAL_QUESTIONS, FOCAL_CRITERIA, toLines, parseQuestions, parseCriteria, criteriaLines, weightedScore, applicationNumber, stageLabel,
+  type Job, type Criterion, type JobQuestion, type Recruiter,
 } from "@/lib/agrojobs";
 
 export const Route = createFileRoute("/jobs/recruiter")({
@@ -35,7 +37,7 @@ export const Route = createFileRoute("/jobs/recruiter")({
 const emptyJob = {
   title: "", description: "", missions: "", profile_sought: "", skills: "", experience_level: "", contract_type: "",
   opportunity_type: "emploi", sector: "", region: "", location: "", deadline: "", how_to_apply: "",
-  require_cv: true, require_cover_letter: false, salary_cfa: "",
+  require_cv: true, require_cover_letter: false, salary_cfa: "", questions: "", criteria: "", positions: "",
 };
 
 function RecruiterSpace() {
@@ -74,20 +76,27 @@ function RecruiterSpace() {
       opportunity_type: j.opportunity_type, sector: j.sector ?? "", region: j.region ?? "", location: j.location ?? "",
       deadline: j.deadline ?? "", how_to_apply: j.how_to_apply ?? "", require_cv: j.require_cv,
       require_cover_letter: j.require_cover_letter, salary_cfa: j.salary_cfa ? String(j.salary_cfa) : "",
+      questions: toLines(j.custom_questions ?? []), criteria: criteriaLines(j.scoring_criteria ?? []),
+      positions: j.positions ? String(j.positions) : "",
     } : emptyJob);
   };
 
   const save = async () => {
     if (!form.title.trim() || !form.description.trim()) return toast.error("Intitulé et description requis");
+    const { questions: _q, criteria: _c, ...base } = form;
     const row = {
-      ...form,
+      ...base,
       skills: form.skills.split(",").map((s) => s.trim()).filter(Boolean),
       salary_cfa: form.salary_cfa ? +form.salary_cfa : null,
       deadline: form.deadline || null,
       category: form.sector || "agriculture",
       experience_level: form.experience_level || null, contract_type: form.contract_type || null,
       sector: form.sector || null, region: form.region || null,
+      custom_questions: parseQuestions(form.questions), scoring_criteria: parseCriteria(form.criteria),
+      positions: form.positions ? +form.positions : null,
     };
+    const crit = parseCriteria(form.criteria);
+    if (crit.length && crit.reduce((t, c) => t + c.weight, 0) !== 100) return toast.error("La grille d'évaluation doit totaliser 100 %");
     const { error } = editing === "new"
       ? await supabase.from("jobs").insert({ ...row, poster_id: user.id, moderation_status: "pending" })
       : await supabase.from("jobs").update(row).eq("id", editing!);
@@ -143,6 +152,10 @@ function RecruiterSpace() {
           <div className="sm:col-span-2"><Label>Modalités de candidature</Label><Textarea rows={2} value={form.how_to_apply} onChange={set("how_to_apply")} /></div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.require_cv} onChange={(e) => setForm({ ...form, require_cv: e.target.checked })} />CV obligatoire</label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.require_cover_letter} onChange={(e) => setForm({ ...form, require_cover_letter: e.target.checked })} />Lettre de motivation obligatoire</label>
+          <div><Label>Nombre de postes</Label><Input type="number" min={1} value={form.positions} onChange={(e) => setForm({ ...form, positions: e.target.value })} /></div>
+          <div className="flex items-end"><Button type="button" variant="outline" size="sm" onClick={() => setForm({ ...form, questions: toLines(FOCAL_QUESTIONS), criteria: criteriaLines(FOCAL_CRITERIA) })}>Utiliser le modèle « Points focaux »</Button></div>
+          <div className="sm:col-span-2"><Label>Questions aux candidats (une par ligne)</Label><Textarea rows={4} value={form.questions} onChange={(e) => setForm({ ...form, questions: e.target.value })} /></div>
+          <div className="sm:col-span-2"><Label>Grille d'évaluation (« Critère | pondération », total 100)</Label><Textarea rows={4} value={form.criteria} onChange={(e) => setForm({ ...form, criteria: e.target.value })} /></div>
           <p className="text-xs text-muted-foreground sm:col-span-2">Si la collaboration repose sur des commissions, précisez qu'il ne s'agit pas d'un emploi salarié et indiquez le taux et les conditions de versement. Aucun frais de candidature ne peut être demandé.</p>
           <div className="flex gap-2 sm:col-span-2"><Button onClick={save}>{editing === "new" ? "Soumettre l'offre pour validation" : "Enregistrer"}</Button><Button variant="ghost" onClick={() => setEditing(null)}>Annuler</Button></div>
         </Card>
@@ -178,10 +191,26 @@ function RecruiterSpace() {
 
       {selected && (
         <Card className="p-4">
-          <h2 className="mb-3 font-display text-lg font-bold">Candidatures — {data.jobs.find((j) => j.id === selected)?.title}</h2>
-          {!apps.length ? <p className="text-sm text-muted-foreground">Aucune candidature reçue.</p> : (
-            <ul className="divide-y">{apps.map((a) => <AppRow key={a.id} a={a} onChange={refresh} />)}</ul>
-          )}
+          {(() => {
+            const job = data.jobs.find((j) => j.id === selected)!;
+            const sorted = [...(apps as unknown as App[])].sort((x, y) => (y.total_score ?? -1) - (x.total_score ?? -1));
+            const exportApps = () => exportXlsx(sorted.map((a) => ({
+              "N° candidature": applicationNumber(a.id, a.created_at), Nom: a.full_name ?? "", "E-mail": a.email ?? "", Téléphone: a.phone ?? "",
+              Statut: stageLabel(a.pipeline_stage), "Score /100": a.total_score ?? "", Reçue: dateShort(a.created_at),
+              ...Object.fromEntries((job.custom_questions ?? []).map((q) => [q.label, a.answers?.[q.id] ?? ""])),
+              ...Object.fromEntries((job.scoring_criteria ?? []).map((c) => [`${c.label} (/10)`, a.scores?.[c.id] ?? ""])),
+              "Note interne": a.recruiter_note ?? "",
+            })), `candidatures-${job.title.slice(0, 30)}.xlsx`, "Candidatures");
+            return (<>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold">Candidatures — {job.title}</h2>
+                {!!sorted.length && <Button size="sm" variant="outline" onClick={exportApps}>Exporter en Excel</Button>}
+              </div>
+              {!sorted.length ? <p className="text-sm text-muted-foreground">Aucune candidature reçue.</p> : (
+                <ul className="divide-y">{sorted.map((a) => <AppRow key={a.id} a={a} job={job} onChange={refresh} />)}</ul>
+              )}
+            </>);
+          })()}
         </Card>
       )}
 
@@ -190,12 +219,16 @@ function RecruiterSpace() {
   );
 }
 
-type App = { id: string; full_name: string | null; email: string | null; phone: string | null; message: string | null; cv_path: string | null; cover_letter_path: string | null; pipeline_stage: string; recruiter_note: string | null; created_at: string };
+type App = { id: string; full_name: string | null; email: string | null; phone: string | null; message: string | null; cv_path: string | null; cover_letter_path: string | null; pipeline_stage: string; recruiter_note: string | null; created_at: string; answers?: Record<string, string>; scores?: Record<string, number>; total_score?: number | null };
 
-function AppRow({ a, onChange }: { a: App; onChange: () => void }) {
+function AppRow({ a, job, onChange }: { a: App; job: Job; onChange: () => void }) {
   const [note, setNote] = useState(a.recruiter_note ?? "");
+  const criteria: Criterion[] = job.scoring_criteria ?? [];
+  const questions: JobQuestion[] = job.custom_questions ?? [];
+  const [scores, setScores] = useState<Record<string, number>>(a.scores ?? {});
+  const live = weightedScore(criteria, scores);
   const update = async (patch: Partial<App>) => {
-    const { error } = await supabase.from("job_applications").update(patch).eq("id", a.id);
+    const { error } = await supabase.from("job_applications").update(patch as never).eq("id", a.id);
     if (error) return toast.error(error.message);
     toast.success("Candidature mise à jour");
     onChange();
@@ -204,7 +237,7 @@ function AppRow({ a, onChange }: { a: App; onChange: () => void }) {
   return (
     <li className="space-y-2 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><p className="font-medium">{a.full_name ?? "Candidat"}</p><p className="text-xs text-muted-foreground">{a.email} · {a.phone} · {dateShort(a.created_at)}</p></div>
+        <div><p className="font-medium">{a.full_name ?? "Candidat"} <span className="text-xs text-muted-foreground">{applicationNumber(a.id, a.created_at)}</span>{a.total_score != null && <Badge className="ml-2">{a.total_score}/100</Badge>}</p><p className="text-xs text-muted-foreground">{a.email} · {a.phone} · {dateShort(a.created_at)}</p></div>
         <div className="flex items-center gap-1">
           {a.cv_path && <Button size="sm" variant="outline" onClick={() => open(a.cv_path!)}><FileText className="mr-1 h-3 w-3" />CV</Button>}
           {a.cover_letter_path && <Button size="sm" variant="outline" onClick={() => open(a.cover_letter_path!)}><FileText className="mr-1 h-3 w-3" />Lettre</Button>}
@@ -212,6 +245,19 @@ function AppRow({ a, onChange }: { a: App; onChange: () => void }) {
         </div>
       </div>
       {a.message && <p className="rounded bg-muted p-2 text-sm">{a.message}</p>}
+      {questions.length > 0 && (
+        <dl className="space-y-1 rounded border p-2 text-sm">{questions.map((q) => <div key={q.id}><dt className="text-xs font-semibold text-muted-foreground">{q.label}</dt><dd>{a.answers?.[q.id] || "—"}</dd></div>)}</dl>
+      )}
+      {criteria.length > 0 && (
+        <div className="rounded border p-2">
+          <p className="mb-1 text-xs font-semibold text-muted-foreground">Grille d'évaluation (note de 0 à 10 par critère) — confidentielle</p>
+          <div className="grid gap-1 sm:grid-cols-2">{criteria.map((c) => (
+            <label key={c.id} className="flex items-center justify-between gap-2 text-sm"><span>{c.label} <span className="text-xs text-muted-foreground">({c.weight} %)</span></span>
+              <Input type="number" min={0} max={10} className="h-8 w-16" value={scores[c.id] ?? ""} onChange={(e) => { const v = e.target.value; const n = { ...scores }; if (v === "") delete n[c.id]; else n[c.id] = Math.min(10, Math.max(0, +v)); setScores(n); }} /></label>
+          ))}</div>
+          <div className="mt-2 flex items-center justify-between"><span className="text-sm font-bold">Score : {live ?? "—"}/100</span><Button size="sm" variant="ghost" onClick={() => update({ scores, total_score: live })}>Enregistrer la note</Button></div>
+        </div>
+      )}
       <div className="flex gap-2"><Input placeholder="Note interne" value={note} onChange={(e) => setNote(e.target.value)} /><Button size="sm" variant="ghost" onClick={() => update({ recruiter_note: note })}>Enregistrer</Button></div>
     </li>
   );
@@ -258,25 +304,48 @@ function AdminPanel() {
     queryKey: ["agrojobs-admin"],
     queryFn: async () => {
       const [jobs, orgs, apps] = await Promise.all([
-        supabase.from("jobs").select("id,title,poster_id,status,moderation_status,views,created_at").order("created_at", { ascending: false }).limit(200),
+        supabase.from("jobs").select("id,title,poster_id,status,moderation_status,views,created_at,region,sector,deadline").order("created_at", { ascending: false }).limit(200),
         supabase.from("recruiter_profiles").select("*").order("created_at", { ascending: false }),
-        supabase.from("job_applications").select("id", { count: "exact", head: true }),
+        supabase.from("job_applications").select("id,job_id,pipeline_stage,created_at,stage_changed_at").limit(5000),
       ]);
-      return { jobs: jobs.data ?? [], orgs: (orgs.data ?? []) as Recruiter[], appCount: apps.count ?? 0 };
+      const appRows = apps.data ?? [];
+      return { jobs: jobs.data ?? [], orgs: (orgs.data ?? []) as Recruiter[], appCount: appRows.length, apps: appRows };
     },
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["agrojobs-admin"] });
   if (!data) return null;
   const orgName = new Map(data.orgs.map((o) => [o.user_id, o.org_name]));
+  const jobById = new Map(data.jobs.map((j) => [j.id, j]));
+  const tally = (key: "region" | "sector") => {
+    const m = new Map<string, number>();
+    data.apps.forEach((a) => { const k = jobById.get(a.job_id)?.[key] || "Non précisé"; m.set(k, (m.get(k) ?? 0) + 1); });
+    return [...m.entries()].sort((x, y) => y[1] - x[1]);
+  };
+  const hired = data.apps.filter((a) => a.pipeline_stage === "retenu");
+  const delays = hired.filter((a) => a.stage_changed_at).map((a) => (new Date(a.stage_changed_at!).getTime() - new Date(a.created_at).getTime()) / 86400000);
+  const avgDelay = delays.length ? Math.round(delays.reduce((x, y) => x + y, 0) / delays.length) : null;
+  const openJobs = data.jobs.filter((j) => j.status === "open" && j.moderation_status === "approved" && !isExpired(j));
+  const expired = data.jobs.filter((j) => isExpired(j)).length;
+  const pending = data.jobs.filter((j) => j.moderation_status === "pending").length;
   const mod = async (id: string, moderation_status: string) => { await supabase.from("jobs").update({ moderation_status }).eq("id", id); refresh(); };
   const org = async (id: string, patch: Partial<Recruiter>) => { const { error } = await supabase.from("recruiter_profiles").update(patch).eq("user_id", id); if (error) toast.error(error.message); refresh(); };
 
   return (
     <Card className="space-y-4 border-gold/40 p-4">
       <h2 className="flex items-center gap-2 font-display text-lg font-bold"><ShieldCheck className="h-5 w-5" />Administration AgroJobs</h2>
-      <div className="grid gap-3 sm:grid-cols-4">
-        {[["Organisations", data.orgs.length], ["Offres", data.jobs.length], ["Offres ouvertes", data.jobs.filter((j) => j.status === "open").length], ["Candidatures", data.appCount]].map(([l, v]) => (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[["Offres publiées", data.jobs.length], ["Offres ouvertes", openJobs.length], ["À valider", pending], ["Offres expirées", expired],
+          ["Candidatures reçues", data.appCount], ["Recrutements finalisés", hired.length], ["Délai moyen de recrutement", avgDelay == null ? "—" : `${avgDelay} j`], ["Recruteurs vérifiés", `${data.orgs.filter((o) => o.is_verified).length}/${data.orgs.length}`]].map(([l, v]) => (
           <div key={l as string} className="rounded border p-3"><p className="text-xs text-muted-foreground">{l}</p><p className="font-display text-xl font-bold">{v}</p></div>
+        ))}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {([["Candidatures par région", tally("region")], ["Candidatures par domaine", tally("sector")]] as const).map(([t, rows]) => (
+          <div key={t} className="rounded border p-3"><h3 className="mb-2 text-sm font-bold">{t}</h3>
+            {!rows.length ? <p className="text-xs text-muted-foreground">Aucune donnée</p> : rows.map(([k, v]) => (
+              <div key={k} className="mb-1 text-xs"><div className="flex justify-between"><span>{k}</span><span className="font-bold">{v}</span></div>
+                <div className="h-1.5 rounded bg-muted"><div className="h-1.5 rounded bg-primary" style={{ width: `${(v / (data.appCount || 1)) * 100}%` }} /></div></div>
+            ))}</div>
         ))}
       </div>
       <div>
@@ -286,7 +355,7 @@ function AdminPanel() {
             <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
               <span><Link to="/jobs/$jobId" params={{ jobId: j.id }} className="font-medium hover:underline">{j.title}</Link> <span className="text-xs text-muted-foreground">· {orgName.get(j.poster_id) ?? "—"} · {j.views} vues</span></span>
               <span className="flex items-center gap-1">
-                <Badge variant="outline">{j.moderation_status}</Badge>
+                <Badge variant={j.moderation_status === "pending" ? "default" : "outline"}>{({ pending: "À valider", approved: "Publiée", rejected: "Retirée", paused: "Désactivée" } as Record<string, string>)[j.moderation_status] ?? j.moderation_status}</Badge>
                 {j.moderation_status !== "approved" && <Button size="sm" variant="ghost" onClick={() => mod(j.id, "approved")}>Approuver</Button>}
                 {j.moderation_status !== "rejected" && <Button size="sm" variant="ghost" onClick={() => mod(j.id, "rejected")}>Retirer</Button>}
               </span>

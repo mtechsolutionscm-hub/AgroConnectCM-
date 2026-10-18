@@ -1462,6 +1462,7 @@ export type Database = {
       }
       job_applications: {
         Row: {
+          answers: Json
           applicant_id: string
           cover_letter_path: string | null
           created_at: string
@@ -1474,10 +1475,14 @@ export type Database = {
           phone: string | null
           pipeline_stage: string
           recruiter_note: string | null
+          scores: Json
+          stage_changed_at: string | null
           status: Database["public"]["Enums"]["application_status"]
+          total_score: number | null
           updated_at: string
         }
         Insert: {
+          answers?: Json
           applicant_id: string
           cover_letter_path?: string | null
           created_at?: string
@@ -1490,10 +1495,14 @@ export type Database = {
           phone?: string | null
           pipeline_stage?: string
           recruiter_note?: string | null
+          scores?: Json
+          stage_changed_at?: string | null
           status?: Database["public"]["Enums"]["application_status"]
+          total_score?: number | null
           updated_at?: string
         }
         Update: {
+          answers?: Json
           applicant_id?: string
           cover_letter_path?: string | null
           created_at?: string
@@ -1506,7 +1515,10 @@ export type Database = {
           phone?: string | null
           pipeline_stage?: string
           recruiter_note?: string | null
+          scores?: Json
+          stage_changed_at?: string | null
           status?: Database["public"]["Enums"]["application_status"]
+          total_score?: number | null
           updated_at?: string
         }
         Relationships: [
@@ -1550,6 +1562,7 @@ export type Database = {
           category: string
           contract_type: string | null
           created_at: string
+          custom_questions: Json
           deadline: string | null
           description: string | null
           experience_level: string | null
@@ -1559,12 +1572,14 @@ export type Database = {
           missions: string | null
           moderation_status: string
           opportunity_type: string
+          positions: number | null
           poster_id: string
           profile_sought: string | null
           region: string | null
           require_cover_letter: boolean
           require_cv: boolean
           salary_cfa: number | null
+          scoring_criteria: Json
           sector: string | null
           skills: string[]
           status: Database["public"]["Enums"]["job_status"]
@@ -1576,6 +1591,7 @@ export type Database = {
           category?: string
           contract_type?: string | null
           created_at?: string
+          custom_questions?: Json
           deadline?: string | null
           description?: string | null
           experience_level?: string | null
@@ -1585,12 +1601,14 @@ export type Database = {
           missions?: string | null
           moderation_status?: string
           opportunity_type?: string
+          positions?: number | null
           poster_id: string
           profile_sought?: string | null
           region?: string | null
           require_cover_letter?: boolean
           require_cv?: boolean
           salary_cfa?: number | null
+          scoring_criteria?: Json
           sector?: string | null
           skills?: string[]
           status?: Database["public"]["Enums"]["job_status"]
@@ -1602,6 +1620,7 @@ export type Database = {
           category?: string
           contract_type?: string | null
           created_at?: string
+          custom_questions?: Json
           deadline?: string | null
           description?: string | null
           experience_level?: string | null
@@ -1611,12 +1630,14 @@ export type Database = {
           missions?: string | null
           moderation_status?: string
           opportunity_type?: string
+          positions?: number | null
           poster_id?: string
           profile_sought?: string | null
           region?: string | null
           require_cover_letter?: boolean
           require_cv?: boolean
           salary_cfa?: number | null
+          scoring_criteria?: Json
           sector?: string | null
           skills?: string[]
           status?: Database["public"]["Enums"]["job_status"]

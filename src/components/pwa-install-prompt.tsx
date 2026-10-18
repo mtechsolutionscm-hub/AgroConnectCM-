@@ -13,6 +13,10 @@ function isAndroid() {
   return /Android/i.test(window.navigator.userAgent);
 }
 
+function isIOS() {
+  return /iPhone|iPad|iPod/i.test(window.navigator.userAgent);
+}
+
 function isStandalone() {
   return window.matchMedia("(display-mode: standalone)").matches ||
     Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone);
@@ -32,7 +36,7 @@ export function PwaInstallPrompt() {
   const [showHelp, setShowHelp] = useState(false);
 
   useEffect(() => {
-    if (!isAndroid() || isStandalone() || recentlyDismissed()) return;
+    if (!(isAndroid() || isIOS()) || isStandalone() || recentlyDismissed()) return;
 
     const onBeforeInstallPrompt = (event: Event) => {
       event.preventDefault();
@@ -84,7 +88,9 @@ export function PwaInstallPrompt() {
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold">Installer AgroConnect</p>
           <p className="text-xs text-muted-foreground">
-            {showHelp ? "Ouvrez le menu Chrome ⋮ puis choisissez Installer l'application." : "Accès rapide depuis votre téléphone Android."}
+            {isIOS()
+              ? (showHelp ? "Dans Safari, touchez Partager ⬆️ puis « Sur l'écran d'accueil »." : "Ajoutez l'app sur votre iPhone en 2 gestes.")
+              : (showHelp ? "Ouvrez le menu Chrome ⋮ puis choisissez Installer l'application." : "Accès rapide depuis votre téléphone Android.")}
           </p>
         </div>
         <Button type="button" size="sm" onClick={install}>{installEvent ? "Installer" : "Voir"}</Button>

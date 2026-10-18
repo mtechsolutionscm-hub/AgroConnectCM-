@@ -133,8 +133,15 @@ export function AdminJobApplications() {
         {filtered.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div className="min-w-0 flex-1">
-              <p className="font-medium">{a.full_name || "Sans nom"} <Badge variant="secondary" className="ml-2">{stageLabel(a.pipeline_stage)}</Badge>
-                {a.total_score != null && <Badge variant="outline" className="ml-1">{a.total_score}/100</Badge>}</p>
+              <p className="font-medium">
+                <button type="button" onClick={() => setCandidate(a.applicant_id)}
+                  className="font-medium text-primary underline decoration-dotted underline-offset-4 transition-colors hover:text-primary/80"
+                  title="Voir toutes les informations du candidat">
+                  {a.full_name || "Sans nom"}
+                </button>
+                <Badge variant="secondary" className="ml-2">{stageLabel(a.pipeline_stage)}</Badge>
+                {a.total_score != null && <Badge variant="outline" className="ml-1">{a.total_score}/100</Badge>}
+              </p>
               <p className="text-xs text-muted-foreground">{applicationNumber(a.id, a.created_at)} · {jobs.get(a.job_id)?.title ?? "Offre supprimée"} · {new Date(a.created_at).toLocaleDateString("fr-FR")}</p>
               <p className="text-xs text-muted-foreground">{[a.email, a.phone].filter(Boolean).join(" · ")} · {a.cv_path ? "CV ✓" : "sans CV"} · {a.cover_letter_path ? "Lettre ✓" : "sans lettre"}</p>
             </div>

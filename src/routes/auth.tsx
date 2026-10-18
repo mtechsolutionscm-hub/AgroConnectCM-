@@ -135,6 +135,10 @@ function AuthPage() {
         <Button type="button" variant="outline" className="w-full" onClick={google} disabled={busy}>
           Continuer avec Google
         </Button>
+        <p className="mt-2 text-center text-[11px] leading-snug text-muted-foreground">
+          Si la page Google affiche « connexion non sécurisée » ou ne s'ouvre pas, votre réseau mobile bloque ce service :
+          passez en Wi‑Fi, désactivez VPN/bloqueur, ou utilisez simplement votre email ci‑dessous.
+        </p>
         <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground">
           <div className="h-px flex-1 bg-border" /> ou <div className="h-px flex-1 bg-border" />
         </div>

@@ -304,25 +304,48 @@ function AdminPanel() {
     queryKey: ["agrojobs-admin"],
     queryFn: async () => {
       const [jobs, orgs, apps] = await Promise.all([
-        supabase.from("jobs").select("id,title,poster_id,status,moderation_status,views,created_at").order("created_at", { ascending: false }).limit(200),
+        supabase.from("jobs").select("id,title,poster_id,status,moderation_status,views,created_at,region,sector,deadline").order("created_at", { ascending: false }).limit(200),
         supabase.from("recruiter_profiles").select("*").order("created_at", { ascending: false }),
-        supabase.from("job_applications").select("id", { count: "exact", head: true }),
+        supabase.from("job_applications").select("id,job_id,pipeline_stage,created_at,stage_changed_at").limit(5000),
       ]);
-      return { jobs: jobs.data ?? [], orgs: (orgs.data ?? []) as Recruiter[], appCount: apps.count ?? 0 };
+      const appRows = apps.data ?? [];
+      return { jobs: jobs.data ?? [], orgs: (orgs.data ?? []) as Recruiter[], appCount: appRows.length, apps: appRows };
     },
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["agrojobs-admin"] });
   if (!data) return null;
   const orgName = new Map(data.orgs.map((o) => [o.user_id, o.org_name]));
+  const jobById = new Map(data.jobs.map((j) => [j.id, j]));
+  const tally = (key: "region" | "sector") => {
+    const m = new Map<string, number>();
+    data.apps.forEach((a) => { const k = jobById.get(a.job_id)?.[key] || "Non précisé"; m.set(k, (m.get(k) ?? 0) + 1); });
+    return [...m.entries()].sort((x, y) => y[1] - x[1]);
+  };
+  const hired = data.apps.filter((a) => a.pipeline_stage === "retenu");
+  const delays = hired.filter((a) => a.stage_changed_at).map((a) => (new Date(a.stage_changed_at!).getTime() - new Date(a.created_at).getTime()) / 86400000);
+  const avgDelay = delays.length ? Math.round(delays.reduce((x, y) => x + y, 0) / delays.length) : null;
+  const openJobs = data.jobs.filter((j) => j.status === "open" && j.moderation_status === "approved" && !isExpired(j));
+  const expired = data.jobs.filter((j) => isExpired(j)).length;
+  const pending = data.jobs.filter((j) => j.moderation_status === "pending").length;
   const mod = async (id: string, moderation_status: string) => { await supabase.from("jobs").update({ moderation_status }).eq("id", id); refresh(); };
   const org = async (id: string, patch: Partial<Recruiter>) => { const { error } = await supabase.from("recruiter_profiles").update(patch).eq("user_id", id); if (error) toast.error(error.message); refresh(); };
 
   return (
     <Card className="space-y-4 border-gold/40 p-4">
       <h2 className="flex items-center gap-2 font-display text-lg font-bold"><ShieldCheck className="h-5 w-5" />Administration AgroJobs</h2>
-      <div className="grid gap-3 sm:grid-cols-4">
-        {[["Organisations", data.orgs.length], ["Offres", data.jobs.length], ["Offres ouvertes", data.jobs.filter((j) => j.status === "open").length], ["Candidatures", data.appCount]].map(([l, v]) => (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[["Offres publiées", data.jobs.length], ["Offres ouvertes", openJobs.length], ["À valider", pending], ["Offres expirées", expired],
+          ["Candidatures reçues", data.appCount], ["Recrutements finalisés", hired.length], ["Délai moyen de recrutement", avgDelay == null ? "—" : `${avgDelay} j`], ["Recruteurs vérifiés", `${data.orgs.filter((o) => o.is_verified).length}/${data.orgs.length}`]].map(([l, v]) => (
           <div key={l as string} className="rounded border p-3"><p className="text-xs text-muted-foreground">{l}</p><p className="font-display text-xl font-bold">{v}</p></div>
+        ))}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {([["Candidatures par région", tally("region")], ["Candidatures par domaine", tally("sector")]] as const).map(([t, rows]) => (
+          <div key={t} className="rounded border p-3"><h3 className="mb-2 text-sm font-bold">{t}</h3>
+            {!rows.length ? <p className="text-xs text-muted-foreground">Aucune donnée</p> : rows.map(([k, v]) => (
+              <div key={k} className="mb-1 text-xs"><div className="flex justify-between"><span>{k}</span><span className="font-bold">{v}</span></div>
+                <div className="h-1.5 rounded bg-muted"><div className="h-1.5 rounded bg-primary" style={{ width: `${(v / (data.appCount || 1)) * 100}%` }} /></div></div>
+            ))}</div>
         ))}
       </div>
       <div>
@@ -332,7 +355,7 @@ function AdminPanel() {
             <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
               <span><Link to="/jobs/$jobId" params={{ jobId: j.id }} className="font-medium hover:underline">{j.title}</Link> <span className="text-xs text-muted-foreground">· {orgName.get(j.poster_id) ?? "—"} · {j.views} vues</span></span>
               <span className="flex items-center gap-1">
-                <Badge variant="outline">{j.moderation_status}</Badge>
+                <Badge variant={j.moderation_status === "pending" ? "default" : "outline"}>{({ pending: "À valider", approved: "Publiée", rejected: "Retirée", paused: "Désactivée" } as Record<string, string>)[j.moderation_status] ?? j.moderation_status}</Badge>
                 {j.moderation_status !== "approved" && <Button size="sm" variant="ghost" onClick={() => mod(j.id, "approved")}>Approuver</Button>}
                 {j.moderation_status !== "rejected" && <Button size="sm" variant="ghost" onClick={() => mod(j.id, "rejected")}>Retirer</Button>}
               </span>

@@ -1,22 +1,35 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export const REGIONS = ["Adamaoua", "Centre", "Est", "Extrême-Nord", "Littoral", "Nord", "Nord-Ouest", "Ouest", "Sud", "Sud-Ouest"];
-export const SECTORS = ["Production agricole", "Élevage", "Pêche & aquaculture", "Transformation", "Commerce & distribution", "Logistique", "Agro-numérique", "Finance agricole", "Recherche & conseil", "Environnement", "Administration"];
-export const CONTRACTS = ["CDI", "CDD", "Stage", "Consultance", "Saisonnier", "Temps partiel", "Bénévolat"];
+export const SECTORS = [
+  "Agriculture et production végétale", "Élevage et production animale", "Coopératives et organisations paysannes",
+  "Transformation agroalimentaire", "Commercialisation et distribution", "Logistique et transport agricole",
+  "Environnement et économie verte", "Numérique agricole et innovation", "Gestion de projets et développement rural",
+  "Administration, comptabilité et communication",
+];
+export const CONTRACTS = ["CDI", "CDD", "Stage", "Apprentissage", "Consultance", "Prestation", "Commission commerciale", "Saisonnier", "Temps partiel", "Bénévolat"];
 export const OPPORTUNITY_TYPES = [
-  { v: "emploi", l: "Emploi" }, { v: "stage", l: "Stage" }, { v: "consultance", l: "Consultance" },
-  { v: "formation", l: "Formation / bourse" }, { v: "volontariat", l: "Volontariat" },
+  { v: "emploi", l: "Offre d'emploi" }, { v: "stage", l: "Stage / formation" },
+  { v: "appel", l: "Appel à candidatures" }, { v: "mission", l: "Mission / prestation" },
+  { v: "commercial", l: "Opportunité commerciale" },
+  { v: "consultance", l: "Consultance" }, { v: "formation", l: "Formation / bourse" }, { v: "volontariat", l: "Volontariat" },
 ];
 export const EXPERIENCE = ["Débutant (0-1 an)", "Junior (1-3 ans)", "Confirmé (3-5 ans)", "Senior (5+ ans)"];
 export const ORG_TYPES = [
   { v: "entreprise", l: "Entreprise" }, { v: "ong", l: "ONG" }, { v: "cooperative", l: "Coopérative" },
-  { v: "projet", l: "Projet / programme" }, { v: "institution", l: "Institution publique" },
+  { v: "gic", l: "GIC" }, { v: "projet", l: "Projet / programme" }, { v: "institution", l: "Institution publique" },
   { v: "partenaire", l: "Partenaire au développement" }, { v: "autre", l: "Autre" },
 ];
+/** Statuts de sélection (cahier de structuration, §6). Les anciennes valeurs sont conservées. */
 export const STAGES = [
-  { v: "nouveau", l: "Nouvelle" }, { v: "preselection", l: "Présélectionnée" }, { v: "entretien", l: "Entretien" },
-  { v: "retenu", l: "Retenue" }, { v: "rejete", l: "Non retenue" },
+  { v: "nouveau", l: "Reçue" }, { v: "a_verifier", l: "À vérifier" }, { v: "incomplete", l: "Incomplète" },
+  { v: "preselection", l: "Présélectionnée" }, { v: "entretien", l: "Entretien prévu" },
+  { v: "evaluation", l: "En évaluation" }, { v: "retenu", l: "Retenue" },
+  { v: "attente", l: "Liste d'attente" }, { v: "rejete", l: "Non retenue" },
 ];
+/** Numéro de candidature lisible, dérivé de l'identifiant. */
+export const applicationNumber = (id: string, createdAt?: string) =>
+  `AJ-${(createdAt ?? "").slice(0, 4) || "2026"}-${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 export const stageLabel = (v: string) => STAGES.find((s) => s.v === v)?.l ?? v;
 export const oppLabel = (v: string) => OPPORTUNITY_TYPES.find((s) => s.v === v)?.l ?? v;
 export const orgLabel = (v: string) => ORG_TYPES.find((s) => s.v === v)?.l ?? v;

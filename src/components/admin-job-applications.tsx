@@ -22,7 +22,9 @@ type JobRow = { id: string; title: string; custom_questions: { id: string; label
 const BUCKET = "job-documents";
 const fileName = (p: string) => p.split("/").pop() ?? p;
 const isPdf = (p: string) => /\.pdf$/i.test(p);
-const isImg = (p: string) => /\.(png|jpe?g|webp|gif)$/i.test(p);
+const isImg = (p: string) => /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(p);
+const isText = (p: string) => /\.(txt|csv|md)$/i.test(p);
+const isOffice = (p: string) => /\.(docx?|xlsx?|pptx?|odt|ods|odp|rtf)$/i.test(p);
 
 async function signed(path: string, seconds: number, download = false) {
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, seconds, download ? { download: fileName(path) } : undefined);
@@ -195,8 +197,10 @@ export function AdminJobApplications() {
           {preview && <>
             <DialogHeader><DialogTitle className="truncate">{fileName(preview.path)}</DialogTitle></DialogHeader>
             {isImg(preview.path) ? <img src={preview.url} alt={fileName(preview.path)} className="max-h-[75vh] w-full object-contain" />
-              : isPdf(preview.path) ? <iframe src={preview.url} title="Document" className="h-[75vh] w-full rounded-md border" />
+              : isPdf(preview.path) || isText(preview.path) ? <iframe src={preview.url} title="Document" className="h-[75vh] w-full rounded-md border bg-background" />
+              : isOffice(preview.path) ? <iframe src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(preview.url)}`} title="Document" className="h-[75vh] w-full rounded-md border" />
               : <iframe src={`https://docs.google.com/gview?embedded=1&url=${encodeURIComponent(preview.url)}`} title="Document" className="h-[75vh] w-full rounded-md border" />}
+            <p className="text-xs text-muted-foreground">Si l'aperçu reste vide, utilisez « Ouvrir dans un nouvel onglet » ou « Télécharger ».</p>
             <div className="flex gap-2">
               <Button size="sm" variant="outline" onClick={() => window.open(preview.url, "_blank")}>Ouvrir dans un nouvel onglet</Button>
               <Button size="sm" variant="ghost" onClick={() => download(preview.path)}><Download className="mr-1 h-4 w-4" />Télécharger</Button>

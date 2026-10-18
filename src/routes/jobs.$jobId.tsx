@@ -159,8 +159,8 @@ function ApplyForm({ job, onDone }: { job: Job; onDone: () => void }) {
       <div><Label>Nom complet</Label><Input value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></div>
       <div><Label>E-mail</Label><Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
       <div><Label>Téléphone</Label><Input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
-      <div><Label>CV (PDF, Word){job.require_cv ? " *" : ""}</Label><Input type="file" accept=".pdf,.doc,.docx,image/*" onChange={(e) => setCv(e.target.files?.[0] ?? null)} /></div>
-      <div><Label>Lettre de motivation{job.require_cover_letter ? " *" : ""}</Label><Input type="file" accept=".pdf,.doc,.docx,image/*" onChange={(e) => setLetter(e.target.files?.[0] ?? null)} /></div>
+      <div><Label>CV (PDF, Word, ODT, image){job.require_cv ? " *" : ""}</Label><Input type="file" accept=".pdf,.doc,.docx,.odt,.rtf,.txt,image/*" onChange={(e) => setCv(e.target.files?.[0] ?? null)} /></div>
+      <div><Label>Lettre de motivation{job.require_cover_letter ? " *" : ""}</Label><Input type="file" accept=".pdf,.doc,.docx,.odt,.rtf,.txt,image/*" onChange={(e) => setLetter(e.target.files?.[0] ?? null)} /></div>
       {questions.map((q) => (
         <div key={q.id}><Label>{q.label} *</Label><Textarea rows={2} value={answers[q.id] ?? ""} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} /></div>
       ))}

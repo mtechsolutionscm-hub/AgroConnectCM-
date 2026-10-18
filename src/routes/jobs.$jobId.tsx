@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Building2, MapPin, CalendarClock, Loader2, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { dateShort, fcfa } from "@/lib/format";
-import { oppLabel, orgLabel, stageLabel, isExpired, type Job, type Recruiter } from "@/lib/agrojobs";
+import { oppLabel, orgLabel, stageLabel, isExpired, applicationNumber, type Job, type Recruiter } from "@/lib/agrojobs";
 
 export const Route = createFileRoute("/jobs/$jobId")({
   staticData: { sitemap: false },
@@ -94,7 +94,7 @@ function JobDetail() {
       </Card>
       <div>
         {mine ? (
-          <Card className="p-5"><CheckCircle2 className="h-6 w-6 text-primary" /><p className="mt-2 font-bold">Vous avez postulé le {dateShort(mine.created_at)}</p><p className="text-sm text-muted-foreground">Statut : {stageLabel(mine.pipeline_stage)}</p><Link to="/jobs/me" className="mt-2 inline-block text-sm text-primary underline">Suivre mes candidatures</Link></Card>
+          <Card className="p-5"><CheckCircle2 className="h-6 w-6 text-primary" /><p className="mt-2 font-bold">Vous avez postulé le {dateShort(mine.created_at)}</p><p className="text-sm text-muted-foreground">N° de candidature : <b>{applicationNumber(mine.id, mine.created_at)}</b> · Statut : {stageLabel(mine.pipeline_stage)}</p><Link to="/jobs/me" className="mt-2 inline-block text-sm text-primary underline">Suivre mes candidatures</Link></Card>
         ) : closed ? (
           <Card className="p-5"><p className="font-bold">Cette offre n'accepte plus de candidatures.</p></Card>
         ) : !user ? (

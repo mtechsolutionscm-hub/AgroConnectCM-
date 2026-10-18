@@ -89,10 +89,10 @@ function RecruiterSpace() {
       sector: form.sector || null, region: form.region || null,
     };
     const { error } = editing === "new"
-      ? await supabase.from("jobs").insert({ ...row, poster_id: user.id })
+      ? await supabase.from("jobs").insert({ ...row, poster_id: user.id, moderation_status: "pending" })
       : await supabase.from("jobs").update(row).eq("id", editing!);
     if (error) return toast.error(error.message);
-    toast.success(editing === "new" ? "Offre publiée" : "Offre modifiée");
+    toast.success(editing === "new" ? "Offre soumise : elle sera publiée après validation par AgroConnect" : "Offre modifiée");
     setEditing(null);
     refresh();
   };
@@ -143,7 +143,8 @@ function RecruiterSpace() {
           <div className="sm:col-span-2"><Label>Modalités de candidature</Label><Textarea rows={2} value={form.how_to_apply} onChange={set("how_to_apply")} /></div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.require_cv} onChange={(e) => setForm({ ...form, require_cv: e.target.checked })} />CV obligatoire</label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.require_cover_letter} onChange={(e) => setForm({ ...form, require_cover_letter: e.target.checked })} />Lettre de motivation obligatoire</label>
-          <div className="flex gap-2 sm:col-span-2"><Button onClick={save}>Enregistrer</Button><Button variant="ghost" onClick={() => setEditing(null)}>Annuler</Button></div>
+          <p className="text-xs text-muted-foreground sm:col-span-2">Si la collaboration repose sur des commissions, précisez qu'il ne s'agit pas d'un emploi salarié et indiquez le taux et les conditions de versement. Aucun frais de candidature ne peut être demandé.</p>
+          <div className="flex gap-2 sm:col-span-2"><Button onClick={save}>{editing === "new" ? "Soumettre l'offre pour validation" : "Enregistrer"}</Button><Button variant="ghost" onClick={() => setEditing(null)}>Annuler</Button></div>
         </Card>
       )}
 
@@ -153,7 +154,7 @@ function RecruiterSpace() {
           <ul className="divide-y">
             {data.jobs.map((j) => {
               const n = data.apps.filter((a) => a.job_id === j.id).length;
-              const state = j.moderation_status === "rejected" ? "Refusée par l'admin" : j.status === "closed" ? "Clôturée" : j.moderation_status === "paused" ? "Désactivée" : isExpired(j) ? "Expirée" : "Active";
+              const state = j.moderation_status === "rejected" ? "Refusée par l'admin" : j.moderation_status === "pending" ? "En attente de validation" : j.status === "closed" ? "Clôturée" : j.moderation_status === "paused" ? "Désactivée" : isExpired(j) ? "Clôturée (date limite dépassée)" : "Active";
               return (
                 <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <div>

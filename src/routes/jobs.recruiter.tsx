@@ -167,7 +167,7 @@ function RecruiterSpace() {
           <ul className="divide-y">
             {data.jobs.map((j) => {
               const n = data.apps.filter((a) => a.job_id === j.id).length;
-              const state = j.moderation_status === "rejected" ? "Refusée par l'admin" : j.moderation_status === "pending" ? "En attente de validation" : j.status === "closed" ? "Clôturée" : j.moderation_status === "paused" ? "Désactivée" : isExpired(j) ? "Clôturée (date limite dépassée)" : "Active";
+              const state = j.moderation_status === "draft" ? "Brouillon — à compléter puis soumettre" : j.moderation_status === "rejected" ? "Refusée par l'admin" : j.moderation_status === "pending" ? "En attente de validation" : j.status === "closed" ? "Clôturée" : j.moderation_status === "paused" ? "Désactivée" : isExpired(j) ? "Clôturée (date limite dépassée)" : "Active";
               return (
                 <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <div>
@@ -355,7 +355,7 @@ function AdminPanel() {
             <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
               <span><Link to="/jobs/$jobId" params={{ jobId: j.id }} className="font-medium hover:underline">{j.title}</Link> <span className="text-xs text-muted-foreground">· {orgName.get(j.poster_id) ?? "—"} · {j.views} vues</span></span>
               <span className="flex items-center gap-1">
-                <Badge variant={j.moderation_status === "pending" ? "default" : "outline"}>{({ pending: "À valider", approved: "Publiée", rejected: "Retirée", paused: "Désactivée" } as Record<string, string>)[j.moderation_status] ?? j.moderation_status}</Badge>
+                <Badge variant={j.moderation_status === "pending" ? "default" : "outline"}>{({ draft: "Brouillon", pending: "À valider", approved: "Publiée", rejected: "Retirée", paused: "Désactivée" } as Record<string, string>)[j.moderation_status] ?? j.moderation_status}</Badge>
                 {j.moderation_status !== "approved" && <Button size="sm" variant="ghost" onClick={() => mod(j.id, "approved")}>Approuver</Button>}
                 {j.moderation_status !== "rejected" && <Button size="sm" variant="ghost" onClick={() => mod(j.id, "rejected")}>Retirer</Button>}
               </span>

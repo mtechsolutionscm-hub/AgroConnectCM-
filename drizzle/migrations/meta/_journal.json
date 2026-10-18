@@ -99,6 +99,13 @@
       "when": 1792202546999,
       "tag": "0013_wallet_harmonize",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792321897588,
+      "tag": "0014_agrojobs_selection",
+      "breakpoints": true
     }
   ]
 }

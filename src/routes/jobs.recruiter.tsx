@@ -83,8 +83,9 @@ function RecruiterSpace() {
 
   const save = async () => {
     if (!form.title.trim() || !form.description.trim()) return toast.error("Intitulé et description requis");
+    const { questions: _q, criteria: _c, ...base } = form;
     const row = {
-      ...form,
+      ...base,
       skills: form.skills.split(",").map((s) => s.trim()).filter(Boolean),
       salary_cfa: form.salary_cfa ? +form.salary_cfa : null,
       deadline: form.deadline || null,

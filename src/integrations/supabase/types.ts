@@ -2961,6 +2961,10 @@ export type Database = {
           id: string
           module_id: string
           progress: number
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
           user_id: string
         }
         Insert: {
@@ -2970,6 +2974,10 @@ export type Database = {
           id?: string
           module_id: string
           progress?: number
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
           user_id: string
         }
         Update: {
@@ -2979,6 +2987,10 @@ export type Database = {
           id?: string
           module_id?: string
           progress?: number
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
           user_id?: string
         }
         Relationships: [

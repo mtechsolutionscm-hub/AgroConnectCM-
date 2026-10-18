@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { ListingImageUploader } from "@/components/listing-image-uploader";
 import { BackofficeShell } from "@/components/backoffice-shell";
 import { AdminMarketing } from "@/components/admin-marketing";
+import { AdminTrainingEnrollments } from "@/components/admin-training-enrollments";
 import { useServerFn } from "@tanstack/react-start";
 import { analyzeJobDocument, analyzeTrainingDocument, type ParsedJob, type ParsedTraining } from "@/lib/doc-ai.functions";
 
@@ -949,7 +950,7 @@ function AdminCms() {
         <TabsContent value="prices" className="mt-4"><AdminPrices /></TabsContent>
         <TabsContent value="coops" className="mt-4"><AdminCoops /></TabsContent>
         <TabsContent value="jobs" className="mt-4"><AdminJobs /></TabsContent>
-        <TabsContent value="trainings" className="mt-4"><AdminTrainings /></TabsContent>
+        <TabsContent value="trainings" className="mt-4"><AdminTrainings /><AdminTrainingEnrollments /></TabsContent>
         <TabsContent value="marketing" className="mt-4"><AdminMarketing /></TabsContent>
         <TabsContent value="roles" className="mt-4">
           <Card className="p-5">

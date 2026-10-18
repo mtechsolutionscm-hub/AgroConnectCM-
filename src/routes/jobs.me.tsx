@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Bell, Trash2, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { dateShort } from "@/lib/format";
-import { REGIONS, SECTORS, CONTRACTS, stageLabel, selectCls, openDoc } from "@/lib/agrojobs";
+import { REGIONS, SECTORS, CONTRACTS, stageLabel, selectCls, openDoc, applicationNumber } from "@/lib/agrojobs";
 
 export const Route = createFileRoute("/jobs/me")({
   staticData: { sitemap: false },
@@ -76,7 +76,7 @@ function CandidateSpace() {
                     </div>
                     <div className="flex items-center gap-2">
                       {a.cv_path && <Button size="sm" variant="ghost" onClick={() => openDoc(a.cv_path!).catch((e) => toast.error(e.message))}><FileText className="mr-1 h-3 w-3" />CV</Button>}
-                      <Badge variant={a.pipeline_stage === "rejete" ? "destructive" : "secondary"}>{stageLabel(a.pipeline_stage)}</Badge>
+                      <span className="text-xs text-muted-foreground">{applicationNumber(a.id, a.created_at)}</span><Badge variant={a.pipeline_stage === "rejete" ? "destructive" : "secondary"}>{stageLabel(a.pipeline_stage)}</Badge>
                     </div>
                   </li>
                 );

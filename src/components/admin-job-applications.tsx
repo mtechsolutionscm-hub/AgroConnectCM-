@@ -190,10 +190,35 @@ export function AdminJobApplications() {
           <DialogHeader><DialogTitle>Dossier de {candApps[0]?.full_name || "candidat"}</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">{[candApps[0]?.email, candApps[0]?.phone].filter(Boolean).join(" · ")} · {candApps.length} candidature(s)</p>
           {candApps.map((a) => (
-            <div key={a.id} className="space-y-2 rounded-md border border-border p-3">
-              <p className="text-sm font-medium">{jobs.get(a.job_id)?.title} <Badge variant="secondary" className="ml-1">{stageLabel(a.pipeline_stage)}</Badge></p>
+            <div key={a.id} className="space-y-3 rounded-md border border-border p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-medium">{jobs.get(a.job_id)?.title}</p>
+                <Badge variant="secondary">{stageLabel(a.pipeline_stage)}</Badge>
+                {a.total_score != null && <Badge variant="outline">{a.total_score}/100</Badge>}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {applicationNumber(a.id, a.created_at)} · envoyée le {new Date(a.created_at).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })}
+              </p>
               <DocRow label="CV" path={a.cv_path} />
               <DocRow label="Lettre" path={a.cover_letter_path} />
+              {a.message && <div>
+                <p className="text-sm font-semibold">Message</p>
+                <p className="whitespace-pre-wrap text-sm">{a.message}</p>
+              </div>}
+              {answersOf(a).length > 0 && <div className="space-y-2">
+                <p className="text-sm font-semibold">Réponses aux questions</p>
+                {answersOf(a).map((x, i) => <div key={i} className="rounded-md bg-muted p-2 text-sm">
+                  <p className="font-medium">{x.q}</p>
+                  <p className="whitespace-pre-wrap">{String(x.v)}</p>
+                </div>)}
+              </div>}
+              {a.recruiter_note && <div>
+                <p className="text-sm font-semibold">Note interne</p>
+                <p className="whitespace-pre-wrap text-sm text-muted-foreground">{a.recruiter_note}</p>
+              </div>}
+              <Button size="sm" variant="outline" onClick={() => { setCandidate(null); setOpen(a); setNote(a.recruiter_note ?? ""); }}>
+                <Eye className="mr-1 h-4 w-4" />Gérer cette candidature
+              </Button>
             </div>
           ))}
         </DialogContent>

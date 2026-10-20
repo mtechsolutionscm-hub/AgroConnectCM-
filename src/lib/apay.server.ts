@@ -112,15 +112,22 @@ export async function verifyApayWebhook(raw: string, headers: Headers) {
  * Apply a final APAY status to our wallet ledger (idempotent).
  * Balance changes happen only through the apply_wallet_tx trigger on status flips.
  */
-export async function applyApayStatus(admin: any, ref: string, statusRaw: string) {
+export async function applyApayStatus(admin: any, ref: string, statusRaw: string, payload?: any) {
   const status = String(statusRaw || "").toLowerCase();
   const done = APAY_DONE.includes(status), fail = APAY_FAIL.includes(status);
   if (!done && !fail) return { changed: false };
   const { data: tx } = await admin.from("wallet_transactions")
     .select("id, status, direction, category, metadata")
-    .eq("provider", "apay").or(`provider_ref.eq.${ref},metadata->>apay_ref.eq.${ref}`).maybeSingle();
+    .eq("provider", "apay").or(`provider_ref.eq.${ref},metadata->>apay_ref.eq.${ref}`).limit(1).maybeSingle();
   if (!tx) return { changed: false };
   const meta = { ...(tx.metadata ?? {}), apay_status: status };
+  if (tx.category === "escrow_hold") {
+    // Order payment: same verified flow as NotchPay (amount check, order → paid, commissions).
+    await admin.from("wallet_transactions").update({ metadata: meta }).eq("id", tx.id);
+    const { finalizeNotchpayReference } = await import("@/lib/notchpay.server");
+    const out = await finalizeNotchpayReference(ref, { ...(payload ?? {}), status }, undefined, "apay");
+    return { changed: out === "completed" || out === "failed" };
+  }
   if (tx.direction === "credit") {
     // top-up: pending → completed / failed
     if (tx.status !== "pending") return { changed: false };
@@ -152,7 +159,7 @@ export async function reconcileApayPending(admin: any) {
     if (!ref || final) continue;
     checked++;
     const s = await apayStatus(ref).catch(() => null);
-    if (s?.ok && s.data?.status) { const x = await applyApayStatus(admin, ref, s.data.status); if (x.changed) changed++; }
+    if (s?.ok && s.data?.status) { const x = await applyApayStatus(admin, r.provider_ref || ref, s.data.status, s.data); if (x.changed) changed++; }
   }
   return { checked, changed };
 }

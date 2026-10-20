@@ -321,6 +321,19 @@ export const checkoutOrder = createServerFn({ method: "POST" })
 
     // momo path
     if (!data.momo_channel || !data.momo_phone) throw new Error("Détails Mobile Money requis");
+    {
+      const apay = await import("@/lib/apay.server");
+      if (apay.apayConfigured()) {
+        const reference = `ord_${order.id}${data.idempotency_key ? `_${data.idempotency_key.slice(0, 16)}` : ""}`;
+        await apay.apayCollectForOrder(supabaseAdmin, {
+          reference, orderId: order.id, amount: grandTotal, phone: data.momo_phone,
+          channel: data.momo_channel, description: `Escrow commande ${order.id.slice(0, 8)}`,
+          metadata: { platform_fee: platformFee, coop_fee: coopFee, coop_id: coopId },
+        });
+        await clearCart(supabase, userId);
+        return { order_id: order.id, status: "momo_pending" as const, reference };
+      }
+    }
     const publicKey = process.env.NOTCHPAY_PUBLIC_KEY;
     const secretKey = process.env.NOTCHPAY_SECRET_KEY;
     if (!publicKey || !secretKey) throw new Error("NotchPay non configuré");
@@ -381,6 +394,34 @@ export const retryOrderPayment = createServerFn({ method: "POST" })
     }
 
 
+    {
+      const apay = await import("@/lib/apay.server");
+      if (apay.apayConfigured()) {
+        const { data: prev } = await supabaseAdmin.from("wallet_transactions")
+          .select("id, provider, provider_ref, metadata, status")
+          .eq("related_order_id", order.id).in("provider", ["apay", "notchpay"])
+          .order("created_at", { ascending: false }).limit(1).maybeSingle();
+        const pm = (prev?.metadata ?? {}) as Record<string, any>;
+        const phone = (data.momo_phone ?? pm.phone ?? "").replace(/\s+/g, "");
+        const channel = (data.momo_channel ?? pm.channel) as "cm.mtn" | "cm.orange";
+        if (!phone || !channel) throw new Error("Détails Mobile Money manquants");
+        // A still-pending Apay attempt may already be paid: check first.
+        if (prev?.provider === "apay" && prev.status === "pending" && prev.provider_ref) {
+          const live = await apay.apayStatus(pm.apay_ref ?? prev.provider_ref).catch(() => null);
+          const st = String(live?.data?.status ?? "").toLowerCase();
+          if (live?.ok && st) await apay.applyApayStatus(supabaseAdmin, prev.provider_ref, st, live.data);
+          if (apay.APAY_DONE.includes(st)) return { status: "completed" as const, reference: prev.provider_ref };
+        }
+        await supabaseAdmin.from("wallet_transactions").update({ status: "cancelled" })
+          .eq("related_order_id", order.id).eq("status", "pending").in("provider", ["apay", "notchpay"]);
+        const reference = `ord_${order.id}_r${Date.now()}`;
+        await apay.apayCollectForOrder(supabaseAdmin, {
+          reference, orderId: order.id, amount: expectedTotal, phone, channel,
+          description: `Escrow commande ${order.id.slice(0, 8)}`,
+        });
+        return { status: "reissued" as const, reference };
+      }
+    }
     // Find existing pending tx for this order (there should be exactly one)
     const { data: existing } = await supabaseAdmin
       .from("wallet_transactions")
@@ -582,10 +623,6 @@ export const chargeCodOrderMomo = createServerFn({ method: "POST" })
       if (!agency || agency.owner_id !== userId) throw new Error("Agent non autorisé");
     }
 
-    const publicKey = process.env.NOTCHPAY_PUBLIC_KEY;
-    const secretKey = process.env.NOTCHPAY_SECRET_KEY;
-    if (!publicKey || !secretKey) throw new Error("NotchPay non configuré");
-
     const reference = `codord_${order.id}_${Date.now()}`;
     const phone = data.momo_phone.replace(/\s+/g, "");
 
@@ -596,6 +633,20 @@ export const chargeCodOrderMomo = createServerFn({ method: "POST" })
     if (Number(order.total_cfa) !== expectedTotal) {
       throw new Error("Incohérence de montant détectée sur cette commande — encaissement bloqué.");
     }
+
+    {
+      const apay = await import("@/lib/apay.server");
+      if (apay.apayConfigured()) {
+        await apay.apayCollectForOrder(supabaseAdmin, {
+          reference, orderId: order.id, amount: expectedTotal, phone, channel: data.momo_channel,
+          description: `Encaissement livraison ${order.id.slice(0, 8)}`, metadata: { cod: true },
+        });
+        return { reference, trx_ref: reference, status: "pending" as const };
+      }
+    }
+    const publicKey = process.env.NOTCHPAY_PUBLIC_KEY;
+    const secretKey = process.env.NOTCHPAY_SECRET_KEY;
+    if (!publicKey || !secretKey) throw new Error("NotchPay non configuré");
 
     // 1. Insert pending row FIRST — guarantees the webhook can match on provider_ref.
     await supabaseAdmin.from("wallet_transactions").insert({
@@ -901,7 +952,7 @@ export const updateOrderDelivery = createServerFn({ method: "POST" })
     // /payments/initialize can be started at the new total.
     await supabaseAdmin.from("wallet_transactions").update({ status: "cancelled" })
       .eq("related_order_id", order.id)
-      .eq("provider", "notchpay")
+      .in("provider", ["notchpay", "apay"])
       .eq("status", "pending");
 
     await supabaseAdmin.rpc("log_order_event", {

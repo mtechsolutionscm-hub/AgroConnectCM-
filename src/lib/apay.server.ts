@@ -93,24 +93,34 @@ export const apayChannel = (c: string): "mtn" | "orange" => (c.includes("orange"
 export const APAY_DONE = ["completed", "complete", "success"];
 export const APAY_FAIL = ["failed", "reversed", "canceled", "cancelled", "expired"];
 
-/** Constant-time verification of x-apay-signature-v1 (t=..,v1=..) or legacy x-apay-signature. */
+/**
+ * Constant-time verification of x-apay-signature-v1 (t=..,v1=..) or legacy x-apay-signature.
+ * Accepts the current and previous secret (rotation) and the whsec_ value with or without prefix.
+ */
 export async function verifyApayWebhook(raw: string, headers: Headers) {
-  const secret = (process.env.APAY_WEBHOOK_SECRET || process.env.STRIPE_WEBHOOK_SECRET || "").trim();
-  if (!secret) return false;
+  const base = [process.env.APAY_WEBHOOK_SECRET, process.env.STRIPE_WEBHOOK_SECRET]
+    .map((s) => (s ?? "").trim()).filter(Boolean);
+  const secrets = [...new Set(base.flatMap((s) => [s, s.replace(/^whsec_/, "")]))];
+  if (!secrets.length) return false;
   const eq = (a: string, b: string) => {
     if (a.length !== b.length) return false;
     let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
     return d === 0;
   };
   const v1 = headers.get("x-apay-signature-v1");
-  if (v1) {
-    const parts = Object.fromEntries(v1.split(",").map((p) => p.trim().split("=") as [string, string]));
-    const t = Number(parts.t);
-    if (!t || Math.abs(Date.now() / 1000 - t) > 300 || !parts.v1) return false;
-    return eq(await hmacHex(secret, `${parts.t}.${raw}`), parts.v1.toLowerCase());
-  }
   const legacy = headers.get("x-apay-signature");
-  return !!legacy && eq(await hmacHex(secret, raw), legacy.toLowerCase());
+  let parts: Record<string, string> = {};
+  if (v1) {
+    parts = Object.fromEntries(v1.split(",").map((p) => { const i = p.indexOf("="); return [p.slice(0, i).trim(), p.slice(i + 1).trim()]; }));
+    const t = Number(parts.t);
+    if (!t || Math.abs(Date.now() / 1000 - t) > 300 || !parts.v1) parts = {};
+  }
+  for (const s of secrets) {
+    if (parts.v1 && eq(await hmacHex(s, `${parts.t}.${raw}`), parts.v1.toLowerCase())) return true;
+    if (legacy && eq(await hmacHex(s, raw), legacy.trim().toLowerCase())) return true;
+  }
+  console.warn("[apay-webhook] signature mismatch", { hasV1: !!v1, hasLegacy: !!legacy, secrets: secrets.length, bodyLen: raw.length });
+  return false;
 }
 
 /**

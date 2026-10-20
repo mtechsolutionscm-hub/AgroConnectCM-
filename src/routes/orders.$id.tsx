@@ -159,7 +159,7 @@ function OrderDetail() {
       const { data } = await supabase.from("wallet_transactions")
         .select("id, status, amount_fcfa, provider, provider_ref, created_at, metadata, description")
         .eq("related_order_id", id)
-        .eq("provider", "notchpay")
+        .in("provider", ["notchpay", "apay"])
         .order("created_at", { ascending: false });
       return (data ?? []) as any[];
     },

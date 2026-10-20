@@ -24,11 +24,12 @@ export async function finalizeNotchpayReference(
   reference: string,
   data?: any,
   event?: string,
+  provider: "notchpay" | "apay" = "notchpay",
 ): Promise<FinalizeOutcome> {
   const { data: pendingTx } = await supabaseAdmin
     .from("wallet_transactions")
     .select("*")
-    .eq("provider", "notchpay")
+    .eq("provider", provider)
     .eq("provider_ref", reference)
     .maybeSingle();
 
@@ -37,6 +38,7 @@ export async function finalizeNotchpayReference(
 
   // If we don't have push data, ask NotchPay for the current status
   let paymentData = data;
+  if (!paymentData && provider === "apay") return "pending";
   if (!paymentData) {
     const publicKey = process.env.NOTCHPAY_PUBLIC_KEY;
     const secretKey = process.env.NOTCHPAY_SECRET_KEY;
@@ -109,7 +111,7 @@ export async function finalizeNotchpayReference(
             },
           },
         })
-        .eq("provider", "notchpay")
+        .eq("provider", provider)
         .eq("provider_ref", reference);
       if (pendingTx.related_order_id) {
         await supabaseAdmin.rpc("log_order_event", {
@@ -140,7 +142,7 @@ export async function finalizeNotchpayReference(
           finalized_at: new Date().toISOString(),
         },
       })
-      .eq("provider", "notchpay")
+      .eq("provider", provider)
       .eq("provider_ref", reference)
       .neq("status", "completed");
 
@@ -228,7 +230,7 @@ export async function finalizeNotchpayReference(
           finalized_at: new Date().toISOString(),
         },
       })
-      .eq("provider", "notchpay")
+      .eq("provider", provider)
       .eq("provider_ref", reference)
       .neq("status", "completed");
     if (reference.startsWith("ord_") && pendingTx.related_order_id) {
@@ -288,8 +290,8 @@ export async function sweepPendingNotchpay(daysBack = 7) {
 export async function reconcileOrder(orderId: string) {
   const { data: txs } = await supabaseAdmin
     .from("wallet_transactions")
-    .select("provider_ref, status")
-    .eq("provider", "notchpay")
+    .select("provider_ref, status, provider")
+    .in("provider", ["notchpay", "apay"])
     .eq("related_order_id", orderId)
     .order("created_at", { ascending: false })
     .limit(20);
@@ -299,7 +301,17 @@ export async function reconcileOrder(orderId: string) {
     if (!tx.provider_ref) continue;
     let outcome: FinalizeOutcome = "noop";
     try {
-      outcome = await finalizeNotchpayReference(tx.provider_ref);
+      if ((tx as any).provider === "apay") {
+        const apay = await import("@/lib/apay.server");
+        const live = await apay.apayStatus(tx.provider_ref).catch(() => null);
+        const st = live?.ok ? String(live.data?.status ?? "") : "";
+        if (st) await apay.applyApayStatus(supabaseAdmin, tx.provider_ref, st, live?.data);
+        const { data: after } = await supabaseAdmin.from("wallet_transactions")
+          .select("status").eq("provider", "apay").eq("provider_ref", tx.provider_ref).maybeSingle();
+        outcome = (after?.status === "completed" ? "completed" : after?.status === "failed" ? "failed" : "pending");
+      } else {
+        outcome = await finalizeNotchpayReference(tx.provider_ref);
+      }
     } catch (_e) {
       outcome = "pending";
     }

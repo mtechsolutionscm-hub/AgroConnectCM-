@@ -24,11 +24,12 @@ export async function finalizeNotchpayReference(
   reference: string,
   data?: any,
   event?: string,
+  provider: "notchpay" | "apay" = "notchpay",
 ): Promise<FinalizeOutcome> {
   const { data: pendingTx } = await supabaseAdmin
     .from("wallet_transactions")
     .select("*")
-    .eq("provider", "notchpay")
+    .eq("provider", provider)
     .eq("provider_ref", reference)
     .maybeSingle();
 
@@ -37,6 +38,7 @@ export async function finalizeNotchpayReference(
 
   // If we don't have push data, ask NotchPay for the current status
   let paymentData = data;
+  if (!paymentData && provider === "apay") return "pending";
   if (!paymentData) {
     const publicKey = process.env.NOTCHPAY_PUBLIC_KEY;
     const secretKey = process.env.NOTCHPAY_SECRET_KEY;
@@ -109,7 +111,7 @@ export async function finalizeNotchpayReference(
             },
           },
         })
-        .eq("provider", "notchpay")
+        .eq("provider", provider)
         .eq("provider_ref", reference);
       if (pendingTx.related_order_id) {
         await supabaseAdmin.rpc("log_order_event", {
@@ -140,7 +142,7 @@ export async function finalizeNotchpayReference(
           finalized_at: new Date().toISOString(),
         },
       })
-      .eq("provider", "notchpay")
+      .eq("provider", provider)
       .eq("provider_ref", reference)
       .neq("status", "completed");
 
@@ -228,7 +230,7 @@ export async function finalizeNotchpayReference(
           finalized_at: new Date().toISOString(),
         },
       })
-      .eq("provider", "notchpay")
+      .eq("provider", provider)
       .eq("provider_ref", reference)
       .neq("status", "completed");
     if (reference.startsWith("ord_") && pendingTx.related_order_id) {

@@ -72,11 +72,16 @@ export async function apayRequest(method: "GET" | "POST", path: string, payload?
   return { ok: r.ok, status: r.status, data: j };
 }
 
+/** Name shown to AgroConnect users on Apay payments (not the Apay account owner). */
+export const APAY_MERCHANT_NAME = "Apay AgroConnect Wallet";
+
 export const apayAccount = () => apayRequest("GET", "/account");
 export const apayCollect = (p: { amount: number; phone: string; channel: "mtn" | "orange"; reference: string; description?: string }) =>
-  apayRequest("POST", "/collections", { ...p, currency: "XAF" }, p.reference);
+  apayRequest("POST", "/collections", { ...p, currency: "XAF", merchant_name: APAY_MERCHANT_NAME,
+    description: `${APAY_MERCHANT_NAME} — ${p.description ?? "Paiement"}`.slice(0, 120) }, p.reference);
 export const apayDisburse = (p: { amount: number; account: string; channel: "mtn" | "orange" | "wallet"; reference: string; note?: string }) =>
-  apayRequest("POST", "/disbursements", { ...p, currency: "XAF" }, p.reference);
+  apayRequest("POST", "/disbursements", { ...p, currency: "XAF", merchant_name: APAY_MERCHANT_NAME,
+    note: `${APAY_MERCHANT_NAME} — ${p.note ?? "Retrait"}`.slice(0, 120) }, p.reference);
 export const apayStatus = (ref: string) => apayRequest("GET", `/transactions/${encodeURIComponent(ref)}`);
 
 export const apayConfigured = () =>

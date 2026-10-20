@@ -98,7 +98,8 @@ export const APAY_FAIL = ["failed", "reversed", "canceled", "cancelled", "expire
  * Accepts the current and previous secret (rotation) and the whsec_ value with or without prefix.
  */
 export async function verifyApayWebhook(raw: string, headers: Headers) {
-  const base = [process.env.APAY_WEBHOOK_SECRET, process.env.STRIPE_WEBHOOK_SECRET]
+  const base = [process.env.APAY_WEBHOOK_SECRET, process.env.STRIPE_WEBHOOK_SECRET,
+    process.env.APAY_HMAC_KEY, process.env.APAY_USER_SECRET]
     .map((s) => (s ?? "").trim()).filter(Boolean);
   const secrets = [...new Set(base.flatMap((s) => [s, s.replace(/^whsec_/, "")]))];
   if (!secrets.length) return false;
@@ -115,11 +116,14 @@ export async function verifyApayWebhook(raw: string, headers: Headers) {
     const t = Number(parts.t);
     if (!t || Math.abs(Date.now() / 1000 - t) > 300 || !parts.v1) parts = {};
   }
-  for (const s of secrets) {
-    if (parts.v1 && eq(await hmacHex(s, `${parts.t}.${raw}`), parts.v1.toLowerCase())) return true;
-    if (legacy && eq(await hmacHex(s, raw), legacy.trim().toLowerCase())) return true;
+  for (const [i, s] of secrets.entries()) {
+    if (parts.v1 && eq(await hmacHex(s, `${parts.t}.${raw}`), parts.v1.toLowerCase())) { console.log("[apay-webhook] ok v1 key#", i); return true; }
+    if (legacy && eq(await hmacHex(s, raw), legacy.trim().toLowerCase())) { console.log("[apay-webhook] ok legacy key#", i); return true; }
   }
-  console.warn("[apay-webhook] signature mismatch", { hasV1: !!v1, hasLegacy: !!legacy, secrets: secrets.length, bodyLen: raw.length });
+  const t = Number((v1 ?? "").match(/t=(\d+)/)?.[1] ?? 0);
+  console.warn("[apay-webhook] signature mismatch", { hasV1: !!v1, v1Format: /^t=\d{10},v1=[a-f0-9]{64}$/.test(v1 ?? ""),
+    legacyFormat: /^[a-f0-9]{64}$/i.test(legacy ?? ""), driftSec: t ? Math.round(Date.now() / 1000 - t) : null,
+    keys: secrets.length, bodyLen: raw.length });
   return false;
 }
 

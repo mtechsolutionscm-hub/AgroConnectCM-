@@ -21,7 +21,7 @@ export const Route = createFileRoute("/api/public/apay-webhook")({
         // Never trust the payload status alone: confirm with APAY's API.
         const live = await apay.apayStatus(d.reference).catch(() => null);
         const status = live?.ok && live.data?.status ? live.data.status : null;
-        if (status) await apay.applyApayStatus(supabaseAdmin, d.reference, status);
+        if (status) await apay.applyApayStatus(supabaseAdmin, d.reference, status, live?.data);
         return Response.json({ ok: true });
       },
     },

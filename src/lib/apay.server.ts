@@ -117,7 +117,7 @@ export async function applyApayStatus(admin: any, ref: string, statusRaw: string
   const done = APAY_DONE.includes(status), fail = APAY_FAIL.includes(status);
   if (!done && !fail) return { changed: false };
   const { data: tx } = await admin.from("wallet_transactions")
-    .select("id, status, direction, category, metadata")
+    .select("id, status, direction, category, metadata, provider_ref")
     .eq("provider", "apay").or(`provider_ref.eq.${ref},metadata->>apay_ref.eq.${ref}`).limit(1).maybeSingle();
   if (!tx) return { changed: false };
   const meta = { ...(tx.metadata ?? {}), apay_status: status };
@@ -125,7 +125,7 @@ export async function applyApayStatus(admin: any, ref: string, statusRaw: string
     // Order payment: same verified flow as NotchPay (amount check, order → paid, commissions).
     await admin.from("wallet_transactions").update({ metadata: meta }).eq("id", tx.id);
     const { finalizeNotchpayReference } = await import("@/lib/notchpay.server");
-    const out = await finalizeNotchpayReference(ref, { ...(payload ?? {}), status }, undefined, "apay");
+    const out = await finalizeNotchpayReference(tx.provider_ref ?? ref, { ...(payload ?? {}), status }, undefined, "apay");
     return { changed: out === "completed" || out === "failed" };
   }
   if (tx.direction === "credit") {

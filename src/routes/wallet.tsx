@@ -361,7 +361,7 @@ function NotchpayTopupButton({ wallet }: { wallet: Wallet }) {
       const { data } = await supabase
         .from("wallet_transactions")
         .select("status")
-        .eq("provider", "notchpay")
+        .in("provider", ["notchpay", "apay"])
         .eq("provider_ref", pendingRef!)
         .maybeSingle();
       const s = data?.status;

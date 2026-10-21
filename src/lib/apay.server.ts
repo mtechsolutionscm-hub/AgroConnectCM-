@@ -98,8 +98,7 @@ export const APAY_FAIL = ["failed", "reversed", "canceled", "cancelled", "expire
  * Accepts the current and previous secret (rotation) and the whsec_ value with or without prefix.
  */
 export async function verifyApayWebhook(raw: string, headers: Headers) {
-  const base = [process.env.APAY_WEBHOOK_SECRET, process.env.STRIPE_WEBHOOK_SECRET,
-    process.env.APAY_HMAC_KEY, process.env.APAY_USER_SECRET]
+  const base = [process.env.APAY_WEBHOOK_SECRET, process.env.STRIPE_WEBHOOK_SECRET]
     .map((s) => (s ?? "").trim()).filter(Boolean);
   const secrets = [...new Set(base.flatMap((s) => [s, s.replace(/^whsec_/, "")]))];
   if (!secrets.length) return false;

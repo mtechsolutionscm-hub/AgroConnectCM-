@@ -1976,6 +1976,84 @@ export type Database = {
         }
         Relationships: []
       }
+      needs_surveys: {
+        Row: {
+          activity: string | null
+          agent: string | null
+          choice_other: string | null
+          choices: string[]
+          consent: boolean
+          created_at: string
+          full_name: string
+          id: string
+          locality: string | null
+          organization: string | null
+          other_phone: string | null
+          phone: string
+          preferred_contact: string | null
+          profile: string
+          q1: string | null
+          q2: string | null
+          q3: string | null
+          q4: string | null
+          q5: string | null
+          region: string | null
+          submitted_by: string | null
+          survey_date: string | null
+          whatsapp: string | null
+        }
+        Insert: {
+          activity?: string | null
+          agent?: string | null
+          choice_other?: string | null
+          choices?: string[]
+          consent?: boolean
+          created_at?: string
+          full_name: string
+          id?: string
+          locality?: string | null
+          organization?: string | null
+          other_phone?: string | null
+          phone: string
+          preferred_contact?: string | null
+          profile: string
+          q1?: string | null
+          q2?: string | null
+          q3?: string | null
+          q4?: string | null
+          q5?: string | null
+          region?: string | null
+          submitted_by?: string | null
+          survey_date?: string | null
+          whatsapp?: string | null
+        }
+        Update: {
+          activity?: string | null
+          agent?: string | null
+          choice_other?: string | null
+          choices?: string[]
+          consent?: boolean
+          created_at?: string
+          full_name?: string
+          id?: string
+          locality?: string | null
+          organization?: string | null
+          other_phone?: string | null
+          phone?: string
+          preferred_contact?: string | null
+          profile?: string
+          q1?: string | null
+          q2?: string | null
+          q3?: string | null
+          q4?: string | null
+          q5?: string | null
+          region?: string | null
+          submitted_by?: string | null
+          survey_date?: string | null
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
       notchpay_events: {
         Row: {
           created_at: string

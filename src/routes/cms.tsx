@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { ListingImageUploader } from "@/components/listing-image-uploader";
 import { BackofficeShell } from "@/components/backoffice-shell";
 import { AdminMarketing } from "@/components/admin-marketing";
+import { AdminNeedsSurveys } from "@/components/admin-needs-surveys";
 import { AdminJobApplications } from "@/components/admin-job-applications";
 import { AdminTrainingEnrollments } from "@/components/admin-training-enrollments";
 import { useServerFn } from "@tanstack/react-start";
@@ -952,7 +953,7 @@ function AdminCms() {
         <TabsContent value="coops" className="mt-4"><AdminCoops /></TabsContent>
         <TabsContent value="jobs" className="mt-4"><AdminJobs /><AdminJobApplications /></TabsContent>
         <TabsContent value="trainings" className="mt-4"><AdminTrainings /><AdminTrainingEnrollments /></TabsContent>
-        <TabsContent value="marketing" className="mt-4"><AdminMarketing /></TabsContent>
+        <TabsContent value="marketing" className="mt-4"><AdminMarketing /><AdminNeedsSurveys /></TabsContent>
         <TabsContent value="roles" className="mt-4">
           <Card className="p-5">
             <p className="mb-4 text-sm text-muted-foreground">Gérez les rôles utilisateurs et points focaux depuis leurs pages dédiées.</p>

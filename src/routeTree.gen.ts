@@ -17,6 +17,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as CmsRouteImport } from './routes/cms'
+import { Route as CollecteRouteImport } from './routes/collecte'
 import { Route as CoopDashboardRouteImport } from './routes/coop-dashboard'
 import { Route as CoopLoginRouteImport } from './routes/coop-login'
 import { Route as CooperativesRouteImport } from './routes/cooperatives'
@@ -110,6 +111,11 @@ const CheckoutRoute = CheckoutRouteImport.update({
 const CmsRoute = CmsRouteImport.update({
   id: '/cms',
   path: '/cms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CollecteRoute = CollecteRouteImport.update({
+  id: '/collecte',
+  path: '/collecte',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CoopDashboardRoute = CoopDashboardRouteImport.update({
@@ -394,6 +400,7 @@ export interface FileRoutesByFullPath {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/cms': typeof CmsRoute
+  '/collecte': typeof CollecteRoute
   '/coop-dashboard': typeof CoopDashboardRoute
   '/coop-login': typeof CoopLoginRoute
   '/cooperatives': typeof CooperativesRouteWithChildren
@@ -457,6 +464,7 @@ export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/cms': typeof CmsRoute
+  '/collecte': typeof CollecteRoute
   '/coop-dashboard': typeof CoopDashboardRoute
   '/coop-login': typeof CoopLoginRoute
   '/cooperatives': typeof CooperativesRouteWithChildren
@@ -519,6 +527,7 @@ export interface FileRoutesById {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/cms': typeof CmsRoute
+  '/collecte': typeof CollecteRoute
   '/coop-dashboard': typeof CoopDashboardRoute
   '/coop-login': typeof CoopLoginRoute
   '/cooperatives': typeof CooperativesRouteWithChildren
@@ -585,6 +594,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/cms'
+    | '/collecte'
     | '/coop-dashboard'
     | '/coop-login'
     | '/cooperatives'
@@ -648,6 +658,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/cms'
+    | '/collecte'
     | '/coop-dashboard'
     | '/coop-login'
     | '/cooperatives'
@@ -709,6 +720,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/cms'
+    | '/collecte'
     | '/coop-dashboard'
     | '/coop-login'
     | '/cooperatives'
@@ -774,6 +786,7 @@ export interface RootRouteChildren {
   CartRoute: typeof CartRoute
   CheckoutRoute: typeof CheckoutRoute
   CmsRoute: typeof CmsRoute
+  CollecteRoute: typeof CollecteRoute
   CoopDashboardRoute: typeof CoopDashboardRoute
   CoopLoginRoute: typeof CoopLoginRoute
   CooperativesRoute: typeof CooperativesRouteWithChildren
@@ -870,6 +883,13 @@ declare module '@tanstack/react-router' {
       path: '/cms'
       fullPath: '/cms'
       preLoaderRoute: typeof CmsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/collecte': {
+      id: '/collecte'
+      path: '/collecte'
+      fullPath: '/collecte'
+      preLoaderRoute: typeof CollecteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/coop-dashboard': {
@@ -1367,6 +1387,7 @@ const rootRouteChildren: RootRouteChildren = {
   CartRoute: CartRoute,
   CheckoutRoute: CheckoutRoute,
   CmsRoute: CmsRoute,
+  CollecteRoute: CollecteRoute,
   CoopDashboardRoute: CoopDashboardRoute,
   CoopLoginRoute: CoopLoginRoute,
   CooperativesRoute: CooperativesRouteWithChildren,

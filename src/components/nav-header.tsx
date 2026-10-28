@@ -27,6 +27,7 @@ export function NavHeader() {
     { to: "/", label: "Marché", icon: ShoppingBasket },
     { to: "/cooperatives", label: "Coopératives", icon: Users },
     { to: "/jobs", label: "Emplois", icon: Users },
+    { to: "/collecte", label: "Collecte des besoins", icon: Users },
     { to: "/trainings", label: "Formations", icon: Users },
     { to: "/alerts", label: "Alertes", icon: Bell },
     { to: "/points-focaux", label: "Points focaux", icon: MapPin },

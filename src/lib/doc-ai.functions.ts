@@ -52,7 +52,7 @@ async function callGateway(prompt: string, filename: string, dataUrl: string) {
     messages: [{ role: "user", content }],
     response_format: { type: "json_object" },
     vision: true,
-    fallbackModel: "google/gemini-3-pro-preview",
+    fallbackModel: "google/gemini-3.1-pro-preview",
   });
   const raw = json.choices?.[0]?.message?.content ?? "{}";
   try {

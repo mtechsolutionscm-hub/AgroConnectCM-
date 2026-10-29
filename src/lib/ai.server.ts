@@ -107,7 +107,7 @@ export async function aiChatCompletion(body: {
 }): Promise<{ json: any; provider: "openrouter" | "lovable" }> {
   const { vision, fallbackModel, ...payload } = body;
   const or = await callOpenRouter(payload, vision);
-  if (or) return { json: await or.json(), provider: "openrouter" };
+  if (or) return { json: or, provider: "openrouter" };
 
   const lv = await callLovable(payload, fallbackModel);
   if (!lv.ok) {

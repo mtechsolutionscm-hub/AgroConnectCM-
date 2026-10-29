@@ -8,15 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { SURVEY_PROFILES, PRODUCER_DIFFICULTIES, CONSUMER_INTEREST, CONTACT_PREFS, type SurveyProfile } from "@/lib/needs-survey";
+import { ACTOR_PROFILES, CHANNELS, DELAYS, FIELD_SURVEY_TAG, FILIERES, NEEDS, REGIONS, SERVICES, UNITS, fromDemoJson } from "@/lib/field-survey";
 
 export const Route = createFileRoute("/collecte")({
   head: () => ({
     meta: [
-      { title: "Fiche de collecte des besoins — AgroConnect" },
-      { name: "description", content: "Producteurs, transformateurs et acheteurs : partagez vos besoins pour bénéficier des services AgroConnect au Cameroun." },
-      { property: "og:title", content: "Fiche de collecte des besoins — AgroConnect" },
-      { property: "og:description", content: "Formulaire numérique de collecte des besoins des acteurs agricoles." },
+      { title: "Fiche de collecte terrain — AgroConnect" },
+      { name: "description", content: "Fiche de collecte terrain en 10 questions : localisation, profil, filière, volumes, besoins et services AgroConnect souhaités au Cameroun." },
+      { property: "og:title", content: "Fiche de collecte terrain — AgroConnect" },
+      { property: "og:description", content: "Collecte rapide des besoins des acteurs agricoles en 10 questions." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -26,11 +26,15 @@ export const Route = createFileRoute("/collecte")({
 });
 
 const schema = z.object({
-  full_name: z.string().trim().min(2, "Nom requis").max(150),
-  phone: z.string().trim().min(6, "Téléphone requis").max(30),
+  region: z.string().min(1, "Q1 : choisissez la région"),
+  departement: z.string().min(1, "Q1 : choisissez le département"),
+  profil: z.string().min(1, "Q2 : choisissez le profil"),
+  filiere: z.string().trim().min(1, "Q3 : indiquez la filière"),
+  full_name: z.string().trim().min(2, "Nom du contact requis").max(150),
+  phone: z.string().trim().min(6, "Téléphone du contact requis").max(30),
 });
 
-const empty = { agent: "", survey_date: "", region: "", locality: "", q: ["", "", "", "", ""], choices: [] as string[], choice_other: "", diff: [] as string[], diff_other: "", interest: "", full_name: "", organization: "", phone: "", whatsapp: "", other_phone: "", preferred_contact: "", activity: "", consent: "" as "" | "yes" | "no" };
+const empty = { region: "", departement: "", localite: "", profil: "", organisation: "", filiere: "", quantite: "", unite: "Tonnes", besoins: [] as string[], services: [] as string[], delai: "", canal: "", collecteur: "", autorisationSuivi: false, full_name: "", phone: "" };
 
 function Chips({ items, value, onToggle, single }: { items: string[]; value: string[]; onToggle: (v: string) => void; single?: boolean }) {
   return (
@@ -38,39 +42,57 @@ function Chips({ items, value, onToggle, single }: { items: string[]; value: str
       {items.map((c) => (
         <button type="button" key={c} onClick={() => onToggle(c)} aria-pressed={value.includes(c)}
           className={`rounded-full border px-3 py-1.5 text-sm ${value.includes(c) ? "bg-primary text-primary-foreground border-primary" : "bg-card"}`}>
-          {single ? "◉ " : value.includes(c) ? "☑ " : "☐ "}{c}
+          {single ? (value.includes(c) ? "◉ " : "○ ") : value.includes(c) ? "☑ " : "☐ "}{c}
         </button>
       ))}
     </div>
   );
 }
 
+const sel = "w-full rounded-md border bg-background px-3 h-10 text-sm";
+
+function Q({ n, title, hint, children }: { n: number; title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <Card className="p-4 space-y-2">
+      <p className="text-xs font-semibold text-accent-foreground/70 uppercase">Question {n}</p>
+      <p className="font-semibold">{title}</p>
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {children}
+    </Card>
+  );
+}
+
 function CollectePage() {
-  const [profile, setProfile] = useState<SurveyProfile | null>(null);
   const [f, setF] = useState(empty);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
-  const set = (k: keyof typeof empty, v: any) => setF((p) => ({ ...p, [k]: v }));
-  const toggle = (k: "choices" | "diff", v: string) => set(k, f[k].includes(v) ? f[k].filter((x) => x !== v) : [...f[k], v]);
+  const [json, setJson] = useState("");
+  const set = <K extends keyof typeof empty>(k: K, v: (typeof empty)[K]) => setF((p) => ({ ...p, [k]: v }));
+  const toggle = (k: "besoins" | "services", v: string) => set(k, f[k].includes(v) ? f[k].filter((x) => x !== v) : [...f[k], v]);
+
+  function importJson() {
+    try {
+      const v = fromDemoJson(JSON.parse(json));
+      setF((p) => ({ ...p, ...v }));
+      toast.success("Fiche préremplie — complétez le nom et le téléphone du contact");
+    } catch { toast.error("Données JSON invalides"); }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!profile) return toast.error("Choisissez un profil");
     const r = schema.safeParse(f);
     if (!r.success) return toast.error(r.error.issues[0].message);
-    if (!f.consent) return toast.error("Indiquez si vous acceptez d'être recontacté(e)");
-    const def = SURVEY_PROFILES[profile];
-    const q = [...f.q];
-    if (profile === "producteur") q[3] = [...f.diff, f.diff_other && `Autre : ${f.diff_other}`].filter(Boolean).join(", ");
-    if (profile === "consommateur") q[4] = [f.interest, q[4] && `Commentaire : ${q[4]}`].filter(Boolean).join(" — ");
-    q[def.choiceQ] = f.choices.join(", ");
+    if (!f.besoins.length) return toast.error("Q5 : sélectionnez au moins un besoin");
+    if (!f.autorisationSuivi) return toast.error("Q10 : l'accord de suivi doit être recueilli explicitement");
     setBusy(true);
     const { data: u } = await supabase.auth.getUser();
     const { error } = await supabase.from("needs_surveys").insert({
-      submitted_by: u.user?.id ?? null, agent: f.agent || null, survey_date: f.survey_date || null, region: f.region || null, locality: f.locality || null,
-      profile, q1: q[0], q2: q[1], q3: q[2], q4: q[3], q5: q[4], choices: f.choices, choice_other: f.choice_other || null,
-      full_name: f.full_name.trim(), organization: f.organization || null, phone: f.phone.trim(), whatsapp: f.whatsapp || null,
-      other_phone: f.other_phone || null, preferred_contact: f.preferred_contact || null, activity: f.activity || null, consent: f.consent === "yes",
+      submitted_by: u.user?.id ?? null, activity: FIELD_SURVEY_TAG, survey_date: new Date().toISOString().slice(0, 10),
+      agent: f.collecteur || null, region: f.region, locality: f.localite || null, profile: f.profil,
+      q1: f.departement, q2: f.filiere, q3: f.quantite ? `${f.quantite} ${f.unite}` : null,
+      q4: f.services.join(", ") || null, q5: f.delai || null, choices: f.besoins,
+      organization: f.organisation || null, full_name: f.full_name.trim(), phone: f.phone.trim(),
+      preferred_contact: f.canal || null, consent: f.autorisationSuivi,
     });
     setBusy(false);
     if (error) return toast.error("Envoi impossible : " + error.message);
@@ -79,74 +101,76 @@ function CollectePage() {
 
   if (done) return (
     <main className="mx-auto max-w-2xl p-6 text-center space-y-4">
-      <h1 className="font-display text-2xl font-bold">Merci pour votre contribution !</h1>
-      <p className="text-muted-foreground">Merci pour votre contribution au développement d'AgroConnect Cameroun.</p>
-      <Button onClick={() => { setF(empty); setProfile(null); setDone(false); }}>Nouvelle fiche</Button>
+      <h1 className="font-display text-2xl font-bold">Fiche enregistrée</h1>
+      <p className="text-muted-foreground">Elle sera vérifiée par l'équipe AgroConnect avant d'entrer dans les statistiques.</p>
+      <Button onClick={() => { setF({ ...empty, collecteur: f.collecteur, region: f.region, departement: f.departement }); setDone(false); }}>Nouvelle fiche</Button>
     </main>
   );
 
-  const def = profile ? SURVEY_PROFILES[profile] : null;
   return (
     <main className="mx-auto max-w-3xl p-4 pb-28 space-y-4">
       <header>
-        <h1 className="font-display text-2xl font-bold">Fiche de collecte des besoins</h1>
-        <p className="text-sm text-muted-foreground">Producteurs • Transformateurs • Consommateurs / Acheteurs — identifier vos besoins pour vous présenter les services AgroConnect.</p>
+        <p className="text-xs font-semibold uppercase text-primary">AgroConnect · Collecte terrain</p>
+        <h1 className="font-display text-2xl font-bold">Fiche de collecte terrain — 10 questions</h1>
+        <p className="text-sm text-muted-foreground">Qui avons-nous rencontré, où se trouve cet acteur et quels services AgroConnect pouvons-nous lui proposer ?</p>
       </header>
-      <form onSubmit={submit} className="space-y-4">
-        <Card className="p-4 grid gap-3 sm:grid-cols-2">
-          <div><Label>Agent enquêteur</Label><Input value={f.agent} onChange={(e) => set("agent", e.target.value)} maxLength={120} /></div>
-          <div><Label>Date</Label><Input type="date" value={f.survey_date} onChange={(e) => set("survey_date", e.target.value)} /></div>
-          <div><Label>Région</Label><Input value={f.region} onChange={(e) => set("region", e.target.value)} maxLength={80} /></div>
-          <div><Label>Localité</Label><Input value={f.locality} onChange={(e) => set("locality", e.target.value)} maxLength={120} /></div>
-        </Card>
-        <Card className="p-4 space-y-2">
-          <p className="font-semibold">Profil du répondant (une seule case)</p>
-          <Chips single items={Object.values(SURVEY_PROFILES).map((p) => p.label)} value={def ? [def.label] : []}
-            onToggle={(l) => { setProfile((Object.keys(SURVEY_PROFILES) as SurveyProfile[]).find((k) => SURVEY_PROFILES[k].label === l)!); set("choices", []); }} />
-        </Card>
-        {def && profile && (
-          <Card className="p-4 space-y-4">
-            <p className="font-semibold">{def.section}. {def.label.toUpperCase()} — 5 questions</p>
-            {def.questions.map((qt, i) => (
-              <div key={i} className="space-y-2">
-                <Label>{i + 1}. {qt}</Label>
-                {i === def.choiceQ ? (
-                  <>
-                    <Chips items={def.choices} value={f.choices} onToggle={(v) => toggle("choices", v)} />
-                    {def.otherLabel && <Input placeholder="Autre :" value={f.choice_other} onChange={(e) => set("choice_other", e.target.value)} maxLength={200} />}
-                  </>
-                ) : profile === "producteur" && i === 3 ? (
-                  <>
-                    <Chips items={PRODUCER_DIFFICULTIES} value={f.diff} onToggle={(v) => toggle("diff", v)} />
-                    <Input placeholder="Autre :" value={f.diff_other} onChange={(e) => set("diff_other", e.target.value)} maxLength={200} />
-                  </>
-                ) : profile === "consommateur" && i === 4 ? (
-                  <>
-                    <Chips single items={CONSUMER_INTEREST} value={[f.interest]} onToggle={(v) => set("interest", v)} />
-                    <Input placeholder="Commentaire" value={f.q[4]} onChange={(e) => set("q", f.q.map((x, j) => (j === 4 ? e.target.value : x)))} maxLength={500} />
-                  </>
-                ) : (
-                  <Textarea value={f.q[i]} onChange={(e) => set("q", f.q.map((x, j) => (j === i ? e.target.value : x)))} maxLength={1500} rows={2} />
-                )}
-              </div>
-            ))}
-          </Card>
-        )}
-        <Card className="p-4 grid gap-3 sm:grid-cols-2">
-          <p className="font-semibold sm:col-span-2">Coordonnées du répondant — à remplir systématiquement</p>
-          <div><Label>Nom et prénom *</Label><Input value={f.full_name} onChange={(e) => set("full_name", e.target.value)} maxLength={150} /></div>
-          <div><Label>Exploitation / entreprise / coopérative</Label><Input value={f.organization} onChange={(e) => set("organization", e.target.value)} maxLength={150} /></div>
-          <div><Label>Téléphone principal *</Label><Input type="tel" value={f.phone} onChange={(e) => set("phone", e.target.value)} maxLength={30} /></div>
-          <div><Label>WhatsApp</Label><Input type="tel" value={f.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} maxLength={30} /></div>
-          <div><Label>Autre numéro (facultatif)</Label><Input type="tel" value={f.other_phone} onChange={(e) => set("other_phone", e.target.value)} maxLength={30} /></div>
-          <div><Label>Fonction / activité</Label><Input value={f.activity} onChange={(e) => set("activity", e.target.value)} maxLength={150} /></div>
-          <div className="sm:col-span-2 space-y-2"><Label>Contact préféré</Label><Chips single items={CONTACT_PREFS} value={[f.preferred_contact]} onToggle={(v) => set("preferred_contact", v)} /></div>
-          <div className="sm:col-span-2 space-y-2 text-sm">
-            <label className="flex gap-2"><input type="radio" name="consent" checked={f.consent === "yes"} onChange={() => set("consent", "yes")} />J'accepte qu'AgroConnect me recontacte au sujet de ses services et des besoins exprimés.</label>
-            <label className="flex gap-2"><input type="radio" name="consent" checked={f.consent === "no"} onChange={() => set("consent", "no")} />Je préfère ne pas être recontacté(e).</label>
+
+      <details className="rounded-lg border bg-card p-3 text-sm">
+        <summary className="cursor-pointer font-medium">Préremplir depuis des données copiées (JSON)</summary>
+        <Textarea className="mt-2 font-mono text-xs" rows={5} value={json} onChange={(e) => setJson(e.target.value)} placeholder='{"region":"Littoral","departement":"Wouri",...}' />
+        <Button type="button" size="sm" className="mt-2" onClick={importJson}>Préremplir la fiche</Button>
+      </details>
+
+      <form onSubmit={submit} className="space-y-3">
+        <Q n={1} title="Où l'acteur est-il situé ou exerce-t-il principalement son activité ?">
+          <div className="grid gap-2 sm:grid-cols-3">
+            <div><Label>Région</Label><select className={sel} value={f.region} onChange={(e) => setF((p) => ({ ...p, region: e.target.value, departement: "" }))}>
+              <option value="">—</option>{Object.keys(REGIONS).map((r) => <option key={r}>{r}</option>)}</select></div>
+            <div><Label>Département</Label><select className={sel} value={f.departement} disabled={!f.region} onChange={(e) => set("departement", e.target.value)}>
+              <option value="">—</option>{(REGIONS[f.region] ?? []).map((d) => <option key={d}>{d}</option>)}</select></div>
+            <div><Label>Localité / village / quartier</Label><Input value={f.localite} onChange={(e) => set("localite", e.target.value)} maxLength={120} placeholder="Ex. Ndogbong" /></div>
           </div>
-        </Card>
-        <Button type="submit" disabled={busy} className="w-full">{busy ? "Envoi…" : "Envoyer la fiche"}</Button>
+        </Q>
+        <Q n={2} title="Profil de l'acteur">
+          <Chips single items={ACTOR_PROFILES} value={[f.profil]} onToggle={(v) => set("profil", v)} />
+          <Input placeholder="Nom de l'organisation (facultatif)" value={f.organisation} onChange={(e) => set("organisation", e.target.value)} maxLength={150} />
+        </Q>
+        <Q n={3} title="Filière ou activité principale">
+          <Input list="filieres" value={f.filiere} onChange={(e) => set("filiere", e.target.value)} maxLength={80} placeholder="Ex. Maïs" />
+          <datalist id="filieres">{FILIERES.map((x) => <option key={x} value={x} />)}</datalist>
+        </Q>
+        <Q n={4} title="Capacité ou volume concerné" hint="Volume disponible, capacité d'achat, de transformation ou de transport selon le profil.">
+          <div className="grid grid-cols-2 gap-2">
+            <Input type="number" min="0" step="any" inputMode="decimal" placeholder="Quantité estimée" value={f.quantite} onChange={(e) => set("quantite", e.target.value)} />
+            <select className={sel} value={f.unite} onChange={(e) => set("unite", e.target.value)}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select>
+          </div>
+        </Q>
+        <Q n={5} title="Besoins exprimés" hint="Sélection multiple : un besoin déclaré n'est pas un achat confirmé.">
+          <Chips items={NEEDS} value={f.besoins} onToggle={(v) => toggle("besoins", v)} />
+        </Q>
+        <Q n={6} title="Services AgroConnect souhaités" hint="Le service est la réponse d'AgroConnect au besoin exprimé.">
+          <Chips items={SERVICES} value={f.services} onToggle={(v) => toggle("services", v)} />
+        </Q>
+        <Q n={7} title="Quand le service est-il nécessaire ?">
+          <Chips single items={DELAYS} value={[f.delai]} onToggle={(v) => set("delai", v)} />
+        </Q>
+        <Q n={8} title="Canal de contact préféré">
+          <Chips single items={CHANNELS} value={[f.canal]} onToggle={(v) => set("canal", v)} />
+          <div className="grid gap-2 sm:grid-cols-2 pt-1">
+            <div><Label>Nom du contact *</Label><Input value={f.full_name} onChange={(e) => set("full_name", e.target.value)} maxLength={150} /></div>
+            <div><Label>Téléphone / WhatsApp *</Label><Input type="tel" value={f.phone} onChange={(e) => set("phone", e.target.value)} maxLength={30} /></div>
+          </div>
+        </Q>
+        <Q n={9} title="Collecteur responsable" hint="La date et l'heure sont enregistrées automatiquement.">
+          <Input value={f.collecteur} onChange={(e) => set("collecteur", e.target.value)} maxLength={120} placeholder="Nom du collaborateur, représentant ou partenaire" />
+        </Q>
+        <Q n={10} title="Autorisation de suivi">
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-1 h-4 w-4" checked={f.autorisationSuivi} onChange={(e) => set("autorisationSuivi", e.target.checked)} />
+            L'acteur accepte d'être recontacté par AgroConnect concernant les services sélectionnés.
+          </label>
+        </Q>
+        <Button type="submit" disabled={busy} className="w-full h-12">{busy ? "Envoi…" : "Enregistrer la fiche"}</Button>
       </form>
     </main>
   );

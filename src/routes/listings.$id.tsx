@@ -17,6 +17,7 @@ import { canShop, type Role } from "@/components/app-nav";
 import { ProductCarousel, productImages } from "@/components/product-carousel";
 import { parseTiers, unitPriceFor } from "@/lib/pricing";
 import { useEffect } from "react";
+import { ViewCounter } from "@/components/view-counter";
 
 export const Route = createFileRoute("/listings/$id")({
   staticData: { sitemap: false },
@@ -129,6 +130,7 @@ function ListingDetail() {
             {outOfStock && <Badge variant="destructive">Rupture</Badge>}
           </div>
           <h1 className="mt-2 font-display text-3xl font-black leading-tight">{l.title}</h1>
+          <div className="mt-1"><ViewCounter kind="listing" id={l.id} initial={l.view_count} /></div>
           {l.region && (
             <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
               <MapPin className="h-4 w-4" /> {l.region}

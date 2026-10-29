@@ -7,8 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { ACTOR_PROFILES, CHANNELS, DELAYS, FIELD_SURVEY_TAG, FILIERES, NEEDS, REGIONS, SERVICES, UNITS, fromDemoJson } from "@/lib/field-survey";
+import { ACTOR_PROFILES, CHANNELS, DELAYS, FIELD_SURVEY_TAG, FILIERES, NEEDS, REGIONS, SERVICES, UNITS } from "@/lib/field-survey";
 
 export const Route = createFileRoute("/collecte")({
   head: () => ({
@@ -67,17 +66,8 @@ function CollectePage() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
-  const [json, setJson] = useState("");
   const set = <K extends keyof typeof empty>(k: K, v: (typeof empty)[K]) => setF((p) => ({ ...p, [k]: v }));
   const toggle = (k: "besoins" | "services", v: string) => set(k, f[k].includes(v) ? f[k].filter((x) => x !== v) : [...f[k], v]);
-
-  function importJson() {
-    try {
-      const v = fromDemoJson(JSON.parse(json));
-      setF((p) => ({ ...p, ...v }));
-      toast.success("Fiche préremplie — complétez le nom et le téléphone du contact");
-    } catch { toast.error("Données JSON invalides"); }
-  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -119,12 +109,6 @@ function CollectePage() {
         <h1 className="font-display text-2xl font-bold">Fiche de collecte terrain — 10 questions</h1>
         <p className="text-sm text-muted-foreground">Qui avons-nous rencontré, où se trouve cet acteur et quels services AgroConnect pouvons-nous lui proposer ?</p>
       </header>
-
-      <details className="rounded-lg border bg-card p-3 text-sm">
-        <summary className="cursor-pointer font-medium">Préremplir depuis des données copiées (JSON)</summary>
-        <Textarea className="mt-2 font-mono text-xs" rows={5} value={json} onChange={(e) => setJson(e.target.value)} placeholder='{"region":"Littoral","departement":"Wouri",...}' />
-        <Button type="button" size="sm" className="mt-2" onClick={importJson}>Préremplir la fiche</Button>
-      </details>
 
       <form onSubmit={submit} className="space-y-3">
         <Q n={1} title="Où l'acteur est-il situé ou exerce-t-il principalement son activité ?">

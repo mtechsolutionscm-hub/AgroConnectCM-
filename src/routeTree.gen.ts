@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AgendaRouteImport } from './routes/agenda'
 import { Route as AgribotRouteImport } from './routes/agribot'
 import { Route as AlertsRouteImport } from './routes/alerts'
 import { Route as AuthRouteImport } from './routes/auth'
@@ -45,6 +46,8 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as TrainingsRouteImport } from './routes/trainings'
 import { Route as WalletRouteImport } from './routes/wallet'
+import { Route as ActualitesIndexRouteImport } from './routes/actualites.index'
+import { Route as ActualitesSlugRouteImport } from './routes/actualites.$slug'
 import { Route as AdminFocalPointsRouteImport } from './routes/admin.focal-points'
 import { Route as AgribotIndexRouteImport } from './routes/agribot.index'
 import { Route as AgribotThreadIdRouteImport } from './routes/agribot.$threadId'
@@ -81,6 +84,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgendaRoute = AgendaRouteImport.update({
+  id: '/agenda',
+  path: '/agenda',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AgribotRoute = AgribotRouteImport.update({
@@ -253,6 +261,16 @@ const WalletRoute = WalletRouteImport.update({
   path: '/wallet',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ActualitesIndexRoute = ActualitesIndexRouteImport.update({
+  id: '/actualites/',
+  path: '/actualites/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActualitesSlugRoute = ActualitesSlugRouteImport.update({
+  id: '/actualites/$slug',
+  path: '/actualites/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminFocalPointsRoute = AdminFocalPointsRouteImport.update({
   id: '/focal-points',
   path: '/focal-points',
@@ -394,6 +412,7 @@ const ApiPublicVerifyOrderIdRoute = ApiPublicVerifyOrderIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/agenda': typeof AgendaRoute
   '/agribot': typeof AgribotRouteWithChildren
   '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
@@ -428,6 +447,7 @@ export interface FileRoutesByFullPath {
   '/track': typeof TrackRoute
   '/trainings': typeof TrainingsRoute
   '/wallet': typeof WalletRouteWithChildren
+  '/actualites/$slug': typeof ActualitesSlugRoute
   '/admin/focal-points': typeof AdminFocalPointsRoute
   '/agribot/$threadId': typeof AgribotThreadIdRoute
   '/api/chat': typeof ApiChatRoute
@@ -444,6 +464,7 @@ export interface FileRoutesByFullPath {
   '/orders/$id': typeof OrdersIdRouteWithChildren
   '/verify/$id': typeof VerifyIdRoute
   '/wallet/transactions': typeof WalletTransactionsRoute
+  '/actualites/': typeof ActualitesIndexRoute
   '/agribot/': typeof AgribotIndexRoute
   '/equipements/': typeof EquipementsIndexRoute
   '/jobs/': typeof JobsIndexRoute
@@ -459,6 +480,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/agenda': typeof AgendaRoute
   '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
   '/cart': typeof CartRoute
@@ -489,6 +511,7 @@ export interface FileRoutesByTo {
   '/track': typeof TrackRoute
   '/trainings': typeof TrainingsRoute
   '/wallet': typeof WalletRouteWithChildren
+  '/actualites/$slug': typeof ActualitesSlugRoute
   '/admin/focal-points': typeof AdminFocalPointsRoute
   '/agribot/$threadId': typeof AgribotThreadIdRoute
   '/api/chat': typeof ApiChatRoute
@@ -505,6 +528,7 @@ export interface FileRoutesByTo {
   '/orders/$id': typeof OrdersIdRouteWithChildren
   '/verify/$id': typeof VerifyIdRoute
   '/wallet/transactions': typeof WalletTransactionsRoute
+  '/actualites': typeof ActualitesIndexRoute
   '/agribot': typeof AgribotIndexRoute
   '/equipements': typeof EquipementsIndexRoute
   '/jobs': typeof JobsIndexRoute
@@ -521,6 +545,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/agenda': typeof AgendaRoute
   '/agribot': typeof AgribotRouteWithChildren
   '/alerts': typeof AlertsRoute
   '/auth': typeof AuthRoute
@@ -555,6 +580,7 @@ export interface FileRoutesById {
   '/track': typeof TrackRoute
   '/trainings': typeof TrainingsRoute
   '/wallet': typeof WalletRouteWithChildren
+  '/actualites/$slug': typeof ActualitesSlugRoute
   '/admin/focal-points': typeof AdminFocalPointsRoute
   '/agribot/$threadId': typeof AgribotThreadIdRoute
   '/api/chat': typeof ApiChatRoute
@@ -571,6 +597,7 @@ export interface FileRoutesById {
   '/orders/$id': typeof OrdersIdRouteWithChildren
   '/verify/$id': typeof VerifyIdRoute
   '/wallet/transactions': typeof WalletTransactionsRoute
+  '/actualites/': typeof ActualitesIndexRoute
   '/agribot/': typeof AgribotIndexRoute
   '/equipements/': typeof EquipementsIndexRoute
   '/jobs/': typeof JobsIndexRoute
@@ -588,6 +615,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/agenda'
     | '/agribot'
     | '/alerts'
     | '/auth'
@@ -622,6 +650,7 @@ export interface FileRouteTypes {
     | '/track'
     | '/trainings'
     | '/wallet'
+    | '/actualites/$slug'
     | '/admin/focal-points'
     | '/agribot/$threadId'
     | '/api/chat'
@@ -638,6 +667,7 @@ export interface FileRouteTypes {
     | '/orders/$id'
     | '/verify/$id'
     | '/wallet/transactions'
+    | '/actualites/'
     | '/agribot/'
     | '/equipements/'
     | '/jobs/'
@@ -653,6 +683,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/agenda'
     | '/alerts'
     | '/auth'
     | '/cart'
@@ -683,6 +714,7 @@ export interface FileRouteTypes {
     | '/track'
     | '/trainings'
     | '/wallet'
+    | '/actualites/$slug'
     | '/admin/focal-points'
     | '/agribot/$threadId'
     | '/api/chat'
@@ -699,6 +731,7 @@ export interface FileRouteTypes {
     | '/orders/$id'
     | '/verify/$id'
     | '/wallet/transactions'
+    | '/actualites'
     | '/agribot'
     | '/equipements'
     | '/jobs'
@@ -714,6 +747,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/agenda'
     | '/agribot'
     | '/alerts'
     | '/auth'
@@ -748,6 +782,7 @@ export interface FileRouteTypes {
     | '/track'
     | '/trainings'
     | '/wallet'
+    | '/actualites/$slug'
     | '/admin/focal-points'
     | '/agribot/$threadId'
     | '/api/chat'
@@ -764,6 +799,7 @@ export interface FileRouteTypes {
     | '/orders/$id'
     | '/verify/$id'
     | '/wallet/transactions'
+    | '/actualites/'
     | '/agribot/'
     | '/equipements/'
     | '/jobs/'
@@ -780,6 +816,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRouteWithChildren
+  AgendaRoute: typeof AgendaRoute
   AgribotRoute: typeof AgribotRouteWithChildren
   AlertsRoute: typeof AlertsRoute
   AuthRoute: typeof AuthRoute
@@ -814,11 +851,13 @@ export interface RootRouteChildren {
   TrackRoute: typeof TrackRoute
   TrainingsRoute: typeof TrainingsRoute
   WalletRoute: typeof WalletRouteWithChildren
+  ActualitesSlugRoute: typeof ActualitesSlugRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
   BoutiqueSellerIdRoute: typeof BoutiqueSellerIdRoute
   ListingsIdRoute: typeof ListingsIdRoute
   VerifyIdRoute: typeof VerifyIdRoute
+  ActualitesIndexRoute: typeof ActualitesIndexRoute
   ApiPublicApayWebhookRoute: typeof ApiPublicApayWebhookRoute
   ApiPublicNotchpayReconcileRoute: typeof ApiPublicNotchpayReconcileRoute
   ApiPublicNotchpayWebhookRoute: typeof ApiPublicNotchpayWebhookRoute
@@ -841,6 +880,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agenda': {
+      id: '/agenda'
+      path: '/agenda'
+      fullPath: '/agenda'
+      preLoaderRoute: typeof AgendaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/agribot': {
@@ -1079,6 +1125,20 @@ declare module '@tanstack/react-router' {
       path: '/wallet'
       fullPath: '/wallet'
       preLoaderRoute: typeof WalletRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/actualites/': {
+      id: '/actualites/'
+      path: '/actualites'
+      fullPath: '/actualites/'
+      preLoaderRoute: typeof ActualitesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/actualites/$slug': {
+      id: '/actualites/$slug'
+      path: '/actualites/$slug'
+      fullPath: '/actualites/$slug'
+      preLoaderRoute: typeof ActualitesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/focal-points': {
@@ -1381,6 +1441,7 @@ const WalletRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
+  AgendaRoute: AgendaRoute,
   AgribotRoute: AgribotRouteWithChildren,
   AlertsRoute: AlertsRoute,
   AuthRoute: AuthRoute,
@@ -1415,11 +1476,13 @@ const rootRouteChildren: RootRouteChildren = {
   TrackRoute: TrackRoute,
   TrainingsRoute: TrainingsRoute,
   WalletRoute: WalletRouteWithChildren,
+  ActualitesSlugRoute: ActualitesSlugRoute,
   ApiChatRoute: ApiChatRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
   BoutiqueSellerIdRoute: BoutiqueSellerIdRoute,
   ListingsIdRoute: ListingsIdRoute,
   VerifyIdRoute: VerifyIdRoute,
+  ActualitesIndexRoute: ActualitesIndexRoute,
   ApiPublicApayWebhookRoute: ApiPublicApayWebhookRoute,
   ApiPublicNotchpayReconcileRoute: ApiPublicNotchpayReconcileRoute,
   ApiPublicNotchpayWebhookRoute: ApiPublicNotchpayWebhookRoute,

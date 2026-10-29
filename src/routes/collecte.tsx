@@ -34,7 +34,7 @@ const schema = z.object({
   phone: z.string().trim().min(6, "Téléphone du contact requis").max(30),
 });
 
-const empty = { region: "", departement: "", localite: "", profil: "", organisation: "", filiere: "", quantite: "", unite: "Tonnes", besoins: [] as string[], services: [] as string[], delai: "", canal: "", collecteur: "", autorisationSuivi: false, full_name: "", phone: "" };
+const empty = { region: "", departement: "", localite: "", profil: "", organisation: "", filiere: "", quantite: "", unite: "Tonnes", besoins: [] as string[], services: [] as string[], delai: "", canal: "", collecteur: "", autorisationSuivi: false, statsConsent: false, full_name: "", phone: "" };
 
 function Chips({ items, value, onToggle, single }: { items: string[]; value: string[]; onToggle: (v: string) => void; single?: boolean }) {
   return (
@@ -66,6 +66,7 @@ function CollectePage() {
   const [f, setF] = useState(empty);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
   const [json, setJson] = useState("");
   const set = <K extends keyof typeof empty>(k: K, v: (typeof empty)[K]) => setF((p) => ({ ...p, [k]: v }));
   const toggle = (k: "besoins" | "services", v: string) => set(k, f[k].includes(v) ? f[k].filter((x) => x !== v) : [...f[k], v]);
@@ -84,11 +85,12 @@ function CollectePage() {
     if (!r.success) return toast.error(r.error.issues[0].message);
     if (!f.besoins.length) return toast.error("Q5 : sélectionnez au moins un besoin");
     if (!f.autorisationSuivi) return toast.error("Q10 : l'accord de suivi doit être recueilli explicitement");
+    if (!f.statsConsent) return toast.error("Le consentement à l'analyse statistique est obligatoire");
     setBusy(true);
     const { data: u } = await supabase.auth.getUser();
     const { error } = await supabase.from("needs_surveys").insert({
       submitted_by: u.user?.id ?? null, activity: FIELD_SURVEY_TAG, survey_date: new Date().toISOString().slice(0, 10),
-      agent: f.collecteur || null, region: f.region, locality: f.localite || null, profile: f.profil,
+      agent: f.collecteur || null, region: f.region, locality: f.localite || null, profile: /transform/i.test(f.profil) ? "transformateur" : /acheteur/i.test(f.profil) ? "consommateur" : "producteur", choice_other: f.profil,
       q1: f.departement, q2: f.filiere, q3: f.quantite ? `${f.quantite} ${f.unite}` : null,
       q4: f.services.join(", ") || null, q5: f.delai || null, choices: f.besoins,
       organization: f.organisation || null, full_name: f.full_name.trim(), phone: f.phone.trim(),
@@ -96,6 +98,7 @@ function CollectePage() {
     });
     setBusy(false);
     if (error) return toast.error("Envoi impossible : " + error.message);
+    setSignedIn(!!u.user);
     setDone(true);
   }
 
@@ -103,7 +106,9 @@ function CollectePage() {
     <main className="mx-auto max-w-2xl p-6 text-center space-y-4">
       <h1 className="font-display text-2xl font-bold">Fiche enregistrée</h1>
       <p className="text-muted-foreground">Elle sera vérifiée par l'équipe AgroConnect avant d'entrer dans les statistiques.</p>
-      <Button onClick={() => { setF({ ...empty, collecteur: f.collecteur, region: f.region, departement: f.departement }); setDone(false); }}>Nouvelle fiche</Button>
+      {!signedIn && <Card className="p-4 space-y-2 text-left"><p className="font-semibold">Créez votre compte AgroConnect</p><p className="text-sm text-muted-foreground">Avec le téléphone {f.phone}, créez un compte pour modifier votre profil et publier vos produits.</p><Button asChild className="w-full"><a href="/auth">Créer mon compte / Se connecter</a></Button></Card>}
+      <div className="flex gap-2 justify-center"><Button asChild variant="outline"><a href="/">🏠 Retour au marché</a></Button>
+      <Button onClick={() => { setF({ ...empty, collecteur: f.collecteur, region: f.region, departement: f.departement }); setDone(false); }}>Nouvelle fiche</Button></div>
     </main>
   );
 
@@ -164,10 +169,14 @@ function CollectePage() {
         <Q n={9} title="Collecteur responsable" hint="La date et l'heure sont enregistrées automatiquement.">
           <Input value={f.collecteur} onChange={(e) => set("collecteur", e.target.value)} maxLength={120} placeholder="Nom du collaborateur, représentant ou partenaire" />
         </Q>
-        <Q n={10} title="Autorisation de suivi">
+        <Q n={10} title="Autorisations (obligatoires)">
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-1 h-4 w-4" checked={f.autorisationSuivi} onChange={(e) => set("autorisationSuivi", e.target.checked)} />
             L'acteur accepte d'être recontacté par AgroConnect concernant les services sélectionnés.
+          </label>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-1 h-4 w-4" checked={f.statsConsent} onChange={(e) => set("statsConsent", e.target.checked)} />
+            L'acteur accepte que ses réponses soient utilisées, de façon anonymisée, pour des analyses statistiques. *
           </label>
         </Q>
         <Button type="submit" disabled={busy} className="w-full h-12">{busy ? "Envoi…" : "Enregistrer la fiche"}</Button>

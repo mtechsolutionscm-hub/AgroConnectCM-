@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { exportCsv, exportXlsx } from "@/lib/spreadsheet";
 import { SURVEY_PROFILES, type SurveyProfile } from "@/lib/needs-survey";
+import { FIELD_SURVEY_TAG } from "@/lib/field-survey";
 
 export function AdminNeedsSurveys() {
   const [profile, setProfile] = useState<"" | SurveyProfile>("");
@@ -17,16 +18,38 @@ export function AdminNeedsSurveys() {
     },
   });
   const rows = profile ? data.filter((r) => r.profile === profile) : data;
+  const isField = (r: any) => r.activity === FIELD_SURVEY_TAG;
   const flat = () => rows.map((r) => {
+    if (isField(r)) return {
+      Date_saisie: r.created_at, Collecteur: r.agent, Region: r.region, Departement: r.q1, Localite: r.locality, Profil: r.profile,
+      Organisation: r.organization, Filiere: r.q2, Volume: r.q3, Besoins: (r.choices || []).join(", "), Services: r.q4, Delai: r.q5,
+      Canal: r.preferred_contact, Nom: r.full_name, Telephone: r.phone, Autorisation_suivi: r.consent ? "Oui" : "Non", Type_fiche: "Terrain 10 questions",
+    };
     const def = SURVEY_PROFILES[r.profile as SurveyProfile];
-    const o: Record<string, unknown> = { Date_saisie: r.created_at, Agent: r.agent, Date_enquete: r.survey_date, Region: r.region, Localite: r.locality, Profil: def?.label ?? r.profile };
+    const o: Record<string, unknown> = { Date_saisie: r.created_at, Collecteur: r.agent, Date_enquete: r.survey_date, Region: r.region, Localite: r.locality, Profil: def?.label ?? r.profile };
     [r.q1, r.q2, r.q3, r.q4, r.q5].forEach((v, i) => { o[`Q${i + 1}`] = v; });
-    Object.assign(o, { Choix: (r.choices || []).join(", "), Autre: r.choice_other, Nom: r.full_name, Organisation: r.organization, Telephone: r.phone, WhatsApp: r.whatsapp, Autre_numero: r.other_phone, Contact_prefere: r.preferred_contact, Activite: r.activity, Consentement: r.consent ? "Oui" : "Non" });
+    Object.assign(o, { Choix: (r.choices || []).join(", "), Autre: r.choice_other, Nom: r.full_name, Organisation: r.organization, Telephone: r.phone, WhatsApp: r.whatsapp, Autre_numero: r.other_phone, Contact_prefere: r.preferred_contact, Activite: r.activity, Autorisation_suivi: r.consent ? "Oui" : "Non", Type_fiche: "Fiche besoins v2" });
     return o;
   });
+  const field = rows.filter(isField);
+  const count = (vals: string[]) => Object.entries(vals.reduce<Record<string, number>>((a, v) => { if (v) a[v] = (a[v] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const needs = count(field.flatMap((r) => r.choices || []));
+  const services = count(field.flatMap((r) => (r.q4 || "").split(", ")));
+  const regions = count(field.map((r) => r.region || ""));
   const name = `collecte-besoins-${new Date().toISOString().slice(0, 10)}`;
   return (
     <Card className="p-4 space-y-3 mt-4">
+      {field.length > 0 && (
+        <div className="grid gap-2 sm:grid-cols-3 text-sm">
+          {[["Besoins prioritaires", needs], ["Services demandés", services], ["Couverture régionale", regions]].map(([t, list]) => (
+            <div key={t as string} className="rounded-md border p-2">
+              <p className="font-semibold">{t as string}</p>
+              {(list as [string, number][]).map(([k, n]) => <p key={k} className="flex justify-between"><span>{k}</span><span>{n} ({Math.round((n / field.length) * 100)} %)</span></p>)}
+            </div>
+          ))}
+          <p className="sm:col-span-3 text-xs text-muted-foreground">{field.length} répondant(s) unique(s) — pourcentages calculés sur les répondants, plusieurs choix possibles.</p>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-display text-lg font-bold">Fiches de collecte des besoins</p>

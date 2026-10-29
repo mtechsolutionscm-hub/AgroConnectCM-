@@ -15,7 +15,7 @@ import {
   Leaf, ShoppingBasket, LayoutDashboard, Users, Sparkles,
   TrendingUp, GraduationCap, Briefcase, CloudRain, Wallet, Pencil,
   Truck, Package, Bell, ShieldCheck, PiggyBank, User, LifeBuoy, MapPin,
-  Landmark, Tractor,
+  Landmark, Tractor, Newspaper, CalendarDays,
 } from "lucide-react";
 import type { QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -110,6 +110,12 @@ export const MODULES: ModuleDef[] = [
   {
     id: "equipements", path: "/equipements", label: "Équipements", icon: Tractor,
     hideForRoles: ["institution"], showInNav: true,
+  },
+  {
+    id: "news", path: "/actualites", label: "Actualités", icon: Newspaper, showInNav: true,
+  },
+  {
+    id: "agenda", path: "/agenda", label: "Agenda B2B", icon: CalendarDays, showInNav: true,
   },
   {
     id: "credit", path: "/credit", label: "Crédit", icon: Wallet,

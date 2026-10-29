@@ -21,7 +21,7 @@ export function AdminNeedsSurveys() {
   const isField = (r: any) => r.activity === FIELD_SURVEY_TAG;
   const flat = () => rows.map((r) => {
     if (isField(r)) return {
-      Date_saisie: r.created_at, Collecteur: r.agent, Region: r.region, Departement: r.q1, Localite: r.locality, Profil: r.profile,
+      Date_saisie: r.created_at, Collecteur: r.agent, Region: r.region, Departement: r.q1, Localite: r.locality, Profil: r.choice_other || r.profile,
       Organisation: r.organization, Filiere: r.q2, Volume: r.q3, Besoins: (r.choices || []).join(", "), Services: r.q4, Delai: r.q5,
       Canal: r.preferred_contact, Nom: r.full_name, Telephone: r.phone, Autorisation_suivi: r.consent ? "Oui" : "Non", Type_fiche: "Terrain 10 questions",
     };
@@ -69,7 +69,7 @@ export function AdminNeedsSurveys() {
           <table className="w-full text-sm">
             <thead><tr className="text-left text-muted-foreground"><th className="p-2">Date</th><th className="p-2">Nom</th><th className="p-2">Profil</th><th className="p-2">Région</th><th className="p-2">Téléphone</th><th className="p-2">Recontact</th></tr></thead>
             <tbody>{rows.slice(0, 200).map((r) => (
-              <tr key={r.id} className="border-t"><td className="p-2">{new Date(r.created_at).toLocaleDateString("fr-FR")}</td><td className="p-2">{r.full_name}</td><td className="p-2">{SURVEY_PROFILES[r.profile as SurveyProfile]?.label ?? r.profile}</td><td className="p-2">{r.region}</td><td className="p-2">{r.phone}</td><td className="p-2">{r.consent ? "Oui" : "Non"}</td></tr>
+              <tr key={r.id} className="border-t"><td className="p-2">{new Date(r.created_at).toLocaleDateString("fr-FR")}</td><td className="p-2">{r.full_name}</td><td className="p-2">{r.activity === FIELD_SURVEY_TAG ? r.choice_other : SURVEY_PROFILES[r.profile as SurveyProfile]?.label}</td><td className="p-2">{r.region}</td><td className="p-2">{r.phone}</td><td className="p-2">{r.consent ? "Oui" : "Non"}</td></tr>
             ))}</tbody>
           </table>
         </div>

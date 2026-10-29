@@ -1719,6 +1719,7 @@ export type Database = {
           title: string
           unit: string
           updated_at: string
+          view_count: number
           weight_kg: number
         }
         Insert: {
@@ -1744,6 +1745,7 @@ export type Database = {
           title: string
           unit?: string
           updated_at?: string
+          view_count?: number
           weight_kg?: number
         }
         Update: {
@@ -1769,6 +1771,7 @@ export type Database = {
           title?: string
           unit?: string
           updated_at?: string
+          view_count?: number
           weight_kg?: number
         }
         Relationships: [
@@ -2118,6 +2121,7 @@ export type Database = {
           status: string
           title: string
           updated_at: string
+          view_count: number
         }
         Insert: {
           author_id?: string | null
@@ -2134,6 +2138,7 @@ export type Database = {
           status?: string
           title: string
           updated_at?: string
+          view_count?: number
         }
         Update: {
           author_id?: string | null
@@ -2150,6 +2155,7 @@ export type Database = {
           status?: string
           title?: string
           updated_at?: string
+          view_count?: number
         }
         Relationships: []
       }
@@ -3435,6 +3441,7 @@ export type Database = {
       }
       equip_is_admin: { Args: never; Returns: boolean }
       increment_job_view: { Args: { _job: string }; Returns: undefined }
+      increment_view: { Args: { _id: string; _kind: string }; Returns: number }
       institution_applications: {
         Args: never
         Returns: {

@@ -58,7 +58,7 @@ async function callOpenRouter(body: Record<string, unknown>, vision = false): Pr
     try {
       const res = await fetch(OPENROUTER_URL, {
         method: "POST",
-        signal: AbortSignal.timeout(45_000),
+        signal: AbortSignal.timeout(20_000),
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${key}`,

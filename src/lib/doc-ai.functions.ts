@@ -1,3 +1,4 @@
+import { aiChatCompletion } from "@/lib/ai.server";
 import { userHasRole } from "./role-check";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -42,32 +43,17 @@ Retourne UNIQUEMENT du JSON strict :
 {"summary":"résumé court du document","trainings":[{"title":"","description":"","category":"","duration_min":30,"content_url":""}]}`;
 
 async function callGateway(prompt: string, filename: string, dataUrl: string) {
-  const key = process.env['LOVABLE_API_KEY'];
-  if (!key) throw new Error("LOVABLE_API_KEY manquant");
-
   const isPdf = dataUrl.startsWith("data:application/pdf");
   const content: Array<Record<string, unknown>> = [{ type: "text", text: prompt }];
   if (isPdf) content.push({ type: "file", file: { filename, file_data: dataUrl } });
   else content.push({ type: "image_url", image_url: { url: dataUrl } });
 
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
-    body: JSON.stringify({
-      model: "google/gemini-3-pro-preview",
-      messages: [{ role: "user", content }],
-      response_format: { type: "json_object" },
-    }),
+  const { json } = await aiChatCompletion({
+    messages: [{ role: "user", content }],
+    response_format: { type: "json_object" },
+    vision: true,
+    fallbackModel: "google/gemini-3.1-pro-preview",
   });
-
-  if (!res.ok) {
-    const txt = await res.text();
-    if (res.status === 429) throw new Error("Trop de requêtes IA, réessayez dans un instant.");
-    if (res.status === 402) throw new Error("Crédits IA épuisés — rechargez l'espace de travail.");
-    throw new Error(`Analyse impossible (${res.status}): ${txt.slice(0, 200)}`);
-  }
-
-  const json = await res.json();
   const raw = json.choices?.[0]?.message?.content ?? "{}";
   try {
     return typeof raw === "string" ? JSON.parse(raw) : raw;

@@ -1,3 +1,4 @@
+import { aiChatCompletion } from "@/lib/ai.server";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -20,8 +21,6 @@ export const verifyKycDocument = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("LOVABLE_API_KEY manquant");
 
     // Signed URL — lecture privée depuis le bucket kyc-documents.
     const { data: signed, error: sErr } = await supabase.storage
@@ -77,26 +76,12 @@ Retourne UNIQUEMENT du JSON strict :
       content.push({ type: "image_url", image_url: { url: dataUrl } });
     }
 
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Lovable-API-Key": key,
-      },
-      body: JSON.stringify({
-        model: "google/gemini-3.6-flash",
-        messages: [{ role: "user", content }],
-        response_format: { type: "json_object" },
-      }),
+    const { json } = await aiChatCompletion({
+      messages: [{ role: "user", content }],
+      response_format: { type: "json_object" },
+      vision: true,
+      fallbackModel: "google/gemini-3.6-flash",
     });
-
-    if (!res.ok) {
-      const txt = await res.text();
-      if (res.status === 429) throw new Error("Trop de requêtes IA, réessayez dans un instant.");
-      if (res.status === 402) throw new Error("Crédits IA épuisés — contactez l'administrateur.");
-      throw new Error(`Vérification IA impossible (${res.status}): ${txt.slice(0, 200)}`);
-    }
-    const json = await res.json();
     const raw = json.choices?.[0]?.message?.content ?? "{}";
     let parsed: any;
     try {

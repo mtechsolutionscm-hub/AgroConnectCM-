@@ -1,3 +1,4 @@
+import { aiChatCompletion } from "@/lib/ai.server";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -29,8 +30,6 @@ export const validateMemberRoster = createServerFn({ method: "POST" })
     z.object({ rows: z.array(rowSchema).min(1).max(500) }).parse(input),
   )
   .handler(async ({ data }) => {
-    const key = process.env['LOVABLE_API_KEY'];
-    if (!key) throw new Error("LOVABLE_API_KEY manquant");
 
     const prompt = `Tu valides une liste de membres d'une coopérative agricole camerounaise.
 Pour chaque ligne fournie :
@@ -46,21 +45,11 @@ ${JSON.stringify(data.rows).slice(0, 60000)}
 Retourne UNIQUEMENT du JSON strict :
 {"members":[{"full_name":string,"phone":string,"role":string,"id_number":string,"region":string,"filiere":string,"valid":boolean,"issues":string}],"summary":string}`;
 
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
-      body: JSON.stringify({
-        model: "google/gemini-3.6-flash",
-        messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
-      }),
+    const { json } = await aiChatCompletion({
+      messages: [{ role: "user", content: prompt }],
+      response_format: { type: "json_object" },
+      fallbackModel: "google/gemini-3.6-flash",
     });
-    if (!res.ok) {
-      if (res.status === 429) throw new Error("Trop de requêtes IA, réessayez dans un instant.");
-      if (res.status === 402) throw new Error("Crédits IA épuisés — contactez l'administrateur.");
-      throw new Error(`Validation IA impossible (${res.status})`);
-    }
-    const json = await res.json();
     const raw = json.choices?.[0]?.message?.content ?? "{}";
     let parsed: any;
     try {

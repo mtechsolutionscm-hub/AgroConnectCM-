@@ -14,6 +14,7 @@ export const Route = createFileRoute("/actualites/$slug")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  staticData: { sitemap: false },
   component: Article,
 });
 

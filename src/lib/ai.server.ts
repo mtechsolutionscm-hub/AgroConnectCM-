@@ -9,29 +9,56 @@ export type ChatMessage = { role: string; content: unknown };
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const LOVABLE_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 
-// Modèles gratuits OpenRouter, par ordre de préférence.
+// Modèles gratuits OpenRouter connus (les anciens slugs :free ont été retirés par OpenRouter).
 export const OPENROUTER_FREE_MODELS = [
-  "meta-llama/llama-3.3-70b-instruct:free",
-  "deepseek/deepseek-chat-v3-0324:free",
-  "google/gemma-3-27b-it:free",
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "google/gemma-4-31b-it:free",
+  "nvidia/nemotron-3.5-lightning:free",
+  "google/gemma-4-26b-a4b-it:free",
 ];
 
-// Modèles gratuits capables de lire images / PDF.
+// Modèles gratuits capables de lire des images.
 export const OPENROUTER_VISION_MODELS = [
-  "google/gemma-3-27b-it:free",
-  "qwen/qwen2.5-vl-72b-instruct:free",
-  "meta-llama/llama-4-maverick:free",
+  "google/gemma-4-31b-it:free",
+  "nvidia/nemotron-3.5-super-vl:free",
+  "google/gemma-4-26b-a4b-it:free",
+  "dots-studio/dots-3-note-preview:free",
 ];
 
 const LOVABLE_FALLBACK_MODEL = "openai/gpt-6-astra";
 
-async function callOpenRouter(body: Record<string, unknown>, vision = false): Promise<Response | null> {
+// Découverte dynamique des modèles gratuits (cache 1 h) pour survivre aux retraits de slugs.
+let freeCache: { at: number; text: string[]; vision: string[] } | null = null;
+const EXCLUDE = /safety|guard|code|inkling|flint/i;
+async function discoverFree(): Promise<{ text: string[]; vision: string[] }> {
+  if (freeCache && Date.now() - freeCache.at < 3600_000) return freeCache;
+  try {
+    const r = await fetch("https://openrouter.ai/api/v1/models", { signal: AbortSignal.timeout(5000) });
+    const d = (await r.json()) as { data: { id: string; architecture?: { input_modalities?: string[] } }[] };
+    const free = d.data.filter((m) => m.id.endsWith(":free") && !EXCLUDE.test(m.id));
+    freeCache = {
+      at: Date.now(),
+      text: free.map((m) => m.id),
+      vision: free.filter((m) => m.architecture?.input_modalities?.includes("image")).map((m) => m.id),
+    };
+    return freeCache;
+  } catch {
+    return { text: [], vision: [] };
+  }
+}
+
+async function callOpenRouter(body: Record<string, unknown>, vision = false): Promise<any | null> {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) return null;
-  for (const model of vision ? OPENROUTER_VISION_MODELS : OPENROUTER_FREE_MODELS) {
+  const disc = await discoverFree();
+  const preferred = vision ? OPENROUTER_VISION_MODELS : OPENROUTER_FREE_MODELS;
+  const extra = vision ? disc.vision : disc.text;
+  const models = [...new Set([...preferred.filter((m) => !extra.length || extra.includes(m)), ...extra])].slice(0, 6);
+  for (const model of models) {
     try {
       const res = await fetch(OPENROUTER_URL, {
         method: "POST",
+        signal: AbortSignal.timeout(45_000),
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${key}`,
@@ -41,15 +68,16 @@ async function callOpenRouter(body: Record<string, unknown>, vision = false): Pr
         body: JSON.stringify({
           ...body,
           model,
-          // Analyse PDF côté OpenRouter (moteur gratuit pdf-text).
           ...(vision ? { plugins: [{ id: "file-parser", pdf: { engine: "pdf-text" } }] } : {}),
         }),
       });
-      if (res.ok) return res;
-      // 404 = modèle indisponible → essayer le suivant ; 401 = clé invalide → inutile de continuer
-      if (res.status === 401 || res.status === 403) return null;
+      if (res.status === 401) return null; // clé invalide
+      if (!res.ok) continue; // 404 retiré, 429 saturé, 403 restreint → modèle suivant
+      const json = await res.json().catch(() => null);
+      const content = json?.choices?.[0]?.message?.content;
+      if (typeof content === "string" && content.trim()) return json;
     } catch {
-      // réseau : essayer le modèle suivant
+      // réseau / timeout : modèle suivant
     }
   }
   return null;

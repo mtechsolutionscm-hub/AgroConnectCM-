@@ -16,12 +16,19 @@ export const OPENROUTER_FREE_MODELS = [
   "google/gemma-3-27b-it:free",
 ];
 
+// Modèles gratuits capables de lire images / PDF.
+export const OPENROUTER_VISION_MODELS = [
+  "google/gemma-3-27b-it:free",
+  "qwen/qwen2.5-vl-72b-instruct:free",
+  "meta-llama/llama-4-maverick:free",
+];
+
 const LOVABLE_FALLBACK_MODEL = "openai/gpt-6-astra";
 
-async function callOpenRouter(body: Record<string, unknown>): Promise<Response | null> {
+async function callOpenRouter(body: Record<string, unknown>, vision = false): Promise<Response | null> {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) return null;
-  for (const model of OPENROUTER_FREE_MODELS) {
+  for (const model of vision ? OPENROUTER_VISION_MODELS : OPENROUTER_FREE_MODELS) {
     try {
       const res = await fetch(OPENROUTER_URL, {
         method: "POST",
@@ -31,7 +38,12 @@ async function callOpenRouter(body: Record<string, unknown>): Promise<Response |
           "HTTP-Referer": "https://www.agroconnectcm.com",
           "X-Title": "AgroConnect",
         },
-        body: JSON.stringify({ ...body, model }),
+        body: JSON.stringify({
+          ...body,
+          model,
+          // Analyse PDF côté OpenRouter (moteur gratuit pdf-text).
+          ...(vision ? { plugins: [{ id: "file-parser", pdf: { engine: "pdf-text" } }] } : {}),
+        }),
       });
       if (res.ok) return res;
       // 404 = modèle indisponible → essayer le suivant ; 401 = clé invalide → inutile de continuer
@@ -43,13 +55,13 @@ async function callOpenRouter(body: Record<string, unknown>): Promise<Response |
   return null;
 }
 
-async function callLovable(body: Record<string, unknown>): Promise<Response> {
+async function callLovable(body: Record<string, unknown>, model = LOVABLE_FALLBACK_MODEL): Promise<Response> {
   const key = process.env.LOVABLE_API_KEY;
   if (!key) throw new Error("Aucune clé IA configurée (OPENROUTER_API_KEY / LOVABLE_API_KEY)");
   return fetch(LOVABLE_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "fetch" },
-    body: JSON.stringify({ ...body, model: LOVABLE_FALLBACK_MODEL }),
+    body: JSON.stringify({ ...body, model }),
   });
 }
 
@@ -60,11 +72,16 @@ async function callLovable(body: Record<string, unknown>): Promise<Response> {
 export async function aiChatCompletion(body: {
   messages: ChatMessage[];
   response_format?: { type: string };
+  /** true si le message contient une image ou un PDF */
+  vision?: boolean;
+  /** modèle Lovable de secours */
+  fallbackModel?: string;
 }): Promise<{ json: any; provider: "openrouter" | "lovable" }> {
-  const or = await callOpenRouter(body);
+  const { vision, fallbackModel, ...payload } = body;
+  const or = await callOpenRouter(payload, vision);
   if (or) return { json: await or.json(), provider: "openrouter" };
 
-  const lv = await callLovable(body);
+  const lv = await callLovable(payload, fallbackModel);
   if (!lv.ok) {
     const txt = await lv.text();
     if (lv.status === 429) throw new Error("Trop de requêtes IA, réessayez dans un instant.");

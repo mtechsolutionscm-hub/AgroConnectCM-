@@ -2,14 +2,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
+import { B2BContractForm } from "@/components/b2b-contract-form";
 
 export const Route = createFileRoute("/agenda")({
   head: () => ({
     meta: [
-      { title: "Agenda B2B agricole — AgroConnect Cameroun" },
-      { name: "description", content: "Rencontres B2B, salons, ateliers et missions commerciales agricoles au Cameroun et en zone CEMAC." },
-      { property: "og:title", content: "Agenda B2B — AgroConnect" },
-      { property: "og:description", content: "Les rendez-vous d'affaires du secteur agricole camerounais." },
+      { title: "Contrats B2B : ravitaillement et approvisionnement — AgroConnect" },
+      { name: "description", content: "Entreprises, hôtels, industries : signez un contrat de ravitaillement ou d'approvisionnement agricole avec AgroConnect au Cameroun et en zone CEMAC." },
+      { property: "og:title", content: "Contrats B2B — AgroConnect" },
+      { property: "og:description", content: "Ravitaillement régulier, approvisionnement en gros et contrats de production avec AgroConnect." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -49,9 +50,11 @@ function Agenda() {
     <main className="mx-auto max-w-3xl p-4 pb-28 space-y-4">
       <header>
         <p className="text-xs font-semibold uppercase text-primary">AgroConnect</p>
-        <h1 className="font-display text-2xl font-bold">Agenda B2B</h1>
-        <p className="text-sm text-muted-foreground">Rencontres d'affaires, salons et ateliers pour producteurs, coopératives, acheteurs et institutions.</p>
+        <h1 className="font-display text-2xl font-bold">Contrats B2B</h1>
+        <p className="text-sm text-muted-foreground">Hôtels, supermarchés, industries, cantines, exportateurs : confiez à AgroConnect votre ravitaillement et votre approvisionnement. Nous mobilisons nos producteurs et coopératives, et vous proposons un contrat (volumes, prix, calendrier de livraison).</p>
       </header>
+      <B2BContractForm />
+      <h2 className="font-display text-lg font-bold pt-4">Agenda des rencontres B2B</h2>
       {isLoading ? <p className="text-muted-foreground">Chargement…</p> : upcoming.length === 0 ? <Card className="p-8 text-center text-muted-foreground">Aucun événement à venir pour le moment.</Card> : upcoming.map((e) => <Item key={e.id} e={e} />)}
       {past.length > 0 && <><h2 className="font-display text-lg font-bold pt-4">Événements passés</h2>{past.slice(0, 10).map((e) => <Item key={e.id} e={e} />)}</>}
     </main>

@@ -20,6 +20,7 @@ import { ListingImageUploader } from "@/components/listing-image-uploader";
 import { BackofficeShell } from "@/components/backoffice-shell";
 import { AdminMarketing } from "@/components/admin-marketing";
 import { AdminNewsCms, AdminAgendaCms } from "@/components/admin-news-cms";
+import { AdminB2BRequests } from "@/components/admin-b2b-requests";
 import { AdminNeedsSurveys } from "@/components/admin-needs-surveys";
 import { AdminJobApplications } from "@/components/admin-job-applications";
 import { AdminTrainingEnrollments } from "@/components/admin-training-enrollments";
@@ -933,7 +934,7 @@ const ADMIN_TABS: { key: string; label: string }[] = [
   { key: "roles", label: "Rôles & focaux" },
   { key: "marketing", label: "Marketing & notifications" },
   { key: "news", label: "Actualités & blog" },
-  { key: "agenda", label: "Agenda B2B" },
+  { key: "agenda", label: "Contrats & agenda B2B" },
 ];
 
 function AdminCms() {
@@ -957,7 +958,7 @@ function AdminCms() {
         <TabsContent value="jobs" className="mt-4"><AdminJobs /><AdminJobApplications /></TabsContent>
         <TabsContent value="trainings" className="mt-4"><AdminTrainings /><AdminTrainingEnrollments /></TabsContent>
         <TabsContent value="news" className="mt-4"><AdminNewsCms /></TabsContent>
-        <TabsContent value="agenda" className="mt-4"><AdminAgendaCms /></TabsContent>
+        <TabsContent value="agenda" className="mt-4 space-y-6"><AdminB2BRequests /><AdminAgendaCms /></TabsContent>
         <TabsContent value="marketing" className="mt-4"><AdminMarketing /><AdminNeedsSurveys /></TabsContent>
         <TabsContent value="roles" className="mt-4">
           <Card className="p-5">

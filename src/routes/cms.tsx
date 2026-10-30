@@ -933,7 +933,7 @@ const ADMIN_TABS: { key: string; label: string }[] = [
   { key: "roles", label: "Rôles & focaux" },
   { key: "marketing", label: "Marketing & notifications" },
   { key: "news", label: "Actualités & blog" },
-  { key: "agenda", label: "Agenda B2B" },
+  { key: "agenda", label: "Contrats & agenda B2B" },
 ];
 
 function AdminCms() {

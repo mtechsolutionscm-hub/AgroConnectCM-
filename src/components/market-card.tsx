@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { MapPin, ShoppingBasket } from "lucide-react";
+import { Eye, MapPin, ShoppingBasket } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EcoImage } from "@/components/eco-image";
@@ -16,7 +16,7 @@ export const CATEGORY_ICONS: Record<string, string> = {
 export type MarketListing = {
   id: string; title: string; category: string; unit: string; price_cfa: number; stock: number;
   region: string | null; image_url: string | null; image_urls: string[] | null; seller_id: string;
-  min_order_qty?: number; price_tiers?: unknown;
+  min_order_qty?: number; price_tiers?: unknown; view_count?: number | null;
 };
 
 export function MarketCard({ l, onAdd }: { l: MarketListing; onAdd?: (l: MarketListing) => void }) {
@@ -31,6 +31,9 @@ export function MarketCard({ l, onAdd }: { l: MarketListing; onAdd?: (l: MarketL
           {tiers.length > 0 && (
             <span className="absolute left-1.5 top-1.5 rounded bg-gold px-1.5 py-0.5 text-[10px] font-bold text-gold-foreground">Prix de gros</span>
           )}
+          <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-background/90 px-2 py-0.5 text-[10px] font-semibold text-foreground shadow-sm">
+            <Eye className="h-3 w-3" />{(l.view_count ?? 0).toLocaleString("fr-FR")} vues
+          </span>
         </div>
       </Link>
       <div className="flex flex-1 flex-col p-2.5">

@@ -142,6 +142,72 @@ export type Database = {
         }
         Relationships: []
       }
+      b2b_requests: {
+        Row: {
+          admin_note: string | null
+          budget: string | null
+          company: string
+          contact_name: string
+          created_at: string
+          delivery_region: string | null
+          duration: string | null
+          email: string | null
+          frequency: string | null
+          id: string
+          message: string | null
+          phone: string
+          products: string
+          request_type: string
+          sector: string | null
+          start_date: string | null
+          status: string
+          user_id: string | null
+          volume: string | null
+        }
+        Insert: {
+          admin_note?: string | null
+          budget?: string | null
+          company: string
+          contact_name: string
+          created_at?: string
+          delivery_region?: string | null
+          duration?: string | null
+          email?: string | null
+          frequency?: string | null
+          id?: string
+          message?: string | null
+          phone: string
+          products: string
+          request_type: string
+          sector?: string | null
+          start_date?: string | null
+          status?: string
+          user_id?: string | null
+          volume?: string | null
+        }
+        Update: {
+          admin_note?: string | null
+          budget?: string | null
+          company?: string
+          contact_name?: string
+          created_at?: string
+          delivery_region?: string | null
+          duration?: string | null
+          email?: string | null
+          frequency?: string | null
+          id?: string
+          message?: string | null
+          phone?: string
+          products?: string
+          request_type?: string
+          sector?: string | null
+          start_date?: string | null
+          status?: string
+          user_id?: string | null
+          volume?: string | null
+        }
+        Relationships: []
+      }
       cart_items: {
         Row: {
           created_at: string

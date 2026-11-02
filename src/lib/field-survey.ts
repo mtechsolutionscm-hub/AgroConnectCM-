@@ -25,16 +25,19 @@ export const SERVICES = ["Marketplace agricole", "Information sur les prix", "Mi
 export const DELAYS = ["Immédiatement", "Dans les 30 jours", "Cette saison agricole", "À moyen terme"];
 export const CHANNELS = ["WhatsApp", "Appel téléphonique", "SMS", "Visite terrain", "E-mail"];
 
-/** Converts the JSON produced by the field demo into form values. */
-export function fromDemoJson(j: any) {
-  const pick = (list: string[], v: string) => list.find((x) => x.toLowerCase().startsWith(String(v || "").toLowerCase())) ?? "";
-  return {
-    region: j.region ?? "", departement: j.departement ?? "", localite: j.localite ?? "",
-    profil: pick(ACTOR_PROFILES, j.profil), organisation: j.organisation ?? "",
-    filiere: j.filiere ?? "", quantite: String(j.quantite ?? ""), unite: j.unite || "Tonnes",
-    besoins: (j.besoins ?? []).filter((b: string) => NEEDS.includes(b)),
-    services: (j.services ?? []).filter((s: string) => SERVICES.includes(s)),
-    delai: pick(DELAYS, j.delai), canal: pick(CHANNELS, j.canal), collecteur: j.collecteur ?? "",
-    autorisationSuivi: !!j.autorisationSuivi,
-  };
-}
+// ---- Formulaire dynamique v2 (cahier des charges) ----
+export const FIELD_SURVEY_V2_TAG = "fiche-dynamique-v2";
+export const RELATIONS = ["Producteurs", "Acheteurs", "Coopératives", "Transformateurs", "Transporteurs", "Fournisseurs", "Institutions / partenaires"];
+export const INFO_TOPICS = ["Prix du marché", "Opportunités commerciales", "Formations", "Alertes climatiques"];
+type Qs = { k: string; label: string; qty?: boolean }[];
+const q = (k: string, label: string, qty = false) => ({ k, label, qty });
+export const PROFILE_BLOCKS: Record<string, Qs> = {
+  "Producteur agricole": [q("cultures", "Principales cultures ou productions"), q("superficie", "Superficie exploitée (hectares)"), q("production", "Production moyenne par campagne", true), q("dispo", "Quantité disponible / prévisionnelle à la vente", true), q("periodes", "Périodes de récolte / commercialisation"), q("lieu_exploitation", "Localité de l'exploitation"), q("stockage", "Espace de stockage ou équipements (lesquels ?)"), q("besoins_specifiques", "Besoins (acheteurs, intrants, équipements, financement, transport, stockage, formation, conseils, alertes)")],
+  "Coopérative / GIC": [q("statut", "Statut / type d'organisation"), q("membres", "Membres total / actifs"), q("filieres", "Principales filières"), q("volume", "Volume moyen de production ou collecte par campagne", true), q("regroupable", "Quantités regroupables et commercialisables", true), q("infrastructures", "Magasin, entrepôt ou équipement collectif"), q("partenaires", "Acheteurs, transformateurs ou partenaires actuels"), q("besoins_specifiques", "Besoins (marchés, contrats, stockage, transport, équipements, intrants, financement, formation)")],
+  "Acheteur / commerçant": [q("produits", "Produits agricoles recherchés"), q("quantite", "Quantité par commande ou période", true), q("frequence", "Fréquence d'achat (ponctuel, semaine, mois, campagne)"), q("zones", "Zones d'approvisionnement souhaitées"), q("prix", "Prix d'achat indicatif / fourchette"), q("qualite", "Exigences qualité, conditionnement, calibrage"), q("transport", "Transport propre ou besoin de livraison"), q("recherche", "Fournisseurs réguliers, coopératives ou contrats recherchés")],
+  Transformateur: [q("produits", "Produits transformés ou à transformer"), q("capacite", "Capacité de transformation (par jour/semaine/mois)", true), q("matieres", "Matières premières recherchées", true), q("frequence", "Fréquence d'approvisionnement"), q("equipements", "Équipements possédés"), q("equipements_recherches", "Équipements supplémentaires recherchés"), q("stockage", "Stockage et conservation"), q("besoins_specifiques", "Besoins (fournisseurs, équipements, maintenance, emballages, financement, formation, transport, débouchés)")],
+  "Transporteur / logisticien": [q("service", "Type de transport / service logistique"), q("vehicules", "Véhicules (camion, camionnette, tricycle, moto, autre)"), q("capacite", "Capacité de chargement par véhicule", true), q("zones", "Zones desservies"), q("itineraires", "Destinations / itinéraires habituels"), q("produits", "Produits transportables"), q("formule", "Ponctuel, régulier ou contrats"), q("perissables", "Moyens pour produits périssables / sensibles"), q("besoins_specifiques", "Besoins (clients, contrats, retours, équipements, entretien, financement)")],
+  "Fournisseur d'intrants": [q("produits", "Produits fournis (semences, engrais, phyto, aliments, matériel…)"), q("marques", "Marques, catégories ou références"), q("stock", "Quantités habituellement en stock", true), q("zones", "Zones de distribution"), q("livraison", "Livraison ? Zones"), q("vente", "Détail, gros ou les deux"), q("clients", "Clients ciblés"), q("souhaits", "Devis, référencement ou réseau de distribution")],
+  "Institution / partenaire": [q("nature", "Nature de l'organisation"), q("domaines", "Domaines d'intervention"), q("zones", "Régions et localités d'intervention"), q("publics", "Publics accompagnés"), q("services", "Services proposés"), q("programmes", "Programmes / opportunités à diffuser"), q("collaboration", "Collaboration recherchée avec AgroConnect"), q("contact", "Nom et fonction de la personne de contact")],
+  "Autre acteur agricole": [q("role", "Activité / rôle dans la chaîne de valeur"), q("offre", "Produits, services ou compétences"), q("clients", "Clients ou partenaires habituels"), q("zones", "Zones d'intervention"), q("capacites", "Capacités ou ressources principales"), q("besoins_specifiques", "Besoins et collaborations recherchées")],
+};

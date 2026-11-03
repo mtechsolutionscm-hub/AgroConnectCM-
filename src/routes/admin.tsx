@@ -34,6 +34,7 @@ import { ShieldCheck, Settings2, Truck, AlertTriangle, Building2, KeyRound, Copy
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AdminOverview } from "@/components/admin-overview";
 import { AdminListings } from "@/components/admin-listings";
+import { AdminOfflineVolume } from "@/components/admin-offline-volume";
 
 
 
@@ -368,6 +369,7 @@ function AdminPage() {
               </Button>
             </div>
           </Card>
+          <AdminOfflineVolume settings={settings} />
         </TabsContent>
 
         <TabsContent value="agencies" className="space-y-4">

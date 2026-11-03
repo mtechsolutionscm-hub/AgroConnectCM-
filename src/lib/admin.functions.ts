@@ -11,6 +11,26 @@ async function assertAdmin(supabase: any, userId: string) {
   if (!(await isAdminUser(supabase, userId))) throw new Error("Réservé aux administrateurs");
 }
 
+// ---------------- Offline / pick-up volume ----------------
+const offlineSchema = z.object({
+  offline_gmv_24h: z.number().int().min(0),
+  offline_gmv_7d: z.number().int().min(0),
+  offline_gmv_30d: z.number().int().min(0),
+  offline_gmv_total: z.number().int().min(0),
+  offline_orders_24h: z.number().int().min(0),
+  offline_orders_total: z.number().int().min(0),
+});
+export const updateOfflineVolume = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => offlineSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { error } = await context.supabase.from("platform_settings")
+      .update({ ...data, updated_at: new Date().toISOString() } as any).eq("id", true);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
 // ---------------- Platform settings ----------------
 const settingsSchema = z.object({
   platform_commission_pct: z.number().min(0).max(50),

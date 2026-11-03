@@ -2674,18 +2674,36 @@ export type Database = {
       platform_settings: {
         Row: {
           id: boolean
+          offline_gmv_24h: number
+          offline_gmv_30d: number
+          offline_gmv_7d: number
+          offline_gmv_total: number
+          offline_orders_24h: number
+          offline_orders_total: number
           platform_commission_pct: number
           points_rate_pct: number
           updated_at: string
         }
         Insert: {
           id?: boolean
+          offline_gmv_24h?: number
+          offline_gmv_30d?: number
+          offline_gmv_7d?: number
+          offline_gmv_total?: number
+          offline_orders_24h?: number
+          offline_orders_total?: number
           platform_commission_pct?: number
           points_rate_pct?: number
           updated_at?: string
         }
         Update: {
           id?: boolean
+          offline_gmv_24h?: number
+          offline_gmv_30d?: number
+          offline_gmv_7d?: number
+          offline_gmv_total?: number
+          offline_orders_24h?: number
+          offline_orders_total?: number
           platform_commission_pct?: number
           points_rate_pct?: number
           updated_at?: string

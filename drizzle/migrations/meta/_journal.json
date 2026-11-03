@@ -148,6 +148,13 @@
       "when": 1793319328582,
       "tag": "0020_b2b_contract_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1793687093415,
+      "tag": "0021_offline_pickup_volume",
+      "breakpoints": true
     }
   ]
 }

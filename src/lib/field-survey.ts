@@ -41,3 +41,8 @@ export const PROFILE_BLOCKS: Record<string, Qs> = {
   "Institution / partenaire": [q("nature", "Nature de l'organisation"), q("domaines", "Domaines d'intervention"), q("zones", "Régions et localités d'intervention"), q("publics", "Publics accompagnés"), q("services", "Services proposés"), q("programmes", "Programmes / opportunités à diffuser"), q("collaboration", "Collaboration recherchée avec AgroConnect"), q("contact", "Nom et fonction de la personne de contact")],
   "Autre acteur agricole": [q("role", "Activité / rôle dans la chaîne de valeur"), q("offre", "Produits, services ou compétences"), q("clients", "Clients ou partenaires habituels"), q("zones", "Zones d'intervention"), q("capacites", "Capacités ou ressources principales"), q("besoins_specifiques", "Besoins et collaborations recherchées")],
 };
+
+// ---- Rubrique transversale Confiance, collaboration et paix ----
+export const TRUST_DIFFICULTIES = ["Manque de confiance entre les acteurs", "Difficultés à établir des partenariats durables", "Conflits liés aux transactions commerciales", "Manque de transparence dans les échanges", "Difficultés de communication et de dialogue", "Conflits liés à l'accès aux terres ou aux ressources", "Absence de mécanismes de médiation", "Aucune difficulté particulière", "Autre"];
+export const TRUST_SUPPORT = ["Formation sur la confiance et la collaboration", "Dialogue et rapprochement entre acteurs", "Médiation et résolution pacifique des conflits", "Accompagnement à la construction de partenariats", "Sensibilisation à la paix et à la cohésion sociale", "Non, pas pour le moment"];
+export const TRUST_DIALOGUE = ["Oui, régulièrement", "Oui, occasionnellement", "Non"];

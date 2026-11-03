@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ACTOR_PROFILES, CHANNELS, FIELD_SURVEY_V2_TAG, FILIERES, INFO_TOPICS, NEEDS, PROFILE_BLOCKS, REGIONS, RELATIONS, UNITS } from "@/lib/field-survey";
+import { ACTOR_PROFILES, CHANNELS, FIELD_SURVEY_V2_TAG, FILIERES, INFO_TOPICS, NEEDS, PROFILE_BLOCKS, REGIONS, RELATIONS, TRUST_DIALOGUE, TRUST_DIFFICULTIES, TRUST_SUPPORT, UNITS } from "@/lib/field-survey";
 
 export const Route = createFileRoute("/collecte")({
   head: () => ({
@@ -34,7 +34,7 @@ const schema = z.object({
   email: z.union([z.literal(""), z.string().email("E-mail invalide")]),
 });
 
-const empty = { commune: "", repondant: "", fonction: "", whatsapp: "", email: "", filiereAutre: "", bloc: {} as Record<string, string>, relations: [] as string[], infos: [] as string[], accompagnement: "", academy: "", region: "", departement: "", localite: "", profil: "", organisation: "", filiere: "", quantite: "", unite: "Tonnes", besoins: [] as string[], services: [] as string[], delai: "", canal: "", collecteur: "", autorisationSuivi: false, statsConsent: false, full_name: "", phone: "" };
+const empty = { difficultes: [] as string[], difficulteAutre: "", soutienPaix: [] as string[], dialogue: "", commune: "", repondant: "", fonction: "", whatsapp: "", email: "", filiereAutre: "", bloc: {} as Record<string, string>, relations: [] as string[], infos: [] as string[], accompagnement: "", academy: "", region: "", departement: "", localite: "", profil: "", organisation: "", filiere: "", quantite: "", unite: "Tonnes", besoins: [] as string[], services: [] as string[], delai: "", canal: "", collecteur: "", autorisationSuivi: false, statsConsent: false, full_name: "", phone: "" };
 
 function Chips({ items, value, onToggle, single }: { items: string[]; value: string[]; onToggle: (v: string) => void; single?: boolean }) {
   return (
@@ -68,7 +68,11 @@ function CollectePage() {
   const [done, setDone] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const set = <K extends keyof typeof empty>(k: K, v: (typeof empty)[K]) => setF((p) => ({ ...p, [k]: v }));
-  const toggle = (k: "besoins" | "services" | "relations" | "infos", v: string) => set(k, f[k].includes(v) ? f[k].filter((x) => x !== v) : [...f[k], v]);
+  const toggle = (k: "besoins" | "services" | "relations" | "infos" | "difficultes" | "soutienPaix", v: string) => {
+    const excl = ["Aucune difficulté particulière", "Non, pas pour le moment"];
+    if (f[k].includes(v)) return set(k, f[k].filter((x) => x !== v));
+    set(k, excl.includes(v) ? [v] : [...f[k].filter((x) => !excl.includes(x)), v]);
+  };
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -76,6 +80,7 @@ function CollectePage() {
     if (!r.success) return toast.error(r.error.issues[0].message);
     if (!f.besoins.length || f.besoins.length > 3) return toast.error("Besoins prioritaires : choisissez de 1 à 3 besoins");
     if (Object.entries(f.bloc).some(([k, v]) => k.endsWith("__qte") && v && Number(v) < 0)) return toast.error("Les quantités doivent être positives");
+    if (!f.difficultes.length || !f.soutienPaix.length || !f.dialogue) return toast.error("Répondez aux trois questions de la rubrique Confiance, collaboration et paix");
     if (!f.autorisationSuivi) return toast.error("L'autorisation de recontact est obligatoire");
     if (!f.statsConsent) return toast.error("Le consentement à l'analyse statistique est obligatoire");
     setBusy(true);
@@ -84,7 +89,7 @@ function CollectePage() {
       submitted_by: u.user?.id ?? null, activity: FIELD_SURVEY_V2_TAG, survey_date: new Date().toISOString().slice(0, 10),
       agent: f.collecteur || null, region: f.region, locality: f.localite || null, profile: /transform/i.test(f.profil) ? "transformateur" : /acheteur/i.test(f.profil) ? "consommateur" : "producteur", choice_other: f.profil,
       q1: [f.departement, f.commune].filter(Boolean).join(" / "), q2: f.filiere === "Autre" ? f.filiereAutre || "Autre" : f.filiere,
-      q3: JSON.stringify(f.bloc), q4: JSON.stringify({ relations: f.relations, infos: f.infos, accompagnement: f.accompagnement, academy: f.academy, repondant: f.repondant, fonction: f.fonction, email: f.email }),
+      q3: JSON.stringify(f.bloc), q4: JSON.stringify({ relations: f.relations, infos: f.infos, accompagnement: f.accompagnement, academy: f.academy, confiance: { difficultes: f.difficultes, autre: f.difficulteAutre, accompagnement_paix: f.soutienPaix, dialogue: f.dialogue }, repondant: f.repondant, fonction: f.fonction, email: f.email }),
       q5: f.relations.join(", ") || null, choices: f.besoins, whatsapp: f.whatsapp || null,
       organization: f.organisation || null, full_name: f.full_name.trim(), phone: f.phone.trim(),
       preferred_contact: f.canal || null, consent: f.autorisationSuivi,
@@ -164,7 +169,16 @@ function CollectePage() {
             ))}
           </Q>
         )}
-        <Q n={6} title="Besoins et collaboration">
+        <Q n={6} title="Confiance, collaboration et paix *" hint="Rubrique commune à tous les profils — accompagnement possible par la Maison de la Confiance pour la Paix et la Prospérité.">
+          <Label>Principales difficultés dans vos relations avec les autres acteurs de la chaîne de valeur *</Label>
+          <Chips items={TRUST_DIFFICULTIES} value={f.difficultes} onToggle={(v) => toggle("difficultes", v)} />
+          {f.difficultes.includes("Autre") && <Input placeholder="Précisez" value={f.difficulteAutre} onChange={(e) => set("difficulteAutre", e.target.value)} maxLength={200} />}
+          <Label>Intéressé par un accompagnement de la Maison de la Confiance pour la Paix et la Prospérité ? *</Label>
+          <Chips items={TRUST_SUPPORT} value={f.soutienPaix} onToggle={(v) => toggle("soutienPaix", v)} />
+          <Label>Disposé à participer à des rencontres de dialogue et de concertation dans votre localité ? *</Label>
+          <Chips single items={TRUST_DIALOGUE} value={[f.dialogue]} onToggle={(v) => set("dialogue", v)} />
+        </Q>
+        <Q n={7} title="Besoins et collaboration">
           <Label>Trois besoins prioritaires * (1 à 3)</Label>
           <Chips items={NEEDS} value={f.besoins} onToggle={(v) => toggle("besoins", v)} />
           <Label>Acteurs avec qui être mis en relation</Label>
@@ -178,10 +192,10 @@ function CollectePage() {
           <Label>Canal de contact préféré</Label>
           <Chips single items={CHANNELS} value={[f.canal]} onToggle={(v) => set("canal", v)} />
         </Q>
-        <Q n={7} title="Agent collecteur" hint="La date de collecte est enregistrée automatiquement.">
+        <Q n={8} title="Agent collecteur" hint="La date de collecte est enregistrée automatiquement.">
           <Input value={f.collecteur} onChange={(e) => set("collecteur", e.target.value)} maxLength={120} placeholder="Nom ou identifiant de l'agent" />
         </Q>
-        <Q n={8} title="Autorisations (obligatoires)">
+        <Q n={9} title="Autorisations (obligatoires)">
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-1 h-4 w-4" checked={f.autorisationSuivi} onChange={(e) => set("autorisationSuivi", e.target.checked)} />
             J'autorise AgroConnect à me recontacter au sujet des services ou opportunités correspondant à mes besoins. *

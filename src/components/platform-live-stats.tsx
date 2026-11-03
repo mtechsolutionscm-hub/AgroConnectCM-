@@ -14,6 +14,7 @@ type Stats = {
   gmv_total: number;
   gmv_24h: number;
   gmv_7d: number;
+  gmv_30d: number;
   commissions_24h: number;
   commissions_7d: number;
   commissions_30d: number;
@@ -94,23 +95,13 @@ export function PlatformLiveStats({ showCommissions = false }: { showCommissions
         </p>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Ventes 24 h" value={fcfa(Number(data.gmv_24h) || 0)} hint={`${data.orders_24h} commande(s)`} icon={TrendingUp} />
-        <StatCard label="Ventes 7 jours" value={fcfa(Number(data.gmv_7d) || 0)} hint={`${data.orders_total} commandes au total`} icon={ShoppingBasket} />
-        <StatCard label="Annonces actives" value={String(data.listings_active)} hint={`${data.sellers} vendeur(s)`} icon={Package} />
+        <StatCard label="Ventes du jour" value={fcfa(Number(data.gmv_24h) || 0)} hint={`${data.orders_24h} commande(s)`} icon={TrendingUp} />
+        <StatCard label="Ventes semaine" value={fcfa(Number(data.gmv_7d) || 0)} hint="7 derniers jours" icon={ShoppingBasket} />
+        <StatCard label="Ventes du mois" value={fcfa(Number(data.gmv_30d) || 0)} hint="30 derniers jours" icon={Package} />
         {showCommissions ? (
-          <StatCard
-            label="Commissions 24 h"
-            value={fcfa(Number(data.commissions_24h) || 0)}
-            hint={`7 j : ${fcfa(Number(data.commissions_7d) || 0)}`}
-            icon={Wallet}
-          />
+          <StatCard label="Commissions 24 h" value={fcfa(Number(data.commissions_24h) || 0)} hint={`7 j : ${fcfa(Number(data.commissions_7d) || 0)}`} icon={Wallet} />
         ) : (
-          <StatCard
-            label="Volume total"
-            value={fcfa(Number(data.gmv_total) || 0)}
-            hint={`${data.cooperatives} coopérative(s)`}
-            icon={Wallet}
-          />
+          <StatCard label="Volume total" value={fcfa(Number(data.gmv_total) || 0)} hint={`${data.orders_total} commandes · ${data.listings_active} annonces`} icon={Wallet} />
         )}
       </div>
     </div>

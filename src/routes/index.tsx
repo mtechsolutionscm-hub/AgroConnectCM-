@@ -9,7 +9,6 @@ import { CATEGORIES } from "@/lib/format";
 import { parseTiers } from "@/lib/pricing";
 import { Search, Leaf, FileText, Tractor, Users, ShieldCheck, Truck, CloudSun } from "lucide-react";
 import { toast } from "sonner";
-import { PlatformLiveStats } from "@/components/platform-live-stats";
 import { MarketCard, CATEGORY_ICONS, type MarketListing } from "@/components/market-card";
 
 const TITLE = "AgroConnect — Marché agricole du Cameroun et de la CEMAC";
@@ -44,10 +43,9 @@ export const Route = createFileRoute("/")({
 });
 
 function Marketplace() {
-  const { user, roles } = useAuth();
+  const { user } = useAuth();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string | null>(null);
-  const isAdmin = roles.includes("admin");
 
   const { data: listings = [], isLoading } = useQuery({
     queryKey: ["listings", q, cat],
@@ -156,8 +154,6 @@ function Marketplace() {
               </Link>
             </div>
           )}
-
-          {!filtering && <PlatformLiveStats showCommissions={isAdmin} />}
 
           {!filtering && wholesale.length > 0 && (
             <section>

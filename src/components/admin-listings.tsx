@@ -27,6 +27,7 @@ type Listing = {
   image_urls: string[] | null;
   is_active: boolean;
   seller_id: string;
+  min_order_qty: number;
 };
 
 const PLACEHOLDER =
@@ -45,7 +46,7 @@ export function AdminListings() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("listings")
-        .select("id,title,description,category,unit,price_cfa,stock,region,image_url,image_urls,is_active,seller_id")
+        .select("id,title,description,category,unit,price_cfa,stock,region,image_url,image_urls,is_active,seller_id,min_order_qty")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as Listing[];
@@ -72,6 +73,7 @@ export function AdminListings() {
           unit: draft.unit ?? undefined,
           price_cfa: Number(draft.price_cfa) || 0,
           stock: Number(draft.stock) || 0,
+          min_order_qty: Math.max(1, Number(draft.min_order_qty) || 1),
           region: draft.region,
           image_urls: imgs,
           image_url: imgs[0] ?? null,
@@ -237,6 +239,14 @@ export function AdminListings() {
                     type="number" min={0}
                     value={editing.stock}
                     onChange={(e) => setEditing({ ...editing, stock: Number(e.target.value) })}
+                  />
+                </div>
+                <div>
+                  <Label>Commande minimum</Label>
+                  <Input
+                    type="number" min={1}
+                    value={editing.min_order_qty ?? 1}
+                    onChange={(e) => setEditing({ ...editing, min_order_qty: Number(e.target.value) })}
                   />
                 </div>
                 <div>

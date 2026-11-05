@@ -201,6 +201,15 @@ function SellerPanel() {
     qc.invalidateQueries({ queryKey: ["listings"] });
   };
 
+  const saveMoq = async (id: string, v: number) => {
+    const moq = Math.max(1, Math.floor(v) || 1);
+    const { error } = await supabase.from("listings").update({ min_order_qty: moq }).eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success(`Commande minimum : ${moq}`);
+    qc.invalidateQueries({ queryKey: ["my-listings"] });
+    qc.invalidateQueries({ queryKey: ["listings"] });
+  };
+
   const remove = async (id: string) => {
     await supabase.from("listings").delete().eq("id", id);
     toast.success("Supprimé");
@@ -267,11 +276,16 @@ function SellerPanel() {
           <p className="text-sm text-muted-foreground">Aucun produit publié.</p>
         ) : (
           <ul className="divide-y divide-border">
-            {(listings as { id: string; title: string; category: string; price_cfa: number; unit: string; stock: number }[]).map((l) => (
+            {(listings as { id: string; title: string; category: string; price_cfa: number; unit: string; stock: number; min_order_qty?: number }[]).map((l) => (
               <li key={l.id} className="flex items-center justify-between py-3">
                 <div><p className="font-medium">{l.title}</p><p className="text-xs text-muted-foreground">{l.category} · {l.stock} en stock</p></div>
                 <div className="flex items-center gap-3">
                   <span className="font-display font-bold text-primary">{fcfa(l.price_cfa)}/{l.unit}</span>
+                  <label className="flex items-center gap-1 text-xs text-muted-foreground">Min.
+                    <input type="number" min={1} defaultValue={l.min_order_qty ?? 1} aria-label="Commande minimum"
+                      className="w-16 rounded border border-input bg-background px-1 py-0.5 text-foreground"
+                      onBlur={(e) => { const v = Number(e.target.value); if (v !== (l.min_order_qty ?? 1)) saveMoq(l.id, v); }} />
+                  </label>
                   <Button variant="ghost" size="icon" onClick={() => remove(l.id)}><Trash2 className="h-4 w-4" /></Button>
                 </div>
               </li>

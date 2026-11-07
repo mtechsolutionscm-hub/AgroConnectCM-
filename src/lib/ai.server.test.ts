@@ -17,7 +17,7 @@ describe('AgriBot free OpenRouter policy', () => {
   it('does not fall back to paid AI when the free provider fails', async () => {
     vi.stubEnv('OPENROUTER_API_KEY', 'test');
     vi.stubEnv('LOVABLE_API_KEY', 'test-paid');
-    const fetchMock = vi.fn(async () => new Response('', { status: 429 }));
+    const fetchMock = vi.fn(async (_url: string) => new Response('', { status: 429 }));
     vi.stubGlobal('fetch', fetchMock);
     await expect(aiChatCompletion({ messages: [{ role: 'user', content: 'Maïs' }], freeOnly: true })).rejects.toThrow('OpenRouter gratuit');
     expect(fetchMock.mock.calls.every(call => String(call[0]).startsWith('https://openrouter.ai/'))).toBe(true);

@@ -54,11 +54,13 @@ async function callOpenRouter(body: Record<string, unknown>, vision = false): Pr
   const preferred = vision ? OPENROUTER_VISION_MODELS : OPENROUTER_FREE_MODELS;
   const extra = vision ? disc.vision : disc.text;
   const models = [...new Set([...preferred.filter((m) => !extra.length || extra.includes(m)), ...extra])].slice(0, 6);
+  const deadline = Date.now() + 45_000;
   for (const model of models) {
+    if (Date.now() >= deadline) break;
     try {
       const res = await fetch(OPENROUTER_URL, {
         method: "POST",
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(Math.min(15_000, deadline - Date.now())),
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${key}`,
@@ -104,10 +106,13 @@ export async function aiChatCompletion(body: {
   vision?: boolean;
   /** modèle Lovable de secours */
   fallbackModel?: string;
+  /** Never use a billable provider when the caller requires free OpenRouter. */
+  freeOnly?: boolean;
 }): Promise<{ json: any; provider: "openrouter" | "lovable" }> {
-  const { vision, fallbackModel, ...payload } = body;
+  const { vision, fallbackModel, freeOnly, ...payload } = body;
   const or = await callOpenRouter(payload, vision);
   if (or) return { json: or, provider: "openrouter" };
+  if (freeOnly) throw new Error("OpenRouter gratuit est momentanément indisponible. Réessayez dans un instant.");
 
   const lv = await callLovable(payload, fallbackModel);
   if (!lv.ok) {

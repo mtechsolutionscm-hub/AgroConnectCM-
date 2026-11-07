@@ -295,7 +295,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Footer légal */}
         <footer className="border-t border-border/60 bg-background px-4 py-6 pb-24 text-xs text-muted-foreground lg:pb-6">
           <div className="mx-auto flex max-w-5xl flex-col items-center gap-3 text-center sm:flex-row sm:justify-between sm:text-left">
-            <p>© {new Date().getFullYear()} AgroConnect · Commission plateforme {commissionPct ?? "…"} % sur les articles vendus</p>
+            <p>© {new Date().getFullYear()} AgroConnect</p>
             <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
               <Link to="/terms" className="hover:text-foreground hover:underline">Conditions d'utilisation</Link>
               <Link to="/privacy" className="hover:text-foreground hover:underline">Confidentialité</Link>

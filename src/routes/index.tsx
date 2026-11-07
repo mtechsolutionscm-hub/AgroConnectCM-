@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -44,10 +44,11 @@ export const Route = createFileRoute("/")({
 
 function Marketplace() {
   const { user } = useAuth();
+  const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string | null>(null);
 
-  const { data: listings = [], isLoading } = useQuery({
+  const { data: listings = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["listings", q, cat],
     queryFn: async () => {
       let query = supabase.from("listings").select("*")
@@ -70,8 +71,12 @@ function Marketplace() {
     const moq = l.min_order_qty ?? 1;
     const { data: existing } = await supabase.from("cart_items").select("id,quantity")
       .eq("user_id", user.id).eq("listing_id", l.id).maybeSingle();
-    if (existing) await supabase.from("cart_items").update({ quantity: existing.quantity + 1 }).eq("id", existing.id);
-    else await supabase.from("cart_items").insert({ user_id: user.id, listing_id: l.id, quantity: moq });
+    const { error } = existing
+      ? await supabase.from("cart_items").update({ quantity: Math.max(moq, existing.quantity + 1) }).eq("id", existing.id)
+      : await supabase.from("cart_items").insert({ user_id: user.id, listing_id: l.id, quantity: moq });
+    if (error) { toast.error("Impossible d’ajouter le produit. Réessayez."); return; }
+    qc.invalidateQueries({ queryKey: ["cart"] });
+    qc.invalidateQueries({ queryKey: ["cart-checkout"] });
     toast.success(moq > 1 && !existing ? `Ajouté au panier (minimum ${moq} ${l.unit})` : "Ajouté au panier");
   };
 
@@ -174,6 +179,11 @@ function Marketplace() {
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
                 {Array.from({ length: 8 }).map((_, i) => <Card key={i} className="h-60 animate-pulse bg-muted/50" />)}
               </div>
+            ) : isError ? (
+              <div role="alert" className="py-8 text-center">
+                <p className="mb-3 text-sm text-muted-foreground">Le catalogue ne peut pas être chargé pour le moment.</p>
+                <Button variant="outline" onClick={() => refetch()}>Réessayer</Button>
+              </div>
             ) : listings.length === 0 ? (
               <Card className="grid place-items-center gap-3 p-10 text-center">
                 <div className="grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary"><Leaf className="h-7 w-7" /></div>
@@ -183,7 +193,7 @@ function Marketplace() {
               </Card>
             ) : (
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-                {listings.map((l) => <MarketCard key={l.id} l={l} onAdd={addToCart} />)}
+                {listings.map((l, index) => <MarketCard key={l.id} l={l} onAdd={addToCart} priority={index < 2} />)}
               </div>
             )}
           </section>

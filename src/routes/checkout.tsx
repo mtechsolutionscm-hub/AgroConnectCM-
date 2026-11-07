@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { unitPriceFor } from "@/lib/pricing";
+import { minimumOrderError } from "@/lib/order-minimum";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,7 +23,7 @@ import { RoleGuard } from "@/components/role-guard";
 
 export const Route = createFileRoute("/checkout")({
   staticData: { sitemap: false },
-  head: () => ({ meta: [{ title: "Paiement — AgroConnect" }] }),
+  head: () => ({ meta: [{ title: "Paiement — AgroConnect" }, { name: "description", content: "Vérifiez votre commande et payez en sécurité sur AgroConnect." }, { property: "og:title", content: "Paiement — AgroConnect" }, { property: "og:description", content: "Récapitulatif et paiement sécurisé de votre commande." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: () => <RoleGuard allow="buyers"><CheckoutPage /></RoleGuard>,
 });
 
@@ -46,10 +47,15 @@ function CheckoutPage() {
   const { data: cart = [] } = useQuery({
     queryKey: ["cart-checkout", user?.id],
     enabled: !!user,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 15_000,
     queryFn: async () => {
-      const { data } = await supabase.from("cart_items")
-        .select("id, quantity, listing_id, listings(id, title, price_cfa, price_tiers, region, seller_id, cooperative_id, weight_kg)")
-        .eq("user_id", user!.id);
+      if (!user) return [];
+      const { data, error } = await supabase.from("cart_items")
+        .select("id, quantity, listing_id, listings(id, title, price_cfa, price_tiers, min_order_qty, region, seller_id, cooperative_id, weight_kg)")
+        .eq("user_id", user.id);
+      if (error) throw error;
       return (data ?? []) as any[];
     },
   });
@@ -94,6 +100,7 @@ function CheckoutPage() {
   const selectedAgency = filteredAgencies.find((a: any) => a.id === agencyId);
   const deliveryFee = fulfillment === "pickup" ? 0 : (selectedAgency?.fee ?? 0);
   const grandTotal = subtotal + deliveryFee;
+  const quantityError = minimumOrderError(cart);
 
   const { data: wallet } = useQuery({
     queryKey: ["wallet-general", user?.id],
@@ -107,6 +114,7 @@ function CheckoutPage() {
 
   const mut = useMutation({
     mutationFn: async () => {
+      if (quantityError) throw new Error(quantityError);
       if (fulfillment === "delivery" && address.trim().length < 3) {
         throw new Error("Adresse de livraison requise");
       }
@@ -352,8 +360,9 @@ function CheckoutPage() {
             </p>
           )}
 
+          {quantityError && <div role="alert" className="mt-3 text-sm text-destructive"><p>{quantityError}</p><Link to="/cart" className="underline">Modifier les quantités</Link></div>}
           <Button className="mt-4 w-full" size="lg"
-            onClick={() => mut.mutate()} disabled={mut.isPending || subtotal < 1000}>
+            onClick={() => mut.mutate()} disabled={mut.isPending || subtotal < 1000 || !!quantityError}>
             {mut.isPending ? "Traitement…" : "Confirmer et payer"}
           </Button>
         </Card>

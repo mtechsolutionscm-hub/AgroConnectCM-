@@ -1,5 +1,6 @@
 import { notchpayFetch } from "@/lib/notchpay-fetch";
 import { unitPriceFor } from "@/lib/pricing";
+import { minimumOrderError } from "@/lib/order-minimum";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -137,10 +138,8 @@ export const checkoutOrder = createServerFn({ method: "POST" })
     const sellerRegime: "cooperative" | "individuel" = coopId ? "cooperative" : "individuel";
 
 
-    for (const c of cart as any[]) {
-      const moq = c.listings?.min_order_qty ?? 1;
-      if (c.quantity < moq) throw new Error(`Commande minimum pour « ${c.listings?.title} » : ${moq}`);
-    }
+    const quantityError = minimumOrderError(cart as any[]);
+    if (quantityError) throw new Error(quantityError);
     const subtotal = cart.reduce(
       (s: number, c: any) => s + c.quantity * unitPriceFor(c.listings, c.quantity),
       0,

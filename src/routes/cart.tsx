@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { unitPriceFor } from "@/lib/pricing";
+import { minimumOrderError, minimumQuantity } from "@/lib/order-minimum";
 import { EcoImage } from "@/components/eco-image";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -15,7 +16,7 @@ import { RoleGuard } from "@/components/role-guard";
 
 export const Route = createFileRoute("/cart")({
   staticData: { sitemap: false },
-  head: () => ({ meta: [{ title: "Panier — AgroConnect" }] }),
+  head: () => ({ meta: [{ title: "Panier — AgroConnect" }, { name: "description", content: "Vos produits, quantités et minimums de commande AgroConnect." }, { property: "og:title", content: "Panier — AgroConnect" }, { property: "og:description", content: "Vérifiez vos produits avant le paiement." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: () => <RoleGuard allow="buyers"><CartPage /></RoleGuard>,
 });
 
@@ -34,10 +35,14 @@ function CartPage() {
   const { data: items = [] } = useQuery({
     queryKey: ["cart", user?.id],
     enabled: !!user,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchInterval: 15_000,
     queryFn: async () => {
+      if (!user) return [];
       const { data, error } = await supabase.from("cart_items")
         .select("id, quantity, listing_id, listings(id, title, price_cfa, price_tiers, min_order_qty, unit, image_url, stock, weight_kg)")
-        .eq("user_id", user!.id);
+        .eq("user_id", user.id);
       if (error) throw error;
       return (data ?? []) as unknown as CartRow[];
     },
@@ -59,12 +64,15 @@ function CartPage() {
     : 0;
   const MIN_ORDER = 1_000;
   const belowMin = total < MIN_ORDER;
+  const quantityError = minimumOrderError(items);
   const missing = Math.max(0, MIN_ORDER - total);
 
   const setQty = async (id: string, q: number) => {
     if (q <= 0) return remove(id);
-    await supabase.from("cart_items").update({ quantity: q }).eq("id", id);
+    const { error } = await supabase.from("cart_items").update({ quantity: q }).eq("id", id);
+    if (error) { toast.error(error.message); return; }
     qc.invalidateQueries({ queryKey: ["cart"] });
+    qc.invalidateQueries({ queryKey: ["cart-checkout"] });
   };
   const remove = async (id: string) => {
     await supabase.from("cart_items").delete().eq("id", id);
@@ -73,6 +81,7 @@ function CartPage() {
 
   const goCheckout = () => {
     if (!user || items.length === 0) return;
+    if (quantityError) { toast.error(quantityError); return; }
     if (belowMin) {
       toast.error(`Montant minimum de commande : ${fcfa(MIN_ORDER)}. Il manque ${fcfa(missing)}.`);
       return;
@@ -107,6 +116,7 @@ function CartPage() {
                       <p className="text-xs text-muted-foreground">
                         {fcfa(unitPriceFor(i.listings, i.quantity))}/{i.listings?.unit} · {fmtWeight(w)}/unité
                       </p>
+                      <p className={`text-xs ${i.quantity < minimumQuantity(i.listings?.min_order_qty) ? "text-destructive" : "text-muted-foreground"}`}>Commande minimum : {minimumQuantity(i.listings?.min_order_qty)} {i.listings?.unit}</p>
                       <div className="mt-2 flex items-center gap-2">
                         <Button variant="outline" size="sm" onClick={() => setQty(i.id, i.quantity - 1)}>−</Button>
                         <span className="w-8 text-center font-semibold">{i.quantity}</span>
@@ -150,7 +160,8 @@ function CartPage() {
               L'adresse et le mode de paiement se règlent à l'étape suivante.
               Le premier transporteur disponible prendra en charge votre livraison.
             </p>
-            <Button className="mt-4 w-full" size="lg" onClick={goCheckout} disabled={belowMin}>
+            {quantityError && <p role="alert" className="mt-3 text-sm text-destructive">{quantityError}</p>}
+            <Button className="mt-4 w-full" size="lg" onClick={goCheckout} disabled={belowMin || !!quantityError}>
               Passer au paiement
             </Button>
           </Card>

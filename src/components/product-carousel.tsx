@@ -23,7 +23,7 @@ export function ProductCarousel({ images, alt }: { images: string[]; alt: string
   return (
     <div className="space-y-2">
       <div className="relative aspect-square overflow-hidden rounded-2xl bg-accent shadow-lg">
-        <EcoImage src={list[i]} alt={alt} className="h-full w-full object-cover" />
+        <EcoImage src={list[i]} alt={alt} loading="eager" fetchPriority="high" sizes="(max-width: 767px) calc(100vw - 32px), 600px" className="h-full w-full object-cover" />
         {list.length > 1 && (
           <>
             <button
@@ -52,7 +52,7 @@ export function ProductCarousel({ images, alt }: { images: string[]; alt: string
               }`}
               aria-label={`Voir photo ${k + 1}`}
             >
-              <EcoImage icon="" src={src} alt="" className="h-full w-full object-cover" />
+              <EcoImage icon="" src={src} alt="" sizes="120px" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

@@ -19,14 +19,15 @@ export type MarketListing = {
   min_order_qty?: number; price_tiers?: unknown; view_count?: number | null;
 };
 
-export function MarketCard({ l, onAdd }: { l: MarketListing; onAdd?: (l: MarketListing) => void }) {
+export function MarketCard({ l, onAdd, priority = false }: { l: MarketListing; onAdd?: (l: MarketListing) => void; priority?: boolean }) {
   const tiers = parseTiers(l.price_tiers);
   const from = lowestPrice(l);
   return (
     <Card className="group flex flex-col overflow-hidden p-0 transition-all hover:-translate-y-0.5 hover:shadow-lift">
       <Link to="/listings/$id" params={{ id: l.id }} className="block">
         <div className="relative aspect-square overflow-hidden bg-accent">
-          <EcoImage icon={CATEGORY_ICONS[l.category] ?? "🌾"} src={pickPrimaryImage(l)} alt={l.title} loading="lazy"
+          <EcoImage icon={CATEGORY_ICONS[l.category] ?? "🌾"} src={pickPrimaryImage(l)} alt={l.title} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"}
+            sizes="(max-width: 767px) calc((100vw - 44px) / 2), (max-width: 1279px) 30vw, 240px"
             className="h-full w-full object-cover transition-transform group-hover:scale-105" />
           {tiers.length > 0 && (
             <span className="absolute left-1.5 top-1.5 rounded bg-gold px-1.5 py-0.5 text-[10px] font-bold text-gold-foreground">Prix de gros</span>

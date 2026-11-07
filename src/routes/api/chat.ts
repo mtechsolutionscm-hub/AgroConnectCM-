@@ -1,7 +1,6 @@
 import "@tanstack/react-start";
 import { createFileRoute } from "@tanstack/react-router";
-import { convertToModelMessages, streamText, type UIMessage } from "ai";
-import { createOpenAI } from "@ai-sdk/openai";
+import { createUIMessageStream, createUIMessageStreamResponse, type UIMessage } from "ai";
 
 type ChatBody = {
   messages?: unknown;
@@ -11,7 +10,6 @@ type ChatBody = {
   country?: string;
 };
 
-const RUN_ID = "X-Lovable-AIG-Run-ID";
 
 const systemPrompt = (role: string, region: string, country: string) => `Tu es AgriBot, le conseiller agricole numérique d'AgroConnect. Réponds dans la langue de l'utilisateur (français ou anglais), simplement et concrètement.
 
@@ -48,8 +46,7 @@ export const Route = createFileRoute("/api/chat")({
         body.region = clean(body.region, "Adamaoua");
         body.country = clean(body.country, "Cameroun");
 
-        const key = process.env.LOVABLE_API_KEY;
-        if (!key) return new Response("Missing LOVABLE_API_KEY", { status: 500 });
+        if (!process.env.OPENROUTER_API_KEY) return new Response("OpenRouter gratuit est indisponible. Réessayez plus tard.", { status: 503 });
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         // Identify caller (member via bearer token, visitor via IP)
@@ -77,14 +74,14 @@ export const Route = createFileRoute("/api/chat")({
         // Persist for members
         const msgs = body.messages as UIMessage[];
         const threadId = userId && body.threadId ? body.threadId : null;
-        if (threadId) {
-          const { data: conv } = await supabaseAdmin.from("agribot_conversations").select("id,title").eq("id", threadId).eq("user_id", userId!).maybeSingle();
+        if (threadId && userId) {
+          const { data: conv } = await supabaseAdmin.from("agribot_conversations").select("id,title").eq("id", threadId).eq("user_id", userId).maybeSingle();
           if (!conv) return new Response("Discussion introuvable", { status: 404 });
           const last = msgs[msgs.length - 1];
           if (last?.role === "user") {
             const text = last.parts.filter((p) => p.type === "text").map((p) => (p as { text: string }).text).join("\n");
             const parts = last.parts.map((p) => (p.type === "file" ? { type: "file", mediaType: p.mediaType, filename: p.filename } : p));
-            const { error } = await supabaseAdmin.from("agribot_messages").insert({ conversation_id: threadId, user_id: userId!, role: "user", content: text, parts: parts as never });
+            const { error } = await supabaseAdmin.from("agribot_messages").insert({ conversation_id: threadId, user_id: userId, role: "user", content: text, parts: parts as never });
             if (error) console.error("agribot save user msg", error);
             const upd: { updated_at: string; title?: string } = { updated_at: new Date().toISOString() };
             if (conv.title.startsWith("Nouvelle")) upd.title = text.slice(0, 60) || "Document";
@@ -92,82 +89,43 @@ export const Route = createFileRoute("/api/chat")({
           }
         }
 
-        // Choix du fournisseur : OpenRouter (gratuit) d'abord, Lovable en repli.
-        // Préflight minimal pour vérifier qu'OpenRouter répond avant de streamer.
-        const orKey = process.env.OPENROUTER_API_KEY;
-        let useOpenRouter = false;
-        if (orKey) {
-          const { aiChatCompletion } = await import("@/lib/ai.server");
-          try {
-            const probe = await aiChatCompletion({ messages: [{ role: "user", content: "ping" }] });
-            useOpenRouter = probe.provider === "openrouter";
-          } catch {
-            useOpenRouter = false;
-          }
-        }
-
-        let runId = request.headers.get(RUN_ID)?.trim() || undefined;
-        const provider = useOpenRouter
-          ? createOpenAI({
-              baseURL: "https://openrouter.ai/api/v1",
-              apiKey: orKey!,
-              headers: { "HTTP-Referer": "https://www.agroconnectcm.com", "X-Title": "AgroConnect" },
-            })
-          : createOpenAI({
-              baseURL: "https://ai.gateway.lovable.dev/v1",
-              apiKey: key,
-              headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
-              fetch: async (input, init) => {
-                const headers = new Headers(init?.headers);
-                if (runId && !headers.has(RUN_ID)) headers.set(RUN_ID, runId);
-                const res = await fetch(input, { ...init, headers });
-                runId ??= res.headers.get(RUN_ID)?.trim() || undefined;
-                return res;
-              },
-            });
-
         try {
-          const result = streamText({
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            model: (useOpenRouter
-              ? provider.chat("meta-llama/llama-3.3-70b-instruct:free")
-              : provider.responses("openai/gpt-6-astra")) as any,
-            system: systemPrompt(body.role ?? "Producteur", body.region ?? "Adamaoua", body.country ?? "Cameroun"),
-            messages: await convertToModelMessages(body.messages as UIMessage[]),
-            abortSignal: request.signal,
-            providerOptions: useOpenRouter
-              ? undefined
-              : {
-                  openai: {
-                    forceReasoning: true,
-                    reasoningEffort: "low",
-                    reasoningSummary: "auto",
-                    store: false,
-                    include: ["reasoning.encrypted_content"],
-                  },
-                },
+          const { aiChatCompletion } = await import("@/lib/ai.server");
+          const messages = msgs.map(message => ({
+            role: message.role,
+            content: message.parts.flatMap(part => {
+              if (part.type === "text") return [{ type: "text", text: part.text }];
+              if (part.type === "file" && part.mediaType.startsWith("image/")) return [{ type: "image_url", image_url: { url: part.url } }] as any;
+              if (part.type === "file" && part.mediaType === "application/pdf") return [{ type: "file", file: { filename: part.filename ?? "document.pdf", file_data: part.url } }] as any;
+              return [];
+            }),
+          }));
+          const vision = msgs.some(message => message.parts.some(part => part.type === "file"));
+          const result = await aiChatCompletion({
+            messages: [{ role: "system", content: systemPrompt(body.role ?? "Producteur", body.region ?? "Adamaoua", body.country ?? "Cameroun") }, ...messages],
+            vision, freeOnly: true,
           });
-          return result.toUIMessageStreamResponse({
-            originalMessages: msgs,
-            headers: { "X-AgriBot-Remaining": remaining },
-            onError: (err) => {
-              const status = (err as { statusCode?: number })?.statusCode;
-              if (status === 402) return "AgriBot est momentanément indisponible : crédits IA épuisés. / AgriBot is temporarily unavailable (AI credits exhausted).";
-              if (status === 429) return "Trop de demandes, réessayez dans un instant. / Too many requests, please retry shortly.";
-              if (status === 403) return "Accès IA refusé pour cet espace. / AI access denied for this workspace.";
-              return "Erreur AgriBot, réessayez. / AgriBot error, please retry.";
-            },
-            onFinish: async ({ responseMessage }) => {
-              if (!threadId) return;
-              const text = responseMessage.parts.filter((p) => p.type === "text").map((p) => (p as { text: string }).text).join("\n");
-              const parts = responseMessage.parts.filter((p) => p.type === "text");
-              const { error } = await supabaseAdmin.from("agribot_messages").insert({ conversation_id: threadId, user_id: userId!, role: "assistant", content: text, parts: parts as never });
-              if (error) console.error("agribot save assistant msg", error);
+          const text = result.json.choices[0].message.content as string;
+          if (threadId && userId) {
+            const { error } = await supabaseAdmin.from("agribot_messages").insert({
+              conversation_id: threadId, user_id: userId, role: "assistant", content: text,
+              parts: [{ type: "text", text }] as never,
+            });
+            if (error) console.error("agribot save assistant msg", error);
+          }
+          const stream = createUIMessageStream({
+            execute: ({ writer }) => {
+              const id = crypto.randomUUID();
+              writer.write({ type: "start", messageId: id });
+              writer.write({ type: "text-start", id });
+              writer.write({ type: "text-delta", id, delta: text });
+              writer.write({ type: "text-end", id });
+              writer.write({ type: "finish" });
             },
           });
-        } catch (e) {
-          const msg = e instanceof Error ? e.message : "AI error";
-          return new Response(msg, { status: 500 });
+          return createUIMessageStreamResponse({ stream, headers: { "X-AgriBot-Remaining": remaining, "X-AgriBot-Provider": "openrouter", "X-AgriBot-Model": String(result.json.model ?? "free") } });
+        } catch {
+          return new Response("OpenRouter gratuit est momentanément indisponible. Réessayez dans un instant.", { status: 503 });
         }
       },
     },

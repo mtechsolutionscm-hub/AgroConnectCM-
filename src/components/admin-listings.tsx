@@ -86,6 +86,10 @@ export function AdminListings() {
       toast.success("Produit mis à jour");
       qc.invalidateQueries({ queryKey: ["admin-all-listings"] });
       qc.invalidateQueries({ queryKey: ["listings"] });
+      qc.invalidateQueries({ queryKey: ["listing"] });
+      qc.invalidateQueries({ queryKey: ["my-listings"] });
+      qc.invalidateQueries({ queryKey: ["cart"] });
+      qc.invalidateQueries({ queryKey: ["cart-checkout"] });
       setEditing(null);
     },
     onError: (e: Error) => toast.error(e.message),

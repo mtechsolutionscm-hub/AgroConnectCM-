@@ -208,6 +208,9 @@ function SellerPanel() {
     toast.success(`Commande minimum : ${moq}`);
     qc.invalidateQueries({ queryKey: ["my-listings"] });
     qc.invalidateQueries({ queryKey: ["listings"] });
+    qc.invalidateQueries({ queryKey: ["listing"] });
+    qc.invalidateQueries({ queryKey: ["cart"] });
+    qc.invalidateQueries({ queryKey: ["cart-checkout"] });
   };
 
   const remove = async (id: string) => {

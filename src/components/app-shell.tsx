@@ -1,5 +1,4 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { useCommissionPct } from "@/hooks/use-commission-pct";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft, Bell, LogOut, User as UserIcon, X, MoreHorizontal, ShoppingBasket,
@@ -22,7 +21,6 @@ function isActive(pathname: string, to: string) {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const commissionPct = useCommissionPct();
   const { eco, toggle: toggleEco } = useEcoMode();
   const { user, roles: authRoles, signOut } = useAuth();
   const { location } = useRouterState();

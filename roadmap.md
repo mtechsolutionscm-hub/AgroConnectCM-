@@ -1,9 +1,10 @@
 # Roadmap
 
-- [ ] Corriger l'erreur du catalogue et vérifier l'affichage mobile et ordinateur
-- [ ] Vérifier les minimums admin/vendeur jusqu'au panier et au paiement
-- [ ] Faire répondre AgriBot exclusivement via OpenRouter gratuit et tester
-- [ ] Optimiser les photos produits selon la taille d'écran
+- [x] Catalogue vérifié sans erreur sur mobile et ordinateur, statistiques financières masquées
+- [x] Minimum modifié depuis l'admin vérifié dans le panier et au paiement, y compris blocage sous le seuil; valeur rétablie, panier de test nettoyé
+- [ ] Vérification connectée depuis le tableau de bord vendeur — bloquée par l'autorisation refusée pour le compte vendeur
+- [x] AgriBot exclusivement OpenRouter gratuit, réponse réelle confirmée et test sans secours payant réussi
+- [x] Photos produits adaptatives et plus légères vérifiées sur mobile et ordinateur
 
 - [ ] Vérifier et exposer le CMS climat complet dans l’administration
 - [ ] Compléter la création et la configuration des institutions

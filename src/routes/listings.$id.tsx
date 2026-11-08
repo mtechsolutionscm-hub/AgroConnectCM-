@@ -21,6 +21,7 @@ import { ViewCounter } from "@/components/view-counter";
 
 export const Route = createFileRoute("/listings/$id")({
   staticData: { sitemap: false },
+  head: () => ({ meta: [{ title: "Produit agricole — AgroConnect" }, { name: "description", content: "Prix, photos et commande minimum des produits agricoles AgroConnect." }, { property: "og:title", content: "Produit agricole — AgroConnect" }, { property: "og:description", content: "Consultez les photos, prix et conditions de commande." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: () => <RedirectRoles roles={["admin", "transporter"]} to="/"><ListingDetail /></RedirectRoles>,
 });
 
@@ -37,6 +38,8 @@ function ListingDetail() {
 
   const { data: l } = useQuery({
     queryKey: ["listing", id],
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data, error } = await supabase.from("listings").select("*").eq("id", id).maybeSingle();
       if (error) throw error;
@@ -74,12 +77,12 @@ function ListingDetail() {
     if (!l || l.stock === 0) return false;
     const { data: existing } = await supabase.from("cart_items").select("id,quantity")
       .eq("user_id", user.id).eq("listing_id", id).maybeSingle();
-    if (existing) {
-      await supabase.from("cart_items").update({ quantity: existing.quantity + qty }).eq("id", existing.id);
-    } else {
-      await supabase.from("cart_items").insert({ user_id: user.id, listing_id: id, quantity: qty });
-    }
+    const { error } = existing
+      ? await supabase.from("cart_items").update({ quantity: Math.max(moq, existing.quantity + qty) }).eq("id", existing.id)
+      : await supabase.from("cart_items").insert({ user_id: user.id, listing_id: id, quantity: Math.max(moq, qty) });
+    if (error) { toast.error("Impossible d’ajouter le produit. Réessayez."); return false; }
     qc.invalidateQueries({ queryKey: ["cart"] });
+    qc.invalidateQueries({ queryKey: ["cart-checkout"] });
     return true;
   };
 
